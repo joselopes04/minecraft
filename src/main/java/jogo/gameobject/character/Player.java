@@ -1,5 +1,8 @@
 package jogo.gameobject.character;
 
+import jogo.gameobject.item.ChestItem;
+import jogo.gameobject.item.CraftingTableItem;
+import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.Item;
 import jogo.inventory.Container;
 
@@ -36,6 +39,10 @@ public class Player extends Character {
 
     public Player() {
         super("Player");
+        // Enquanto não existe crafting, o jogador começa com estes blocos
+        hotbar.addItem(new ChestItem(4));
+        hotbar.addItem(new CraftingTableItem(4));
+        hotbar.addItem(new FurnaceItem(4));
     }
 
     /**
