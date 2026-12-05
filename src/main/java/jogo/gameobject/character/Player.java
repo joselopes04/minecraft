@@ -4,6 +4,7 @@ import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SandItem;
 import jogo.inventory.Container;
 
 /**
@@ -43,6 +44,7 @@ public class Player extends Character {
         hotbar.addItem(new ChestItem(4));
         hotbar.addItem(new CraftingTableItem(4));
         hotbar.addItem(new FurnaceItem(4));
+        hotbar.addItem(new SandItem(64));
     }
 
     /**
