@@ -6,6 +6,9 @@ import jogo.voxel.blocks.StoneBlockType;
 import jogo.voxel.blocks.WoodBlockType;
 import jogo.voxel.blocks.GrassBlockType;
 import jogo.voxel.blocks.WaterBlockType;
+import jogo.voxel.blocks.ChestBlockType;
+import jogo.voxel.blocks.CraftingTableBlockType;
+import jogo.voxel.blocks.FurnaceBlockType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +39,9 @@ public class VoxelPalette {
         p.register(new WoodBlockType());  // id 3
         p.register(new GrassBlockType());  // id 4
         p.register(new WaterBlockType()); // id 5
+        p.register(new ChestBlockType());          // id 6
+        p.register(new CraftingTableBlockType());  // id 7
+        p.register(new FurnaceBlockType());        // id 8
         return p;
     }
 
@@ -45,4 +51,7 @@ public class VoxelPalette {
     public static final byte WOOD_ID = 3;
     public static final byte Grass_ID = 4;
     public static final byte WATER_ID = 5;
+    public static final byte CHEST_ID = 6;
+    public static final byte CRAFTING_TABLE_ID = 7;
+    public static final byte FURNACE_ID = 8;
 }
