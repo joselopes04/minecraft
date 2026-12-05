@@ -41,10 +41,13 @@ public class PlayerAppState extends BaseAppState {
     private static final float MAX_VERTICAL_SPEED_TO_JUMP = 2.0f; // Velocidade vertical para o jogador poder saltar
     private final Vector3f velocidadeTmp = new Vector3f(); // Vetor para ler a velocidade do jogador
 
+    private static final Vector3f GRAVITY_GROUND = new Vector3f(0, -28f, 0); // ADICIONADO: gravidade em terra estilo Minecraft (~1.25 blocos de salto, ~0.6s no ar)
+    private static final Vector3f GRAVITY_WATER = new Vector3f(0, -12f, 0); // ADICIONADO: gravidade na água (mesmo valor que já era usado)
+    private static final float JUMP_FORCE = 670f; // ADICIONADO: impulso do salto em terra (8.4 m/s * 80 kg), antes era 540
+
     private Vector3f spawnPosition = new Vector3f(25.5f, 12f, 25.5f);
     private PointLight playerLight;
     private boolean wasInWater = false;
-    private float debugTimer = 0f;
 
     public PlayerAppState(Node rootNode, AssetManager assetManager, Camera cam, InputAppState input, PhysicsSpace physicsSpace, WorldAppState world, Player player) {
         this.rootNode = rootNode;
@@ -77,11 +80,12 @@ public class PlayerAppState extends BaseAppState {
         rootNode.attachChild(playerNode);
 
         // BetterCharacterControl(radius, height, mass)
-        characterControl = new BetterCharacterControl(0.42f, 1.8f, 80f);
-        characterControl.setJumpForce(new Vector3f(0, 540f, 0));
+        characterControl = new PlayerCharacterControl(0.3f, 1.8f, 80f); // ALTERADO: caixa 0.6 x 1.8 x 0.6 (como o Minecraft) em vez da cápsula de raio 0.42
+        characterControl.setJumpForce(new Vector3f(0, JUMP_FORCE, 0)); // ALTERADO: usa a constante JUMP_FORCE em vez de 540
+        characterControl.getRigidBody().setFriction(0f); // ADICIONADO: sem atrito, o jogador não fica colado às paredes dos blocos
         playerNode.addControl(characterControl);
         physicsSpace.add(characterControl);
-        characterControl.setGravity(new Vector3f(0, -20, 0));
+        characterControl.setGravity(GRAVITY_GROUND); // ALTERADO: usa GRAVITY_GROUND (-28) em vez de -20, para ser igual à gravidade ao sair da água
 
         playerLight = new PointLight();
         playerLight.setColor(new com.jme3.math.ColorRGBA(0.6f, 0.55f, 0.5f, 1f));
@@ -145,11 +149,7 @@ public class PlayerAppState extends BaseAppState {
 
         // 2. Gravidade mais natural na água (-12f em vez de -4f, para afundar logo ao entrar)
         if (inWater != wasInWater) {
-            if (inWater) {
-                characterControl.setGravity(new Vector3f(0, -12f, 0));
-            } else {
-                characterControl.setGravity(new Vector3f(0, -24f, 0));
-            }
+            characterControl.setGravity(inWater ? GRAVITY_WATER : GRAVITY_GROUND); // ALTERADO: substitui o if/else (-12 / -24) pelas constantes de gravidade
             wasInWater = inWater;
         }
 
@@ -190,7 +190,7 @@ public class PlayerAppState extends BaseAppState {
                     && velocidadeTmp.y <= MAX_VERTICAL_SPEED_TO_JUMP;
 
             if (canJump && (input.consumeJumpRequested() || input.isJumpHeld())) {
-                characterControl.setJumpForce(new Vector3f(0, 540f, 0));
+                characterControl.setJumpForce(new Vector3f(0, JUMP_FORCE, 0)); // ALTERADO: usa a constante JUMP_FORCE em vez de 540
                 characterControl.jump();
                 jumpCooldownTimer = JUMP_COOLDOWN_TIME;
             }
@@ -249,6 +249,7 @@ public class PlayerAppState extends BaseAppState {
         if (characterControl != null) {
             physicsSpace.remove(characterControl);
             physicsSpace.add(characterControl);
+            characterControl.setGravity(wasInWater ? GRAVITY_WATER : GRAVITY_GROUND); // ADICIONADO: ao re-adicionar, o corpo herdava a gravidade do PhysicsSpace (-9.81) e o salto ficava "lunar"; repõe a gravidade do jogador
         }
     }
 }
