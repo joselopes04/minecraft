@@ -52,8 +52,8 @@ public abstract class VoxelBlockType {
 
     private String firstExisting(AssetManager assetManager, String... paths) {
         for (String path : paths) {
-            if (assetManager.locateAsset(new AssetKey<>(path)) != null) {
-                return path;
+            if (VoxelBlockType.class.getClassLoader().getResource(path) != null) {
+                    return path;
             }
         }
         return paths[paths.length - 1];

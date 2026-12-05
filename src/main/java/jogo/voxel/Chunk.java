@@ -109,7 +109,7 @@ public class Chunk {
             }
         }
         long end = System.nanoTime();
-        System.out.println("Chunk [" + chunkX + "," + chunkY + "," + chunkZ + "] mesh built in " + ((end - start) / 1_000_000.0) + " ms, geometries: " + geomCount);
+        // System.out.println("Chunk [" + chunkX + "," + chunkY + "," + chunkZ + "] mesh built in " + ((end - start) / 1_000_000.0) + " ms, geometries: " + geomCount);
     }
 
     private void addFace(Map<MeshKey, MeshBuilder> builders, byte id, MeshBuilder.Face face, int wx, int wy, int wz) {
@@ -122,14 +122,14 @@ public class Chunk {
      */
     public void updatePhysics(PhysicsSpace space) {
         if (rigidBody != null) {
-            System.out.println("Removing old RigidBodyControl for chunk [" + chunkX + "," + chunkY + "," + chunkZ + "]");
+            // System.out.println("Removing old RigidBodyControl for chunk [" + chunkX + "," + chunkY + "," + chunkZ + "]");
             space.remove(rigidBody);
             node.removeControl(rigidBody);
             rigidBody = null;
         }
         if (solidNode.getQuantity() > 0) {
             if (node.getParent() == null) {
-                System.out.println("Warning: Chunk node [" + chunkX + "," + chunkY + "," + chunkZ + "] not attached to world node before physics update!");
+                // System.out.println("Warning: Chunk node [" + chunkX + "," + chunkY + "," + chunkZ + "] not attached to world node before physics update!");
             }
             List<Mesh> meshes = new ArrayList<>(); // ADICIONADO: junta as malhas de todos os blocos sólidos da chunk
             for (int i = 0; i < solidNode.getQuantity(); i++) {
@@ -143,7 +143,7 @@ public class Chunk {
                 rigidBody = new RigidBodyControl(shape, 0f);
                 node.addControl(rigidBody);
                 space.add(rigidBody);
-                System.out.println("Added new RigidBodyControl for chunk [" + chunkX + "," + chunkY + "," + chunkZ + "]");
+                // System.out.println("Added new RigidBodyControl for chunk [" + chunkX + "," + chunkY + "," + chunkZ + "]");
             }
         }
     }

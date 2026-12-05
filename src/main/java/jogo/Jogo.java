@@ -17,12 +17,21 @@ import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.character.Player;
 
+
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 /**
  * Main application entry.
  */
 public class Jogo extends SimpleApplication {
 
+  private static final Logger BULLET_LOGGER = Logger.getLogger("com.jme3.bullet"); // Suppress Bullet physics debug logs
+
     public static void main(String[] args) {
+
+        BULLET_LOGGER.setLevel(Level.WARNING); // Suppress Bullet physics debug logs
+
         // LWJGL's legacy memory backend uses deprecated sun.misc.Unsafe APIs.
         // FFM is available on Java 25+; preserve explicit user backend choices.
         if (Runtime.version().feature() >= 25
