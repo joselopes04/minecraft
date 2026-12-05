@@ -17,8 +17,10 @@ import jogo.voxel.VoxelWorld;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SandItem;
 import jogo.gameobject.item.StoneItem;
 import jogo.voxel.VoxelBlockType;
+import jogo.voxel.blocks.SandBlockType;
 import jogo.voxel.blocks.StoneBlockType;
 
 public class WorldAppState extends BaseAppState {
@@ -91,12 +93,18 @@ public class WorldAppState extends BaseAppState {
                 // Obtém o tipo do bloco ANTES de o partir, pois breakAt substitui-o por ar
                 VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x, cell.y, cell.z);
                 if (voxelWorld.breakAt(cell.x, cell.y, cell.z)) {
+                    voxelWorld.applyGravity(cell.x, cell.y + 1, cell.z); // areia em cima cai
                     voxelWorld.rebuildDirtyChunks(physicsSpace);
                     if (playerAppState != null) {
                         playerAppState.refreshPhysics();
-                        // Se o bloco partido for pedra, converte-o no item "stone" e envia para o inventário
-                        if (brokenType instanceof StoneBlockType && playerAppState.getPlayer() != null) {
-                            playerAppState.getPlayer().collectItem(new StoneItem());
+                        // Converte o bloco partido no item correspondente e envia para o inventário
+                        Player p = playerAppState.getPlayer();
+                        if (p != null) {
+                            if (brokenType instanceof StoneBlockType) {
+                                p.collectItem(new StoneItem());
+                            } else if (brokenType instanceof SandBlockType) {
+                                p.collectItem(new SandItem());
+                            }
                         }
                     }
                 }
@@ -114,6 +122,7 @@ public class WorldAppState extends BaseAppState {
                         if (!overlapsPlayer(cell.x, cell.y, cell.z)
                                 && voxelWorld.placeAt(cell.x, cell.y, cell.z, selected.getBlockId())) {
                             selected.addQuantity(-1);
+                            voxelWorld.applyGravity(cell.x, cell.y, cell.z); // areia colocada no ar cai
                             // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
                             if (selected.getQuantity() <= 0) {
                                 player.getHotbar().setItem(player.getSelectedSlot(), null);
