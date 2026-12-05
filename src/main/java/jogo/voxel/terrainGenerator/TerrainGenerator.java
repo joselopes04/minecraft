@@ -7,8 +7,8 @@ public class TerrainGenerator {
     private final PerlinNoise perlin;
 
     // Parâmetros do terreno
-    private static final int MEDIAN_HEIGHT = 62; // Altura média do terreno
-    private static final int AMPLITUDE_RELIEF = 48; // Variação máxima(+-) da altura do terreno em relação à altura base
+    private static final int MEDIAN_HEIGHT = 32; // Altura média do terreno
+    private static final int AMPLITUDE_RELIEF = 32; // Variação máxima(+-) da altura do terreno em relação à altura base
     private static final double SCALE = 0.008;// Controlando a frequência do relevo, menor valor = colinas mais largas e suaves
 
     // Parâmetros do Perlin Noise
@@ -17,8 +17,8 @@ public class TerrainGenerator {
     private static final double LACUNARITY = 2.0; // Frequência de cada oitava seguinte em relação à anterior
 
     // Parâmetros adicionais
-    public static final int SEA_LEVEL = 58;
-    private static final int PEAK_HEIGHT = 88; // Altura a partir da qual o terreno é desenhado por pedras
+    public static final int SEA_LEVEL = 32;
+    private static final int PEAK_HEIGHT = 58; // Altura a partir da qual o terreno é desenhado por pedras
     private static final int DIRT_THICKNESS = 4; // Espessura da camada de terra acima da pedra
 
 

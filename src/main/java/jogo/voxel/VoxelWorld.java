@@ -407,7 +407,7 @@ public class VoxelWorld {
                 for (int cz = 0; cz < chunkCountZ; cz++) {
                     Chunk chunk = chunks[cx][cy][cz];
                     if (chunk.isDirty()) {
-                        System.out.println("Rebuilding chunk: " + cx + "," + cy + "," + cz);
+                        // System.out.println("Rebuilding chunk: " + cx + "," + cy + "," + cz);
                         chunk.buildMesh(assetManager, palette);
                         chunk.updatePhysics(physicsSpace);
                         chunk.clearDirty();
@@ -416,10 +416,10 @@ public class VoxelWorld {
                 }
             }
         }
-        if (rebuilt > 0) System.out.println("Chunks rebuilt this frame: " + rebuilt);
+        if (rebuilt > 0) // System.out.println("Chunks rebuilt this frame: " + rebuilt);
         if (rebuilt > 0 && physicsSpace != null) {
             physicsSpace.update(0); // Force physics space to process changes
-            System.out.println("Physics space forced update after chunk physics changes.");
+            // System.out.println("Physics space forced update after chunk physics changes.");
         }
     }
 
