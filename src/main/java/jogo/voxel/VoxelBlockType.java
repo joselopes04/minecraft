@@ -29,6 +29,9 @@ public abstract class VoxelBlockType {
     /** Whether this block is physically solid (collides/occludes). */
     public boolean isSolid() { return true; }
 
+    /** Se true, o bloco cai quando a célula de baixo está livre (ar/líquido). */
+    public boolean hasGravity() { return false; }
+
     public Material getMaterial(AssetManager assetManager, MeshBuilder.Face face) {
         if (!multiTexture) {
             return getMaterial(assetManager);
