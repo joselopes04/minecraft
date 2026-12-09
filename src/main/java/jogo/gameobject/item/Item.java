@@ -65,7 +65,7 @@ public abstract class Item extends GameObject implements Interactable {
      * Caminho da textura 2D usada para representar o item no inventário e na hotbar.
      */
     public String getTexturePath() {
-        return "Textures/" + getName().toLowerCase() + ".png";
+        return "Textures/Blocos/" + getName().toLowerCase() + ".png";
     }
 
     /**

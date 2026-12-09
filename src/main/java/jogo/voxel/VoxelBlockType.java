@@ -43,7 +43,7 @@ public abstract class VoxelBlockType {
             return getMaterial(assetManager);
         }
 
-        String base = "Textures/" + getName().toLowerCase();
+        String base = "Textures/Blocos/" + getName().toLowerCase();
 
         String chosenPath = switch (face) {
             case PY -> firstExisting(assetManager, base + "_top.png", base + ".png");
@@ -56,7 +56,7 @@ public abstract class VoxelBlockType {
     }
 
     public Material getMaterial(AssetManager assetManager) {
-        return loadBlockMaterial(assetManager, "Textures/" + getName().toLowerCase() + ".png");
+        return loadBlockMaterial(assetManager, "Textures/Blocos/" + getName().toLowerCase() + ".png");
     }
 
     private String firstExisting(AssetManager assetManager, String... paths) {
