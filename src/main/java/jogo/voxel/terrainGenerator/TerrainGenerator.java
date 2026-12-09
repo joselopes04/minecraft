@@ -63,7 +63,7 @@ public class TerrainGenerator {
         if (depth == 0) {
             if (peak) return VoxelPalette.STONE_ID; // Confirma se é pico
             if (surfaceHeight <= SEA_LEVEL) return VoxelPalette.DIRT_ID; // Se estiver abaixo do nível do mar, coloca terra
-            return VoxelPalette.Grass_ID; 
+            return VoxelPalette.GRASS_ID; 
         }
         if (depth <= DIRT_THICKNESS && !peak) return VoxelPalette.DIRT_ID; //Coloca terra nos blocos logo abaixo da superfície, a menos que seja um pico
 
