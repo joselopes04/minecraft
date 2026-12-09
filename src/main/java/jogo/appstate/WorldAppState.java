@@ -18,8 +18,16 @@ import jogo.voxel.terrainGenerator.TerrainGenerator;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.StoneItem;
+import jogo.gameobject.item.DirtItem;
+import jogo.gameobject.item.GrassItem;
+import jogo.gameobject.item.ChestItem;
+import jogo.gameobject.item.CraftingTableItem;
+import jogo.gameobject.item.FurnaceItem;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.blocks.StoneBlockType;
+import jogo.voxel.blocks.ChestBlockType;
+import jogo.voxel.blocks.CraftingTableBlockType;
+import jogo.voxel.blocks.FurnaceBlockType;
 
 public class WorldAppState extends BaseAppState {
 
@@ -97,6 +105,16 @@ public class WorldAppState extends BaseAppState {
                         // Se o bloco partido for pedra, converte-o no item "stone" e envia para o inventário
                         if (brokenType instanceof StoneBlockType && playerAppState.getPlayer() != null) {
                             playerAppState.getPlayer().collectItem(new StoneItem());
+                        } else if (brokenType.getName().equals("dirt") && playerAppState.getPlayer() != null) {
+                            playerAppState.getPlayer().collectItem(new DirtItem());
+                        } else if (brokenType.getName().equals("grass") && playerAppState.getPlayer() != null) {
+                            playerAppState.getPlayer().collectItem(new GrassItem());
+                        } else if (brokenType instanceof CraftingTableBlockType && playerAppState.getPlayer() != null) {
+                            playerAppState.getPlayer().collectItem(new CraftingTableItem());
+                        } else if (brokenType instanceof ChestBlockType && playerAppState.getPlayer() != null) {
+                            playerAppState.getPlayer().collectItem(new ChestItem());
+                        } else if (brokenType instanceof FurnaceBlockType && playerAppState.getPlayer() != null) {
+                            playerAppState.getPlayer().collectItem(new FurnaceItem());
                         }
                     }
                 }

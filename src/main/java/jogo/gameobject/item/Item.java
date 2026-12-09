@@ -62,10 +62,10 @@ public abstract class Item extends GameObject implements Interactable {
     }
 
     /**
-     * Caminho da textura 2D usada para representar o item no inventário e na hotbar.
+     * Caminho da textura 3D usada para representar o item em qualquer container (inventário, baús, entre outros).
      */
     public String getTexturePath() {
-        return "Textures/" + getName().toLowerCase() + ".png";
+        return "Textures/Items/" + getName().toLowerCase() + ".png";
     }
 
     /**
@@ -84,7 +84,7 @@ public abstract class Item extends GameObject implements Interactable {
 
     /**
      * Ponto de extensão para subclasses de Item definirem comportamentos customizados
-     * ao serem ativados (ex: apanhar o item, equipar ferramenta, etc.).
+     * ao serem ativados (ex: apanhar o item).
      */
     public void onInteract() {
         // Ponto de extensão para lógica de interação de itens específicos

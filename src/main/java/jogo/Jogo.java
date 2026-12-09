@@ -1,10 +1,12 @@
 package jogo;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 import com.jme3.app.SimpleApplication;
 import com.jme3.bullet.BulletAppState;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.math.ColorRGBA;
-import com.jme3.post.FilterPostProcessor;
 import com.jme3.system.AppSettings;
 
 import jogo.appstate.HudAppState;
@@ -17,15 +19,10 @@ import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.character.Player;
 
-
-import java.util.logging.Level;
-import java.util.logging.Logger;
-
 /**
  * Main application entry.
  */
 public class Jogo extends SimpleApplication {
-
   private static final Logger BULLET_LOGGER = Logger.getLogger("com.jme3.bullet"); // Suppress Bullet physics debug logs
 
     public static void main(String[] args) {

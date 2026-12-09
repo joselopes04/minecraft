@@ -2,9 +2,12 @@ package jogo.voxel.blocks;
 
 import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
+import jogo.inventory.Container;
 
-/** Mesa de Crafting: por agora é só um bloco (o ecrã de crafting vem depois). */
 public class CraftingTableBlockType extends BlocoInteragivel {
+
+    public static final String CONTAINER_TITLE = "Mesa de Crafting";
+    public static final int RESULT_SLOT = 9;
 
     public CraftingTableBlockType() {
         super("crafting_table", true);
@@ -12,7 +15,12 @@ public class CraftingTableBlockType extends BlocoInteragivel {
 
     @Override
     public InteractionResult interact(InteractionContext ctx) {
-        // Ainda sem ecrã: PASS faz com que o E abra o inventário pessoal, como acontece hoje
-        return InteractionResult.PASS;
+        if (ctx == null || ctx.world() == null || ctx.player() == null) {
+            return InteractionResult.PASS;
+        }
+        // 9 slots para a grelha 3x3 (0..8) + 1 slot para o resultado (9)
+        Container craftingContainer = ctx.world().getOrCreateContainer(ctx.pos(), CONTAINER_TITLE, 10);
+        ctx.player().openContainer(craftingContainer);
+        return InteractionResult.CONSUME;
     }
 }

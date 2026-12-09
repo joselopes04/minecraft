@@ -1,6 +1,5 @@
 package jogo.voxel;
 
-import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.material.Material;
@@ -34,7 +33,7 @@ public abstract class VoxelBlockType {
             return getMaterial(assetManager);
         }
 
-        String base = "Textures/" + getName().toLowerCase();
+        String base = "Textures/Blocos/" + getName().toLowerCase();
 
         String chosenPath = switch (face) {
             case PY -> firstExisting(assetManager, base + "_top.png", base + ".png");
@@ -47,7 +46,7 @@ public abstract class VoxelBlockType {
     }
 
     public Material getMaterial(AssetManager assetManager) {
-        return loadBlockMaterial(assetManager, "Textures/" + getName().toLowerCase() + ".png");
+        return loadBlockMaterial(assetManager, "Textures/Blocos/" + getName().toLowerCase() + ".png");
     }
 
     private String firstExisting(AssetManager assetManager, String... paths) {
@@ -82,6 +81,7 @@ public abstract class VoxelBlockType {
         m.setColor("Specular", ColorRGBA.White.mult(0.02f));
         return m;
     }*/
+   
         Material m = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
         m.setTexture("ColorMap", tex);
         m.setBoolean("VertexColor", true);
