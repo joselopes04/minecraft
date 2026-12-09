@@ -32,10 +32,15 @@ public class Player extends Character {
      */
     private int selectedSlot = 0;
 
+    public static final String INVENTORY_TITLE = "Inventário";
+    public static final int INV_SIZE = 27;          // Slots 0..26
+    public static final int CRAFT_GRID_START = 27;  // Slots 27, 28, 29, 30 (grelha 2x2)
+    public static final int CRAFT_RESULT_SLOT = 31; // Slot 31 (resultado)
+
     /**
-     * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais além da hotbar).
+     * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais + grelha 2x2 de crafting e o resultado).
      */
-    private final Container personalInventory = new Container("Inventário", 27);
+    private final Container personalInventory = new Container(INVENTORY_TITLE, 32);
 
     public Player() {
         super("Player");

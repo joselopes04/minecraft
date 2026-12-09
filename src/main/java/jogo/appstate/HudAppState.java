@@ -22,8 +22,10 @@ import com.jme3.scene.shape.Quad;
 import com.jme3.texture.Texture;
 
 import jogo.gameobject.character.Player;
+import jogo.gameobject.item.CraftingManager;
 import jogo.gameobject.item.Item;
 import jogo.inventory.Container;
+import jogo.voxel.blocks.CraftingTableBlockType;
 
 /**
  * AppState da interface visual (HUD).
@@ -187,6 +189,48 @@ public class HudAppState extends BaseAppState {
         int slotIdx = hit.slotIndex();
         Item slotItem = targetContainer.getItem(slotIdx);
 
+        boolean isCraftingTable = CraftingTableBlockType.CONTAINER_TITLE.equals(openContainer.getTitle());
+        boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(openContainer.getTitle());
+
+        if (isCraftingTable && targetContainer == openContainer && slotIdx == CraftingTableBlockType.RESULT_SLOT) {
+            if (slotItem != null) {
+                if (heldItem == null) {
+                    heldItem = CraftingManager.craft(openContainer);
+                } else if (heldItem.canStackWith(slotItem)
+                        && heldItem.getQuantity() + slotItem.getQuantity() <= heldItem.getMaxStackSize()) {
+                    Item crafted = CraftingManager.craft(openContainer);
+                    if (crafted != null) {
+                        heldItem.addQuantity(crafted.getQuantity());
+                    }
+                }
+                // Recalcula o próximo resultado caso ainda sobrem ingredientes na grelha
+                openContainer.setItem(CraftingTableBlockType.RESULT_SLOT, CraftingManager.findMatch(openContainer));
+                showContainerUI(openContainer);
+                forceRebuildHotbar();
+                rebuildHeldItemUI();
+            }
+            return; // Impede colocar itens manualmente no slot 9
+        }
+
+        if (isPersonalInventory && targetContainer == openContainer && slotIdx == Player.CRAFT_RESULT_SLOT) {
+            if (slotItem != null) {
+                if (heldItem == null) {
+                    heldItem = CraftingManager.craftFromInventory(openContainer);
+                } else if (heldItem.canStackWith(slotItem)
+                        && heldItem.getQuantity() + slotItem.getQuantity() <= heldItem.getMaxStackSize()) {
+                    Item crafted = CraftingManager.craftFromInventory(openContainer);
+                    if (crafted != null) {
+                        heldItem.addQuantity(crafted.getQuantity());
+                    }
+                }
+                openContainer.setItem(Player.CRAFT_RESULT_SLOT, CraftingManager.findInventoryMatch(openContainer));
+                showContainerUI(openContainer);
+                forceRebuildHotbar();
+                rebuildHeldItemUI();
+            }
+            return; // Impede colocar itens manualmente no slot de resultado do inventário
+        }
+
         if (isLeftClick) {
             if (heldItem == null) {
                 // Pegar na pilha inteira do slot
@@ -245,6 +289,12 @@ public class HudAppState extends BaseAppState {
             }
         }
 
+        if (isCraftingTable) {
+            openContainer.setItem(CraftingTableBlockType.RESULT_SLOT, CraftingManager.findMatch(openContainer));
+        } else if (isPersonalInventory) {
+            openContainer.setItem(Player.CRAFT_RESULT_SLOT, CraftingManager.findInventoryMatch(openContainer));
+        }
+
         // Reconstrói as interfaces afetadas para refletir imediatamente a alteração
         showContainerUI(openContainer);
         forceRebuildHotbar();
@@ -277,19 +327,25 @@ public class HudAppState extends BaseAppState {
         float screenH = sapp.getCamera().getHeight();
 
         int size = container.getSize();
-        // Disposição em grelha: no máximo 9 colunas por linha
-        int cols = size <= 9 ? size : 9;
-        int rows = (int) Math.ceil((double) size / cols);
+        boolean isCraftingTable = CraftingTableBlockType.CONTAINER_TITLE.equals(container.getTitle()) && size == 10;
+        boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(container.getTitle()) && size == 32;
+        int displaySize = isPersonalInventory ? Player.INV_SIZE : size;
+
+        // Disposição em grelha: 3x3 + slot de resultado para a Mesa de Crafting, ou até 9 colunas por linha
+        int cols = isCraftingTable ? 3 : (displaySize <= 9 ? displaySize : 9);
+        int rows = isCraftingTable ? 3 : (int) Math.ceil((double) displaySize / cols);
 
         float slotSize = 44f;
         float slotPadding = 8f;
         float panelPadding = 24f;
+        float resultGap = 28f;
+        float craftAreaH = isPersonalInventory ? (2 * slotSize + slotPadding + 16f) : 0f;
 
-        float gridW = cols * slotSize + (cols - 1) * slotPadding;
+        float gridW = cols * slotSize + (cols - 1) * slotPadding + (isCraftingTable ? resultGap + slotSize : 0f);
         float gridH = rows * slotSize + (rows - 1) * slotPadding;
 
         float panelW = Math.max(gridW + panelPadding * 2, 320f);
-        float panelH = gridH + panelPadding * 2 + 76f; // Espaço extra para cabeçalho e rodapé
+        float panelH = gridH + craftAreaH + panelPadding * 2 + 76f; // Espaço extra para cabeçalho e rodapé
 
         float panelX = (screenW - panelW) / 2f;
         float panelY = (screenH - panelH) / 2f + 24f; // Ligeiramente acima da hotbar
@@ -318,13 +374,20 @@ public class HudAppState extends BaseAppState {
         slotMat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
 
         float startGridX = panelX + (panelW - gridW) / 2f;
-        float startGridY = panelY + panelH - 46f - slotSize;
+        float startGridY = panelY + panelH - 46f - craftAreaH - slotSize;
 
-        for (int i = 0; i < size; i++) {
-            int col = i % cols;
-            int row = i / cols;
-            float sx = startGridX + col * (slotSize + slotPadding);
-            float sy = startGridY - row * (slotSize + slotPadding);
+        for (int i = 0; i < displaySize; i++) {
+            float sx;
+            float sy;
+            if (isCraftingTable && i == CraftingTableBlockType.RESULT_SLOT) {
+                sx = startGridX + 3 * (slotSize + slotPadding) - slotPadding + resultGap;
+                sy = startGridY - (slotSize + slotPadding);
+            } else {
+                int col = i % cols;
+                int row = i / cols;
+                sx = startGridX + col * (slotSize + slotPadding);
+                sy = startGridY - row * (slotSize + slotPadding);
+            }
 
             Quad slotQuad = new Quad(slotSize, slotSize);
             Geometry slotGeom = new Geometry("Slot_" + i, slotQuad);
@@ -337,6 +400,48 @@ public class HudAppState extends BaseAppState {
             Item item = container.getItem(i);
             if (item != null) {
                 attachItemVisual(containerNode, item, sx, sy, slotSize, 2);
+            }
+        }
+
+        if (isPersonalInventory) {
+            // 1. Grelha 2x2 (slots 27, 28, 29, 30) no topo direito
+            float craftStartX = panelX + panelW - panelPadding - (3 * slotSize + 2 * slotPadding + 24f);
+            float craftStartY = panelY + panelH - 46f - slotSize;
+
+            for (int i = 0; i < 4; i++) {
+                int slotIdx = Player.CRAFT_GRID_START + i;
+                int col = i % 2;
+                int row = i / 2;
+                float sx = craftStartX + col * (slotSize + slotPadding);
+                float sy = craftStartY - row * (slotSize + slotPadding);
+
+                Geometry slotGeom = new Geometry("InvCraftSlot_" + i, new Quad(slotSize, slotSize));
+                slotGeom.setMaterial(slotMat);
+                slotGeom.setLocalTranslation(sx, sy, 1);
+                containerNode.attachChild(slotGeom);
+
+                containerHitboxes.add(new SlotHitbox(container, slotIdx, sx, sy, slotSize));
+
+                Item item = container.getItem(slotIdx);
+                if (item != null) {
+                    attachItemVisual(containerNode, item, sx, sy, slotSize, 2);
+                }
+            }
+
+            // 2. Slot de Resultado (slot 31) à direita da grelha 2x2
+            float resX = craftStartX + 2 * (slotSize + slotPadding) + 20f;
+            float resY = craftStartY - (slotSize + slotPadding) / 2f;
+
+            Geometry resGeom = new Geometry("InvCraftResult", new Quad(slotSize, slotSize));
+            resGeom.setMaterial(slotMat);
+            resGeom.setLocalTranslation(resX, resY, 1);
+            containerNode.attachChild(resGeom);
+
+            containerHitboxes.add(new SlotHitbox(container, Player.CRAFT_RESULT_SLOT, resX, resY, slotSize));
+
+            Item resItem = container.getItem(Player.CRAFT_RESULT_SLOT);
+            if (resItem != null) {
+                attachItemVisual(containerNode, resItem, resX, resY, slotSize, 2);
             }
         }
 
@@ -501,7 +606,7 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
-     * Desenha o ícone texturizado do item (ex: Textures/stone.png) e a respetiva quantidade
+     * Desenha o ícone texturizado do item (ex: Textures/Blocos/stone.png) e a respetiva quantidade
      * no canto inferior direito do slot.
      */
     private void attachItemVisual(Node parent, Item item, float sx, float sy, float slotSize, int zBase) {
@@ -554,6 +659,8 @@ public class HudAppState extends BaseAppState {
             tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
             Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
             mat.setTexture("ColorMap", tex);
+            //A linha 596 foi adicionada para garantir que a textura do item seja COMPLETAMENTE transparente.
+            mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
             itemIconMaterials.put(texturePath, mat);
             return mat;
         } catch (AssetNotFoundException e) {
