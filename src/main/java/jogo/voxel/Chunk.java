@@ -160,7 +160,8 @@ public class Chunk {
 
         byte neighborId = vox[lx][ly][lz];
         if (neighborId == VoxelPalette.AIR_ID) return false;
-        if (palette.get(neighborId).isSolid()) return true;
+        VoxelBlockType neighbor = palette.get(neighborId);
+        if (neighbor.isSolid() && neighbor.isOpaque()) return true; // folhas/cacto não escondem faces vizinhas
         return currentIsLiquid && neighborId == currentId;
     }
 }

@@ -1,10 +1,32 @@
 package jogo.gameobject.character;
 
+import jogo.gameobject.item.AcaciaLeavesItem;
+import jogo.gameobject.item.AcaciaLogItem;
+import jogo.gameobject.item.AcaciaPlanksItem;
+import jogo.gameobject.item.BirchLeavesItem;
+import jogo.gameobject.item.BirchLogItem;
+import jogo.gameobject.item.BirchPlanksItem;
+import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
+import jogo.gameobject.item.CoalOreItem;
 import jogo.gameobject.item.CraftingTableItem;
+import jogo.gameobject.item.DarkOakLeavesItem;
+import jogo.gameobject.item.DarkOakLogItem;
+import jogo.gameobject.item.DarkOakPlanksItem;
 import jogo.gameobject.item.FurnaceItem;
+import jogo.gameobject.item.GravelItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.JungleLeavesItem;
+import jogo.gameobject.item.JungleLogItem;
+import jogo.gameobject.item.JunglePlanksItem;
+import jogo.gameobject.item.LavaItem;
+import jogo.gameobject.item.OakLeavesItem;
+import jogo.gameobject.item.OakLogItem;
+import jogo.gameobject.item.OakPlanksItem;
 import jogo.gameobject.item.SandItem;
+import jogo.gameobject.item.SpruceLeavesItem;
+import jogo.gameobject.item.SpruceLogItem;
+import jogo.gameobject.item.SprucePlanksItem;
 import jogo.inventory.Container;
 
 /**
@@ -45,6 +67,32 @@ public class Player extends Character {
         hotbar.addItem(new CraftingTableItem(4));
         hotbar.addItem(new FurnaceItem(4));
         hotbar.addItem(new SandItem(64));
+
+        // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar árvores/minérios) =====
+        hotbar.addItem(new GravelItem(64));
+        hotbar.addItem(new OakLogItem(64));
+        hotbar.addItem(new OakPlanksItem(64));
+        hotbar.addItem(new OakLeavesItem(64));
+        hotbar.addItem(new CactusItem(64));
+
+        personalInventory.addItem(new LavaItem(64));
+        personalInventory.addItem(new CoalOreItem(64));
+        personalInventory.addItem(new BirchLogItem(64));
+        personalInventory.addItem(new BirchPlanksItem(64));
+        personalInventory.addItem(new BirchLeavesItem(64));
+        personalInventory.addItem(new SpruceLogItem(64));
+        personalInventory.addItem(new SprucePlanksItem(64));
+        personalInventory.addItem(new SpruceLeavesItem(64));
+        personalInventory.addItem(new JungleLogItem(64));
+        personalInventory.addItem(new JunglePlanksItem(64));
+        personalInventory.addItem(new JungleLeavesItem(64));
+        personalInventory.addItem(new AcaciaLogItem(64));
+        personalInventory.addItem(new AcaciaPlanksItem(64));
+        personalInventory.addItem(new AcaciaLeavesItem(64));
+        personalInventory.addItem(new DarkOakLogItem(64));
+        personalInventory.addItem(new DarkOakPlanksItem(64));
+        personalInventory.addItem(new DarkOakLeavesItem(64));
+        // ===== FIM TESTE =====
     }
 
     /**
