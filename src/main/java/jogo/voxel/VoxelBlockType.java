@@ -32,12 +32,18 @@ public abstract class VoxelBlockType {
     /** Se true, o bloco cai quando a célula de baixo está livre (ar/líquido). */
     public boolean hasGravity() { return false; }
 
+    /**
+     * Se false, o bloco tem partes transparentes (folhas, cacto, vidro) e os blocos
+     * vizinhos continuam a desenhar a face que está encostada a ele.
+     */
+    public boolean isOpaque() { return true; }
+
     public Material getMaterial(AssetManager assetManager, MeshBuilder.Face face) {
         if (!multiTexture) {
             return getMaterial(assetManager);
         }
 
-        String base = "Textures/" + getName().toLowerCase();
+        String base = "Textures/Blocos/" + getName().toLowerCase();
 
         String chosenPath = switch (face) {
             case PY -> firstExisting(assetManager, base + "_top.png", base + ".png");
@@ -50,7 +56,7 @@ public abstract class VoxelBlockType {
     }
 
     public Material getMaterial(AssetManager assetManager) {
-        return loadBlockMaterial(assetManager, "Textures/" + getName().toLowerCase() + ".png");
+        return loadBlockMaterial(assetManager, "Textures/Blocos/" + getName().toLowerCase() + ".png");
     }
 
     private String firstExisting(AssetManager assetManager, String... paths) {
