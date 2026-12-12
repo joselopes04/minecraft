@@ -9,6 +9,7 @@ import jogo.voxel.blocks.CraftingTableBlockType;
 import jogo.voxel.blocks.DirtBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
 import jogo.voxel.blocks.GrassBlockType;
+import jogo.voxel.blocks.OakLogBlockType;
 import jogo.voxel.blocks.OakPlankBlockType;
 import jogo.voxel.blocks.StoneBlockType;
 import jogo.voxel.blocks.WaterBlockType;
@@ -42,6 +43,7 @@ public class VoxelPalette {
         p.register(new ChestBlockType());          // id 6
         p.register(new CraftingTableBlockType());  // id 7
         p.register(new FurnaceBlockType());        // id 8
+        p.register(new OakLogBlockType());         // id 9
         return p;
     }
 

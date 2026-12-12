@@ -4,6 +4,7 @@ import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.OakLogItem;
 import jogo.inventory.Container;
 
 /**
@@ -48,6 +49,7 @@ public class Player extends Character {
         hotbar.addItem(new ChestItem(4));
         hotbar.addItem(new CraftingTableItem(4));
         hotbar.addItem(new FurnaceItem(4));
+        hotbar.addItem(new OakLogItem(64));
     }
 
     /**
@@ -95,7 +97,7 @@ public class Player extends Character {
         if (hotbar.addItem(item)) {
             return true;
         }
-        return personalInventory.addItem(item);
+        return personalInventory.addItem(item, INV_SIZE);
     }
 
     /**

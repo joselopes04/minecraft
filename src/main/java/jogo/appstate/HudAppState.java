@@ -114,8 +114,10 @@ public class HudAppState extends BaseAppState {
             if (current != lastRenderedContainer) {
                 if (current == null && heldItem != null) {
                     boolean collectedAll = player.collectItem(heldItem);
-                    if (!collectedAll && previous != null) {
-                        collectedAll = previous.addItem(heldItem);
+                    if (!collectedAll && previous != null && previous != player.getPersonalInventory()) {
+                        collectedAll = previous.getSize() == 10
+                                ? previous.addItem(heldItem, 9)
+                                : previous.addItem(heldItem);
                     }
                     if (!collectedAll) {
                         // Sem espaço no inventário nem no contentor: mantém o contentor aberto com o item na mão
