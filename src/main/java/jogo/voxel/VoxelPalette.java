@@ -1,10 +1,5 @@
 package jogo.voxel;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import jogo.voxel.blocks.AirBlockType;
-import jogo.voxel.blocks.ChestBlockType;
 import jogo.voxel.blocks.AirBlockType;
 import jogo.voxel.blocks.CactusBlockType;
 import jogo.voxel.blocks.ChestBlockType;
@@ -13,12 +8,9 @@ import jogo.voxel.blocks.CraftingTableBlockType;
 import jogo.voxel.blocks.DirtBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
 import jogo.voxel.blocks.GrassBlockType;
-import jogo.voxel.blocks.OakLogBlockType;
-import jogo.voxel.blocks.OakPlankBlockType;
-import jogo.voxel.blocks.WaterBlockType;
-
 import jogo.voxel.blocks.GravelBlockType;
 import jogo.voxel.blocks.LavaBlockType;
+import jogo.voxel.blocks.LeavesBlockType;
 import jogo.voxel.blocks.LogBlockType;
 import jogo.voxel.blocks.PlanksBlockType;
 import jogo.voxel.blocks.SandBlockType;
@@ -42,6 +34,7 @@ import jogo.voxel.blocks.WoodBlockType;
  */
 public class VoxelPalette {
     /** Maior id permitido: acima de 127 o byte fica negativo e o item deixa de se poder colocar. */
+    public static final int MAX_ID = 127;
 
     private static final VoxelBlockType AIR = new AirBlockType();
     private final VoxelBlockType[] types = new VoxelBlockType[MAX_ID + 1];
