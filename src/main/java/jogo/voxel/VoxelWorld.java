@@ -1,6 +1,11 @@
 package jogo.voxel;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -24,7 +29,7 @@ import jogo.voxel.terrainGenerator.TerrainGenerator;
 
 public class VoxelWorld {
     private final AssetManager assetManager;
-    private final int sizeX, sizeY, sizeZ;
+    private final int sizeY;
     private final VoxelPalette palette;
 
     private final Node node = new Node("VoxelWorld");
@@ -33,6 +38,7 @@ public class VoxelWorld {
 
     // Mapa de metadados dinâmicos: associa coordenadas de blocos (BlockPos) aos seus inventários (Container).
     // Permite que os blocos voxel (que internamente são apenas bytes de ID) possuam estado e inventário.
+    // É global (não depende das colunas), por isso os itens de um baú sobrevivem ao descarregar a coluna.
     private final Map<BlockPos, Container> containers = new HashMap<>();
 
     private boolean lit = true;       // Shading: On by default
@@ -42,54 +48,56 @@ public class VoxelWorld {
     //Criar o objeto TerrainGenerator com uma seed fixa para gerar o terreno
     private final TerrainGenerator terrainGenerator;
 
-    // Chunked world data
+    // Mundo infinito em X/Z: colunas de chunks carregadas à volta do jogador
     private final int chunkSize = Chunk.SIZE;
-    private final int chunkCountX, chunkCountY, chunkCountZ;
-    private final Chunk[][][] chunks;
+    private final int chunkCountY;
+    private final Map<ChunkPos, ChunkColumn> columns = new HashMap<>();
+    // Colunas que o jogador alterou e que já foram descarregadas (ficam em memória para não perder alterações)
+    private final Map<ChunkPos, ChunkColumn> savedColumns = new HashMap<>();
 
-    public VoxelWorld(AssetManager assetManager, int sizeX, int sizeY, int sizeZ,  TerrainGenerator terrainGenerator) {
+    // Filas de carregamento (recalculadas quando o jogador muda de coluna)
+    private ChunkPos lastPlayerColumn = null;
+    private final ArrayDeque<ChunkPos> toGenerate = new ArrayDeque<>();
+    private final List<ChunkPos> toMesh = new ArrayList<>();
+
+    public VoxelWorld(AssetManager assetManager, int sizeY, TerrainGenerator terrainGenerator) {
         this.assetManager = assetManager;
-        this.sizeX = sizeX;
         this.sizeY = sizeY;
-        this.sizeZ = sizeZ;
         this.palette = VoxelPalette.defaultPalette();
         this.terrainGenerator = terrainGenerator;
-        // Remove old vox array
-        // this.vox = new byte[sizeX][sizeY][sizeZ];
-        this.chunkCountX = (int)Math.ceil(sizeX / (float)chunkSize);
-        this.chunkCountY = (int)Math.ceil(sizeY / (float)chunkSize);
-        this.chunkCountZ = (int)Math.ceil(sizeZ / (float)chunkSize);
-        this.chunks = new Chunk[chunkCountX][chunkCountY][chunkCountZ];
-        for (int cx = 0; cx < chunkCountX; cx++)
-            for (int cy = 0; cy < chunkCountY; cy++)
-                for (int cz = 0; cz < chunkCountZ; cz++)
-                    chunks[cx][cy][cz] = new Chunk(cx, cy, cz);
+        this.chunkCountY = (int) Math.ceil(sizeY / (float) chunkSize);
         initMaterials();
     }
 
-    // Helper to get chunk and local coordinates
-    private Chunk getChunk(int x, int y, int z) {
-        int cx = x / chunkSize;
-        int cy = y / chunkSize;
-        int cz = z / chunkSize;
-        if (cx < 0 || cy < 0 || cz < 0 || cx >= chunkCountX || cy >= chunkCountY || cz >= chunkCountZ) return null;
-        return chunks[cx][cy][cz];
-    }
-    private int lx(int x) { return x % chunkSize; }
-    private int ly(int y) { return y % chunkSize; }
-    private int lz(int z) { return z % chunkSize; }
+    // ---------- Acesso a colunas / chunks ----------
 
+    private ChunkColumn getColumn(int x, int z) {
+        return columns.get(new ChunkPos(Math.floorDiv(x, chunkSize), Math.floorDiv(z, chunkSize)));
+    }
+
+    // Helper to get chunk and local coordinates (floorDiv/floorMod: funcionam com coordenadas negativas)
+    private Chunk getChunk(int x, int y, int z) {
+        if (y < 0 || y >= sizeY) return null;
+        ChunkColumn col = getColumn(x, z);
+        return col == null ? null : col.getChunk(Math.floorDiv(y, chunkSize));
+    }
+    private int lx(int x) { return Math.floorMod(x, chunkSize); }
+    private int ly(int y) { return Math.floorMod(y, chunkSize); }
+    private int lz(int z) { return Math.floorMod(z, chunkSize); }
+
+    /** Devolve AIR fora da altura do mundo ou em colunas que ainda não estão carregadas. */
     public byte getBlock(int x, int y, int z) {
-        if (!inBounds(x, y, z)) return VoxelPalette.AIR_ID;
         Chunk c = getChunk(x, y, z);
         if (c == null) return VoxelPalette.AIR_ID;
         return c.get(lx(x), ly(y), lz(z));
     }
+
     public void setBlock(int x, int y, int z, byte id) {
         Chunk c = getChunk(x, y, z);
         if (c != null) {
             c.set(lx(x), ly(y), lz(z), id);
             c.markDirty();
+            getColumn(x, z).markModified(); // a coluna passa a ser guardada quando for descarregada
             // If on chunk edge, mark neighbor dirty
             if (lx(x) == 0) markNeighborChunkDirty(x-1, y, z);
             if (lx(x) == chunkSize-1) markNeighborChunkDirty(x+1, y, z);
@@ -104,6 +112,132 @@ public class VoxelWorld {
         Chunk n = getChunk(x, y, z);
         if (n != null) n.markDirty();
     }
+
+    // ---------- Streaming de colunas ----------
+
+    private ChunkPos columnOf(Vector3f p) {
+        return new ChunkPos(Math.floorDiv((int) Math.floor(p.x), chunkSize),
+                            Math.floorDiv((int) Math.floor(p.z), chunkSize));
+    }
+
+    /**
+     * Carrega já, sem limite por frame, as colunas num raio à volta de pos.
+     * Usado no arranque e no respawn, para o jogador não cair no vazio.
+     */
+    public void loadAround(Vector3f pos, int radius, PhysicsSpace space) {
+        ChunkPos center = columnOf(pos);
+        for (int dx = -radius - 1; dx <= radius + 1; dx++)
+            for (int dz = -radius - 1; dz <= radius + 1; dz++)
+                ensureGenerated(new ChunkPos(center.x() + dx, center.z() + dz));
+        for (int dx = -radius; dx <= radius; dx++)
+            for (int dz = -radius; dz <= radius; dz++)
+                meshColumn(columns.get(new ChunkPos(center.x() + dx, center.z() + dz)), space);
+    }
+
+    /**
+     * Chamar uma vez por frame: carrega as colunas que faltam perto do jogador
+     * (no máximo COLUMNS_PER_FRAME de cada tipo) e descarrega as que ficaram longe.
+     */
+    public void update(Vector3f playerPos, PhysicsSpace space) {
+        ChunkPos center = columnOf(playerPos);
+        int r = WorldConfig.Terrain.RENDER_DISTANCE;
+        if (!center.equals(lastPlayerColumn)) {
+            lastPlayerColumn = center;
+            unloadFarColumns(center, r + 2, space);
+            refreshQueues(center, r);
+        }
+
+        // 1. Dados dos blocos (raio R+1)
+        int budget = WorldConfig.Terrain.COLUMNS_PER_FRAME;
+        while (budget > 0 && !toGenerate.isEmpty()) {
+            ChunkPos p = toGenerate.poll();
+            if (!columns.containsKey(p)) {
+                ensureGenerated(p);
+                budget--;
+            }
+        }
+
+        // 2. Malha + física (raio R), só quando as 4 vizinhas já têm dados
+        budget = WorldConfig.Terrain.COLUMNS_PER_FRAME;
+        Iterator<ChunkPos> it = toMesh.iterator();
+        while (budget > 0 && it.hasNext()) {
+            ChunkPos p = it.next();
+            ChunkColumn col = columns.get(p);
+            if (col == null || !neighborsGenerated(p)) continue; // ainda à espera de dados
+            if (!col.isMeshed()) {
+                meshColumn(col, space);
+                budget--;
+            }
+            it.remove();
+        }
+    }
+
+    /** Recalcula as filas, ordenadas da coluna mais perto para a mais longe. */
+    private void refreshQueues(ChunkPos center, int r) {
+        List<ChunkPos> gen = new ArrayList<>();
+        toMesh.clear();
+        for (int dx = -r - 1; dx <= r + 1; dx++) {
+            for (int dz = -r - 1; dz <= r + 1; dz++) {
+                ChunkPos p = new ChunkPos(center.x() + dx, center.z() + dz);
+                if (!columns.containsKey(p)) gen.add(p);
+                if (Math.abs(dx) <= r && Math.abs(dz) <= r) {
+                    ChunkColumn col = columns.get(p);
+                    if (col == null || !col.isMeshed()) toMesh.add(p);
+                }
+            }
+        }
+        Comparator<ChunkPos> byDistance = Comparator.comparingInt(p -> p.distSq(center));
+        gen.sort(byDistance);
+        toMesh.sort(byDistance);
+        toGenerate.clear();
+        toGenerate.addAll(gen);
+    }
+
+    private void unloadFarColumns(ChunkPos center, int maxDist, PhysicsSpace space) {
+        Iterator<Map.Entry<ChunkPos, ChunkColumn>> it = columns.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<ChunkPos, ChunkColumn> e = it.next();
+            if (e.getKey().chebyshev(center) > maxDist) {
+                ChunkColumn col = e.getValue();
+                col.unload(space);
+                if (col.isModified()) savedColumns.put(e.getKey(), col); // não perder blocos alterados
+                it.remove();
+            }
+        }
+    }
+
+    /** Devolve a coluna carregada; se não existir, recupera-a das guardadas ou gera-a. */
+    private ChunkColumn ensureGenerated(ChunkPos pos) {
+        ChunkColumn col = columns.get(pos);
+        if (col != null) return col;
+        col = savedColumns.remove(pos);
+        if (col == null) {
+            col = new ChunkColumn(pos, chunkCountY);
+            col.generate(terrainGenerator, sizeY);
+        }
+        columns.put(pos, col);
+        return col;
+    }
+
+    private boolean neighborsGenerated(ChunkPos p) {
+        return columns.containsKey(new ChunkPos(p.x() + 1, p.z()))
+            && columns.containsKey(new ChunkPos(p.x() - 1, p.z()))
+            && columns.containsKey(new ChunkPos(p.x(), p.z() + 1))
+            && columns.containsKey(new ChunkPos(p.x(), p.z() - 1));
+    }
+
+    private void meshColumn(ChunkColumn col, PhysicsSpace space) {
+        if (col == null || col.isMeshed()) return;
+        node.attachChild(col.getNode()); // ligar à cena antes de criar a física
+        for (Chunk chunk : col.getChunks()) {
+            chunk.buildMesh(assetManager, palette, this);
+            chunk.updatePhysics(space);
+            chunk.clearDirty();
+        }
+        col.setMeshed(true);
+    }
+
+    // ---------- Blocos, contentores e gravidade ----------
 
     public boolean breakAt(int x, int y, int z) {
         if (!inBounds(x,y,z)) return false;
@@ -142,9 +276,9 @@ public class VoxelWorld {
         return palette.get(getBlock(x, y, z));
     }
 
-    /** A célula está dentro do mundo e não é sólida (ar ou água)? */
+    /** A célula está dentro do mundo carregado e não é sólida (ar ou água)? */
     public boolean canFallInto(int x, int y, int z) {
-        if (!inBounds(x, y, z)) return false; // protege contra y = -1 (setBlock não valida limites)
+        if (!inBounds(x, y, z)) return false; // protege contra y = -1 e colunas por carregar
         return !palette.get(getBlock(x, y, z)).isSolid();
     }
 
@@ -172,32 +306,17 @@ public class VoxelWorld {
 
     public Node getNode() { return node; }
 
-   //Gera as camadas do terreno com base na altura da superfície e na posição (x, y, z)
-    public void generateLayers() {
-    // Percorre todas as posições do mundo (x,z)
-        for (int x = 0; x < sizeX; x++) {
-            for (int z = 0; z < sizeZ; z++) {
-                int surfaceHeight = terrainGenerator.getSurfaceHeight(x, z); // Recebe a altura do bloco sólido mais alto no ponto (x,z)
-                int maxBlockY = Math.min(terrainGenerator.getHighestBlockY(surfaceHeight), sizeY - 1); // Maior y não-ar desta coluna, garantindo que não ultrapassa a altura máxima do mundo
-                for (int y = 0; y <= maxBlockY; y++) { //Percorre as posições de y do mundo
-                    byte blockId = terrainGenerator.getBlockIdAt(y, surfaceHeight); // Recebe o ID do bloco sólido mais alto
-                    if (blockId != VoxelPalette.AIR_ID) setBlock(x, y, z, blockId); // Se o bloco não for ar, define o bloco na posição 
-                }
-            }
-        }
-    }
-
     public int getTopSolidY(int x, int z) {
-        if (x < 0 || z < 0 || x >= sizeX || z >= sizeZ) return -1;
         for (int y = sizeY - 1; y >= 0; y--) {
             if (palette.get(getBlock(x, y, z)).isSolid()) return y;
         }
         return -1;
     }
 
+    /** Spawn no centro da coluna (0,0). Chamar depois de loadAround para o terreno já existir. */
     public Vector3f getRecommendedSpawn() {
-        int cx = sizeX / 2;
-        int cz = sizeZ / 2;
+        int cx = chunkSize / 2;
+        int cz = chunkSize / 2;
         int ty = getTopSolidY(cx, cz);
         if (ty < 0) ty = WorldConfig.Terrain.SPAWN_LEVEL;
         return new Vector3f(cx + 0.5f, ty + 3.0f, cz + 0.5f);
@@ -223,32 +342,6 @@ public class VoxelWorld {
     private void applyRenderFlags(Material m) {
         m.getAdditionalRenderState().setFaceCullMode(culling ? RenderState.FaceCullMode.Back : RenderState.FaceCullMode.Off);
         m.getAdditionalRenderState().setWireframe(wireframe);
-    }
-
-    public void buildMeshes() {
-        node.detachAllChildren();
-        for (int cx = 0; cx < chunkCountX; cx++) {
-            for (int cy = 0; cy < chunkCountY; cy++) {
-                for (int cz = 0; cz < chunkCountZ; cz++) {
-                    Chunk chunk = chunks[cx][cy][cz];
-                    chunk.buildMesh(assetManager, palette);
-                    node.attachChild(chunk.getNode());
-                }
-            }
-        }
-    }
-
-    public void buildPhysics(PhysicsSpace space) {
-        // Build per-chunk static rigid bodies instead of a single world body
-        if (space == null) return;
-        for (int cx = 0; cx < chunkCountX; cx++) {
-            for (int cy = 0; cy < chunkCountY; cy++) {
-                for (int cz = 0; cz < chunkCountZ; cz++) {
-                    Chunk chunk = chunks[cx][cy][cz];
-                    chunk.updatePhysics(space);
-                }
-            }
-        }
     }
 
     public Optional<Vector3i> pickFirstSolid(Camera cam, float maxDistance) {
@@ -367,8 +460,9 @@ public class VoxelWorld {
         return palette.get(getBlock(x, y, z)).isSolid();
     }
 
+    /** Dentro da altura do mundo e numa coluna carregada. */
     private boolean inBounds(int x, int y, int z) {
-        return x >= 0 && y >= 0 && z >= 0 && x < sizeX && y < sizeY && z < sizeZ;
+        return y >= 0 && y < sizeY && getColumn(x, z) != null;
     }
 
     public void setLit(boolean lit) {
@@ -426,39 +520,24 @@ public class VoxelWorld {
     }
 
     /**
-     * Rebuilds meshes only for dirty chunks. Call this once per frame in your update loop.
+     * Rebuilds meshes only for dirty chunks of the columns that are on screen.
      */
     public void rebuildDirtyChunks(PhysicsSpace physicsSpace) {
         int rebuilt = 0;
-        for (int cx = 0; cx < chunkCountX; cx++) {
-            for (int cy = 0; cy < chunkCountY; cy++) {
-                for (int cz = 0; cz < chunkCountZ; cz++) {
-                    Chunk chunk = chunks[cx][cy][cz];
-                    if (chunk.isDirty()) {
-                        // System.out.println("Rebuilding chunk: " + cx + "," + cy + "," + cz);
-                        chunk.buildMesh(assetManager, palette);
-                        chunk.updatePhysics(physicsSpace);
-                        chunk.clearDirty();
-                        rebuilt++;
-                    }
+        for (ChunkColumn col : columns.values()) {
+            if (!col.isMeshed()) continue;
+            for (Chunk chunk : col.getChunks()) {
+                if (chunk.isDirty()) {
+                    chunk.buildMesh(assetManager, palette, this);
+                    chunk.updatePhysics(physicsSpace);
+                    chunk.clearDirty();
+                    rebuilt++;
                 }
             }
         }
-        if (rebuilt > 0) // System.out.println("Chunks rebuilt this frame: " + rebuilt);
         if (rebuilt > 0 && physicsSpace != null) {
             physicsSpace.update(0); // Force physics space to process changes
-            // System.out.println("Physics space forced update after chunk physics changes.");
         }
-    }
-
-    /**
-     * Clears the dirty flag on all chunks. Call after initial buildMeshes().
-     */
-    public void clearAllDirtyFlags() {
-        for (int cx = 0; cx < chunkCountX; cx++)
-            for (int cy = 0; cy < chunkCountY; cy++)
-                for (int cz = 0; cz < chunkCountZ; cz++)
-                    chunks[cx][cy][cz].clearDirty();
     }
 
     // simple int3

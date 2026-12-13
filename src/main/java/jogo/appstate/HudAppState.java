@@ -16,6 +16,7 @@ import com.jme3.material.Material;
 import com.jme3.material.RenderState;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector2f;
+import com.jme3.renderer.Camera;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.shape.Quad;
@@ -50,6 +51,7 @@ public class HudAppState extends BaseAppState {
 
     private BitmapFont font;
     private BitmapText crosshair;
+    private int lastCamW = -1, lastCamH = -1; // última resolução usada para centrar a mira
     private Container lastRenderedContainer = null;
     private Node containerNode;
 
@@ -106,7 +108,13 @@ public class HudAppState extends BaseAppState {
 
     @Override
     public void update(float tpf) {
-        centerCrosshair();
+        // Só recentra a mira quando a resolução da janela muda
+        Camera c = getApplication().getCamera();
+        if (c.getWidth() != lastCamW || c.getHeight() != lastCamH) {
+            lastCamW = c.getWidth();
+            lastCamH = c.getHeight();
+            centerCrosshair();
+        }
 
         if (player != null) {
             Container current = player.getOpenContainer();
