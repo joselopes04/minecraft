@@ -3,15 +3,107 @@ package jogo.gameobject.character;
 import jogo.framework.world.WorldQuery;
 
 public abstract class Npc extends Character {
-    private float heading; // rotation around Y axis, in radians
+    private float heading; // Direção para a qual o NPC está virado, em radianos
+
+    // Configurações padrão para o comportamento de wandering
+    protected static final float DEFAULT_WANDER_SPEED = 2.0f;
+    protected static final float DEFAULT_WANDER_RADIUS = 3.5f;
+    protected static final float DEFAULT_MAX_JUMP = 1.5f;
+    private static final float MIN_WANDER_WAIT = 2.0f;
+    private static final float MAX_WANDER_WAIT = 5.0f;
+
+    // Estado interno do wandering
+    private float wanderCenterX = Float.NaN;
+    private float wanderCenterZ = Float.NaN;
+    private float wanderTargetX;
+    private float wanderTargetZ;
+    private float wanderTimer = 2.0f;
+    private boolean isMovingWander = false;
 
     protected Npc(String name) {
         super(name);
     }
 
+    //Atualiza a IA do NPC 
     public abstract void updateAI(float tpf, Character player, WorldQuery world);
 
+    // Obtém a direção para a qual o NPC está virado
     public float getHeading() { return heading; }
 
+    // Define a direção para a qual o NPC está virado
     protected void setHeading(float heading) { this.heading = heading; }
+
+    // Define o centro do wandering
+    protected void setWanderCenter(float x, float z) {
+        this.wanderCenterX = x;
+        this.wanderCenterZ = z;
+    }
+
+    // Reinicia o ciclo de vaguear na posição atual do NPC.
+    protected void resetWanderingHere() {
+        setWanderCenter(position.x, position.z);
+        isMovingWander = false;
+        resetWanderTimer();
+    }
+
+    // Atualiza o comportamento de wandering do NPC
+    protected boolean updateWandering(float tpf, float wanderSpeed, float wanderRadius, WorldQuery world) {
+        if (Float.isNaN(wanderCenterX)) {
+            setWanderCenter(position.x, position.z);
+        }
+
+        // Se o NPC estiver a mover-se para um alvo de wandering, calcula o próximo passo
+        if (isMovingWander) {
+            float dx = wanderTargetX - position.x;
+            float dz = wanderTargetZ - position.z;
+            float distanceToTarget = (float) Math.sqrt(dx * dx + dz * dz);
+            float maxStep = wanderSpeed * tpf;
+
+            if (distanceToTarget <= maxStep) {
+                isMovingWander = false;
+                resetWanderTimer();
+            } else {
+                boolean moved = moveTowards(dx / distanceToTarget, dz / distanceToTarget, maxStep, DEFAULT_MAX_JUMP, world);
+                if (!moved) {
+                    isMovingWander = false;
+                    resetWanderTimer();
+                }
+            }
+        } else {
+            wanderTimer -= tpf;
+            if (wanderTimer <= 0f) {
+                pickNewWanderTarget(wanderRadius);
+                isMovingWander = true;
+                resetWanderTimer();
+            }
+        }
+        return isMovingWander;
+    }
+
+    // Escolhe um novo alvo de wandering dentro do raio especificado
+    private void pickNewWanderTarget(float radius) {
+        float angle = (float) (Math.random() * Math.PI * 2);
+        float r = (float) Math.sqrt(Math.random()) * radius;
+        this.wanderTargetX = wanderCenterX + (float) Math.cos(angle) * r;
+        this.wanderTargetZ = wanderCenterZ + (float) Math.sin(angle) * r;
+    }
+
+    //Reseta o ciclo de wandering 
+    private void resetWanderTimer() {
+        this.wanderTimer = MIN_WANDER_WAIT + (float) (Math.random() * (MAX_WANDER_WAIT - MIN_WANDER_WAIT));
+    }
+
+    // Move o NPC numa direção respeitando a altura do terreno e o limite de salto.
+    protected boolean moveTowards(float dirX, float dirZ, float step, float maxJump, WorldQuery world) {
+        setHeading((float) Math.atan2(dirX, dirZ));
+        float nx = position.x + dirX * step;
+        float nz = position.z + dirZ * step;
+        int ground = world.getGroundHeight((int) Math.floor(nx), (int) Math.floor(nz));
+
+        if (ground >= 0 && ground + 1 - position.y <= maxJump) {
+            position.set(nx, ground + 1, nz);
+            return true;
+        }
+        return false;
+    }
 }
