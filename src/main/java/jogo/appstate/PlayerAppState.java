@@ -167,6 +167,7 @@ public class PlayerAppState extends BaseAppState {
 
         applyViewToCamera();
 
+        if (player != null && playerNode != null) {Vector3f p = playerNode.getWorldTranslation(); player.setPosition(p.x, p.y, p.z);}
         if (playerLight != null) playerLight.setPosition(playerNode.getWorldTranslation().add(0, eyeHeight, 0));
     }
 
