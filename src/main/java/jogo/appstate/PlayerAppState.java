@@ -12,6 +12,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
 
+import jogo.WorldConfig;
 import jogo.gameobject.character.Player;
 
 public class PlayerAppState extends BaseAppState {
@@ -94,7 +95,8 @@ public class PlayerAppState extends BaseAppState {
 
         respawn();
 
-        cam.setFrustumPerspective(60f, (float) cam.getWidth() / cam.getHeight(), 0.05f, 140f);
+        cam.setFrustumPerspective(60f, (float) cam.getWidth() / cam.getHeight(), 0.05f,
+                WorldConfig.Terrain.RENDER_DISTANCE * 16f + 16f);
         applyViewToCamera();
     }
 

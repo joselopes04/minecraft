@@ -13,6 +13,7 @@ import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
 
 import jogo.WorldConfig;
+import jogo.voxel.Chunk;
 import jogo.voxel.VoxelWorld;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 import jogo.gameobject.character.Player;
@@ -72,21 +73,17 @@ public class WorldAppState extends BaseAppState {
         sun.setColor(ColorRGBA.White.mult(0.25f)); // slightly dimmer sun
         worldNode.addLight(sun);
 
-        // Voxel world criado com base no terrain generator
+        // Voxel world infinito: as colunas são geradas à medida que o jogador se aproxima
         TerrainGenerator generator = new TerrainGenerator(WorldConfig.Terrain.SEED);
-        voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.SIZE, WorldConfig.Terrain.HEIGHT, WorldConfig.Terrain.SIZE, generator);
-        voxelWorld.generateLayers();
-        voxelWorld.buildMeshes();
-        voxelWorld.clearAllDirtyFlags();
+        voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.HEIGHT, generator);
         worldNode.attachChild(voxelWorld.getNode());
-        voxelWorld.buildPhysics(physicsSpace);
-
-        // compute recommended spawn
-        spawnPosition = voxelWorld.getRecommendedSpawn();
     }
 
     public com.jme3.math.Vector3f getRecommendedSpawnPosition() {
-        return spawnPosition != null ? spawnPosition.clone() : new com.jme3.math.Vector3f(25.5f, 12f, 25.5f);
+        // Carrega já um raio de 2 colunas à volta do spawn para o jogador não cair no vazio
+        voxelWorld.loadAround(new Vector3f(Chunk.SIZE / 2f, 0, Chunk.SIZE / 2f), 2, physicsSpace);
+        if (spawnPosition == null) spawnPosition = voxelWorld.getRecommendedSpawn();
+        return spawnPosition.clone();
     }
 
     public VoxelWorld getVoxelWorld() {
@@ -95,6 +92,8 @@ public class WorldAppState extends BaseAppState {
 
     @Override
     public void update(float tpf) {
+        voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
+
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
             var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
             hit.ifPresent(cell -> {
