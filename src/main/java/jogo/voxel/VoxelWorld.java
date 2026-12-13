@@ -142,6 +142,34 @@ public class VoxelWorld {
         return palette.get(getBlock(x, y, z));
     }
 
+    /** A célula está dentro do mundo e não é sólida (ar ou água)? */
+    public boolean canFallInto(int x, int y, int z) {
+        if (!inBounds(x, y, z)) return false; // protege contra y = -1 (setBlock não valida limites)
+        return !palette.get(getBlock(x, y, z)).isSolid();
+    }
+
+    /**
+     * Faz cair instantaneamente o bloco com gravidade em (x,y,z) e toda a
+     * coluna de blocos com gravidade que estiver por cima dele.
+     * @return true se algum bloco mudou (é preciso reconstruir chunks/física).
+     */
+    public boolean applyGravity(int x, int y, int z) {
+        boolean changed = false;
+        // Sobe pela coluna enquanto houver blocos com gravidade (areia empilhada)
+        while (inBounds(x, y, z) && getBlockType(x, y, z).hasGravity()) {
+            int landY = y;
+            while (canFallInto(x, landY - 1, z)) landY--; // desce até encontrar chão
+            if (landY != y) {
+                byte id = getBlock(x, y, z);
+                setBlock(x, y, z, VoxelPalette.AIR_ID); // o sítio de onde saiu fica vazio
+                setBlock(x, landY, z, id);              // substitui o ar/água onde aterra
+                changed = true;
+            }
+            y++;
+        }
+        return changed;
+    }
+
     public Node getNode() { return node; }
 
    //Gera as camadas do terreno com base na altura da superfície e na posição (x, y, z)
