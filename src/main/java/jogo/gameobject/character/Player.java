@@ -35,7 +35,7 @@ public class Player extends Character {
     private final Container personalInventory = new Container("Inventário", 27);
 
     public Player() {
-        super("Player");
+        super("Player", 100);
     }
 
     /**

@@ -17,18 +17,18 @@ public class Dog extends Ally implements Interactable {
     private final float personalStopDist = STOP_DIST + (float) (Math.random() * 2.5f);
 
     public enum Sound {
-        NONE, BARK, ANGRY_BARK
+        NONE, BARK, ANGRY_BARK, CRY
     }
 
     public enum State {
-        IDLE, WANDERING, FOLLOWING
+        IDLE, WANDERING, FOLLOWING, DEAD
     }
 
     private Sound pendingSound = Sound.NONE;
     private State state = State.IDLE;
 
     public Dog() {
-        super("Dog");
+        super("Dog", 80);
     }
 
     public State getState() {
@@ -42,15 +42,27 @@ public class Dog extends Ally implements Interactable {
         return sound;
     }
 
+    @Override
+    protected void onDeath() {
+        super.onDeath();
+        state = State.DEAD;
+        pendingSound = Sound.NONE;
+    }
+
     // Interação
     @Override
     public InteractionResult interact(InteractionContext context) {
-        pendingSound = Sound.ANGRY_BARK;
+        if (isAlive()) {
+            pendingSound = Sound.BARK;
+        }
         return InteractionResult.CONSUME;
     }
 
     // Comportamento do cão
     public void updateAI(float timePerFrame, Character player, WorldQuery world) {
+        if (isDead()) return;
+        if (updateKnockback(timePerFrame, world)) return;
+
         float followTargetX = player.getPosition().x + (float) Math.cos(personalAngle) * personalStopDist;
         float followTargetZ = player.getPosition().z + (float) Math.sin(personalAngle) * personalStopDist;
 
@@ -87,6 +99,13 @@ public class Dog extends Ally implements Interactable {
             state = isWalking ? State.WANDERING : State.IDLE;
         }
     }
+
+    public void hit(int damage, float dirX, float dirZ) {
+        takeDamage(damage);
+        if (!isAlive()) { return; }
+            pendingSound = Sound.CRY;
+            applyKnockback(dirX, dirZ, 8f, 4.5f);
+        }
 
     private void teleportNear(float x, float z, WorldQuery world) {
         int ground = world.getGroundHeight((int) Math.floor(x), (int) Math.floor(z));

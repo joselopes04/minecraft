@@ -77,6 +77,7 @@ public class Jogo extends SimpleApplication {
         // Engine registry and render layers
         GameRegistry registry = new GameRegistry();
         RenderIndex renderIndex = new RenderIndex();
+        world.setRenderIndex(renderIndex);
         stateManager.attach(new RenderAppState(rootNode, assetManager, registry, renderIndex));
 
         // Shared Player instance for decoupling and consistency across systems

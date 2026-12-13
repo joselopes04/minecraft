@@ -104,6 +104,15 @@ public class RenderAppState extends BaseAppState {
         while (it.hasNext()) {
             var e = it.next();
             if (!alive.contains(e.getKey())) {
+                Map<Dog.Sound, AudioNode> sounds = dogSounds.remove(e.getKey());
+                if (sounds != null) {
+                    for (AudioNode audio : sounds.values()) {
+                        if (audio != null) {
+                            audio.stop();
+                            audio.removeFromParent();
+                        }
+                    }
+                }
                 Spatial s = e.getValue();
                 renderIndex.unregister(s);
                 if (s.getParent() != null)
@@ -204,15 +213,20 @@ public class RenderAppState extends BaseAppState {
 
     // Reproduz o som do cão
     private void playDogSound(Dog dog, Spatial s) {
-       Dog.Sound sound = dog.consumeSound();
-        if (sound == Dog.Sound.NONE) return;
+        if (dog.isDead())
+            return;
+        Dog.Sound sound = dog.consumeSound();
+        if (sound == Dog.Sound.NONE)
+            return;
 
         String path = switch (sound) {
             case BARK -> "Sounds/dog/bark.ogg";
             case ANGRY_BARK -> "Sounds/dog/angryBark.ogg";
+            case CRY -> "Sounds/dog/cry.ogg";
             default -> null;
         };
-        if (path == null) return;
+        if (path == null)
+            return;
 
         Map<Dog.Sound, AudioNode> perDog = dogSounds.computeIfAbsent(dog, d -> new HashMap<>());
         AudioNode node = perDog.computeIfAbsent(sound, snd -> {
@@ -232,7 +246,8 @@ public class RenderAppState extends BaseAppState {
 
         if (node != null) {
             node.setLocalTranslation(s.getLocalTranslation());
-            node.playInstance();
+            node.stop();
+            node.play();
         }
     }
 
