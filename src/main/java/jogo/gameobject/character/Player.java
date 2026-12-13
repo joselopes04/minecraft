@@ -16,12 +16,12 @@ import jogo.gameobject.item.DarkOakPlanksItem;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.GravelItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.OakLogItem;
 import jogo.gameobject.item.JungleLeavesItem;
 import jogo.gameobject.item.JungleLogItem;
 import jogo.gameobject.item.JunglePlanksItem;
 import jogo.gameobject.item.LavaItem;
 import jogo.gameobject.item.OakLeavesItem;
-import jogo.gameobject.item.OakLogItem;
 import jogo.gameobject.item.OakPlanksItem;
 import jogo.gameobject.item.SandItem;
 import jogo.gameobject.item.SpruceLeavesItem;
@@ -55,10 +55,15 @@ public class Player extends Character {
      */
     private int selectedSlot = 0;
 
+    public static final String INVENTORY_TITLE = "Inventário";
+    public static final int INV_SIZE = 27;          // Slots 0..26
+    public static final int CRAFT_GRID_START = 27;  // Slots 27, 28, 29, 30 (grelha 2x2)
+    public static final int CRAFT_RESULT_SLOT = 31; // Slot 31 (resultado)
+
     /**
-     * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais além da hotbar).
+     * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais + grelha 2x2 de crafting e o resultado).
      */
-    private final Container personalInventory = new Container("Inventário", 27);
+    private final Container personalInventory = new Container(INVENTORY_TITLE, 32);
 
     public Player() {
         super("Player");
@@ -66,6 +71,7 @@ public class Player extends Character {
         hotbar.addItem(new ChestItem(4));
         hotbar.addItem(new CraftingTableItem(4));
         hotbar.addItem(new FurnaceItem(4));
+        hotbar.addItem(new OakLogItem(64));
         hotbar.addItem(new SandItem(64));
 
         // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar árvores/minérios) =====
@@ -140,7 +146,7 @@ public class Player extends Character {
         if (hotbar.addItem(item)) {
             return true;
         }
-        return personalInventory.addItem(item);
+        return personalInventory.addItem(item, INV_SIZE);
     }
 
     /**

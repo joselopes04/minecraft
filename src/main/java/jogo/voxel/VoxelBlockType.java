@@ -1,6 +1,5 @@
 package jogo.voxel;
 
-import com.jme3.asset.AssetKey;
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.material.Material;
@@ -91,6 +90,7 @@ public abstract class VoxelBlockType {
         m.setColor("Specular", ColorRGBA.White.mult(0.02f));
         return m;
     }*/
+   
         Material m = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
         m.setTexture("ColorMap", tex);
         m.setBoolean("VertexColor", true);
