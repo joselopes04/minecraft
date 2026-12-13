@@ -1,7 +1,8 @@
 package jogo.inventory;
 
-import jogo.gameobject.item.Item;
 import java.util.Arrays;
+
+import jogo.gameobject.item.Item;
 
 /**
  * Modelo de dados genérico para inventários no jogo.
@@ -66,10 +67,22 @@ public class Container {
      * @return true se toda a quantidade foi guardada; false se não coube tudo (a quantidade restante fica em {@code item}).
      */
     public boolean addItem(Item item) {
+        return addItem(item, slots.length);
+    }
+
+    /**
+     * Tenta adicionar um item ao contentor, limitando a inserção aos primeiros {@code slotLimit} slots.
+     *
+     * @param item      Item (ou pilha) a adicionar.
+     * @param slotLimit Número máximo de slots a considerar (a partir do índice 0).
+     * @return true se toda a quantidade foi guardada; false se não coube tudo.
+     */
+    public boolean addItem(Item item, int slotLimit) {
         if (item == null || item.getQuantity() <= 0) return false;
+        int limit = Math.min(Math.max(0, slotLimit), slots.length);
 
         // 1ª passagem: empilhar em slots existentes do mesmo tipo
-        for (int i = 0; i < slots.length; i++) {
+        for (int i = 0; i < limit; i++) {
             Item existing = slots[i];
             if (existing != null && existing.canStackWith(item)) {
                 int space = existing.getMaxStackSize() - existing.getQuantity();
@@ -85,7 +98,7 @@ public class Container {
         }
 
         // 2ª passagem: colocar o restante em slots vazios
-        for (int i = 0; i < slots.length; i++) {
+        for (int i = 0; i < limit; i++) {
             if (slots[i] == null) {
                 if (item.getQuantity() <= item.getMaxStackSize()) {
                     slots[i] = item;
@@ -100,6 +113,7 @@ public class Container {
 
         return item.getQuantity() <= 0;
     }
+
 
     /**
      * Esvazia todos os slots do contentor.

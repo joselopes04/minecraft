@@ -14,6 +14,7 @@ public class ChestBlockType extends BlocoInteragivel {
 
     @Override
     public InteractionResult interact(InteractionContext ctx) {
+        if (ctx.player() == null) return InteractionResult.PASS;
         ctx.player().openContainer(ctx.world().getOrCreateContainer(ctx.pos(), "Baú", SLOTS));
         return InteractionResult.CONSUME;
     }

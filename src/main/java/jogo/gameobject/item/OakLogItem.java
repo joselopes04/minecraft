@@ -1,6 +1,7 @@
 package jogo.gameobject.item;
 
 import jogo.voxel.VoxelPalette;
+
 import jogo.voxel.WoodType;
 
 public class OakLogItem extends Item {
