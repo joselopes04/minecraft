@@ -134,6 +134,31 @@ public class VoxelWorld {
         containers.remove(pos);
     }
 
+    /** Copia todos os blocos do mundo para um array (para gravar). */
+    public byte[] exportBlocks() {
+        byte[] data = new byte[sizeX * sizeY * sizeZ];
+        int i = 0;
+        for (int x = 0; x < sizeX; x++)
+            for (int y = 0; y < sizeY; y++)
+                for (int z = 0; z < sizeZ; z++)
+                    data[i++] = getBlock(x, y, z);
+        return data;
+    }
+
+    /** Põe os blocos guardados no mundo (em vez de generateLayers). */
+    public void importBlocks(byte[] data) {
+        int i = 0;
+        for (int x = 0; x < sizeX; x++)
+            for (int y = 0; y < sizeY; y++)
+                for (int z = 0; z < sizeZ; z++)
+                    setBlock(x, y, z, data[i++]);
+    }
+
+    /** Os inventários dos baús, para gravar e carregar. */
+    public Map<BlockPos, Container> getContainers() {
+        return containers;
+    }
+
     /**
      * Retorna o VoxelBlockType presente nas coordenadas inteiras fornecidas,
      * convertendo o ID do bloco através da paleta do mundo.

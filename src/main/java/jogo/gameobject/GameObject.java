@@ -6,7 +6,9 @@ import jogo.framework.math.Vec3;
  * Engine-neutral base for all game objects used by students.
  * Stores only identity and logical position; rendering/physics is handled by engine AppStates.
  */
-public abstract class GameObject {
+public abstract class GameObject implements java.io.Serializable {
+    private static final long serialVersionUID = 1L;
+
     protected final String name;
     protected Vec3 position = new Vec3();
 

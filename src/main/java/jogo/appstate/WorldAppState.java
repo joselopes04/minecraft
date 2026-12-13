@@ -1,5 +1,8 @@
 package jogo.appstate;
 
+import java.io.IOException;
+import java.util.HashMap;
+
 import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
@@ -19,6 +22,7 @@ import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.SandItem;
 import jogo.gameobject.item.StoneItem;
+import jogo.save.SaveGame;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.blocks.SandBlockType;
 import jogo.voxel.blocks.StoneBlockType;
@@ -37,12 +41,18 @@ public class WorldAppState extends BaseAppState {
     private VoxelWorld voxelWorld;
     private com.jme3.math.Vector3f spawnPosition;
 
-    public WorldAppState(Node rootNode, AssetManager assetManager, PhysicsSpace physicsSpace, Camera cam, InputAppState input) {
+    private final int saveSlot;
+    private SaveGame save; // null = mundo novo
+
+    public WorldAppState(Node rootNode, AssetManager assetManager, PhysicsSpace physicsSpace, Camera cam,
+                        InputAppState input, int saveSlot, SaveGame save) {
         this.rootNode = rootNode;
         this.assetManager = assetManager;
         this.physicsSpace = physicsSpace;
         this.cam = cam;
         this.input = input;
+        this.saveSlot = saveSlot;
+        this.save = save;
     }
 
     public void registerPlayerAppState(PlayerAppState playerAppState) {
@@ -67,7 +77,13 @@ public class WorldAppState extends BaseAppState {
         // Voxel world criado com base no terrain generator
         TerrainGenerator generator = new TerrainGenerator(WorldConfig.Terrain.SEED);
         voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.SIZE, WorldConfig.Terrain.HEIGHT, WorldConfig.Terrain.SIZE, generator);
-        voxelWorld.generateLayers();
+        if (save != null) {
+            voxelWorld.importBlocks(save.blocks());
+            voxelWorld.getContainers().putAll(save.containers());
+            save = null; // liberta a memória dos blocos
+        } else {
+            voxelWorld.generateLayers();
+        }
         voxelWorld.buildMeshes();
         voxelWorld.clearAllDirtyFlags();
         worldNode.attachChild(voxelWorld.getNode());
@@ -87,6 +103,8 @@ public class WorldAppState extends BaseAppState {
 
     @Override
     public void update(float tpf) {
+        if (input != null && input.consumeSaveRequested()) saveNow();
+
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
             var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
             hit.ifPresent(cell -> {
@@ -137,6 +155,24 @@ public class WorldAppState extends BaseAppState {
 
         if (input != null && input.consumeToggleShadingRequested()) {
             voxelWorld.toggleRenderDebug();
+        }
+    }
+
+    /** Guarda o mundo e o jogador em saves/mundoN.dat. */
+    public void saveNow() {
+        if (voxelWorld == null || playerAppState == null) return;
+        Player p = playerAppState.getPlayer();
+        Vector3f pos = playerAppState.getPosition();
+        SaveGame s = new SaveGame(
+                voxelWorld.exportBlocks(),
+                new HashMap<>(voxelWorld.getContainers()),
+                p.getHotbar(), p.getPersonalInventory(), p.getSelectedSlot(),
+                pos.x, pos.y, pos.z, playerAppState.getYaw(), playerAppState.getPitch());
+        try {
+            s.save(saveSlot);
+            System.out.println("Mundo " + saveSlot + " guardado");
+        } catch (IOException e) {
+            System.err.println("Erro ao guardar: " + e.getMessage());
         }
     }
 

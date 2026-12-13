@@ -70,6 +70,22 @@ public class PlayerAppState extends BaseAppState {
         return player;
     }
 
+    private Vector3f loadedPosition; // posição vinda do save (null = usar spawn)
+
+    /** Chamar antes de anexar o estado, para começar onde o jogador estava no save. */
+    public void setLoadedState(Vector3f pos, float yaw, float pitch) {
+        this.loadedPosition = pos;
+        this.yaw = yaw;
+        this.pitch = pitch;
+    }
+
+    public Vector3f getPosition() {
+        return playerNode != null ? playerNode.getWorldTranslation().clone() : spawnPosition.clone();
+    }
+
+    public float getYaw() { return yaw; }
+    public float getPitch() { return pitch; }
+
     @Override
     protected void initialize(Application app) {
         if (world != null) {
@@ -92,7 +108,12 @@ public class PlayerAppState extends BaseAppState {
         playerLight.setRadius(12f);
         //rootNode.addLight(playerLight);
 
-        respawn();
+        if (loadedPosition != null) {
+            characterControl.warp(loadedPosition);
+            loadedPosition = null;
+        } else {
+            respawn();
+        }
 
         cam.setFrustumPerspective(60f, (float) cam.getWidth() / cam.getHeight(), 0.05f, 140f);
         applyViewToCamera();

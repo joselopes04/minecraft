@@ -4,18 +4,21 @@ import com.jme3.app.SimpleApplication;
 import com.jme3.bullet.BulletAppState;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.system.AppSettings;
 
 import jogo.appstate.HudAppState;
 import jogo.appstate.InputAppState;
 import jogo.appstate.InteractionAppState;
+import jogo.appstate.MenuAppState;
 import jogo.appstate.PlayerAppState;
 import jogo.appstate.RenderAppState;
 import jogo.appstate.WorldAppState;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.character.Player;
+import jogo.save.SaveGame;
 
 
 import java.util.logging.Level;
@@ -52,25 +55,33 @@ public class Jogo extends SimpleApplication {
     }
 
     private BulletAppState bulletAppState;
+    private WorldAppState world; // null enquanto estiver no menu
 
     @Override
     public void simpleInitApp() {
         // disable flyCam, we manage camera ourselves
         flyCam.setEnabled(false);
-        inputManager.setCursorVisible(false);
         viewPort.setBackgroundColor(new ColorRGBA(0.6f, 0.75f, 1f, 1f)); // sky-like
 
         // Physics
         bulletAppState = new BulletAppState();
         stateManager.attach(bulletAppState);
         bulletAppState.setDebugEnabled(false); // toggle off later
+
+        // Começa no menu; o jogo só arranca quando um mundo for escolhido
+        stateManager.attach(new MenuAppState(this::startGame));
+    }
+
+    /** Arranca o jogo com o mundo escolhido no menu (save == null → mundo novo). */
+    private void startGame(int slot, SaveGame save) {
+        inputManager.setCursorVisible(false);
         PhysicsSpace physicsSpace = bulletAppState.getPhysicsSpace();
 
         // AppStates (order matters a bit: input -> world -> render -> interaction -> player)
         InputAppState input = new InputAppState();
         stateManager.attach(input);
 
-        WorldAppState world = new WorldAppState(rootNode, assetManager, physicsSpace, cam, input);
+        world = new WorldAppState(rootNode, assetManager, physicsSpace, cam, input, slot, save);
         stateManager.attach(world);
 
         // Engine registry and render layers
@@ -86,6 +97,13 @@ public class Jogo extends SimpleApplication {
         Player player = new Player();
 
         PlayerAppState playerAppState = new PlayerAppState(rootNode, assetManager, cam, input, physicsSpace, world, player);
+        if (save != null) {
+            // repõe o inventário guardado (substitui os itens iniciais)
+            for (int i = 0; i < player.getHotbar().getSize(); i++) player.getHotbar().setItem(i, save.hotbar().getItem(i));
+            for (int i = 0; i < player.getPersonalInventory().getSize(); i++) player.getPersonalInventory().setItem(i, save.inventory().getItem(i));
+            player.setSelectedSlot(save.selectedSlot());
+            playerAppState.setLoadedState(new Vector3f(save.x(), save.y(), save.z()), save.yaw(), save.pitch());
+        }
         stateManager.attach(playerAppState);
 
         InteractionAppState interactionAppState = new InteractionAppState(rootNode, cam, input, renderIndex, world, player);
@@ -107,5 +125,12 @@ public class Jogo extends SimpleApplication {
 
         // HUD (crosshair and reactive container UI)
         stateManager.attach(new HudAppState(guiNode, assetManager, input, player));
+    }
+
+    /** Guarda automaticamente ao fechar o jogo (ESC ou fechar a janela). */
+    @Override
+    public void destroy() {
+        if (world != null && world.isInitialized()) world.saveNow();
+        super.destroy();
     }
 }

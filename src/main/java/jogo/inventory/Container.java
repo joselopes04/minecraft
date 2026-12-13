@@ -9,7 +9,9 @@ import java.util.Arrays;
  * Segue o Princípio da Responsabilidade Única (SRP): apenas armazena e manipula itens,
  * sem qualquer dependência ou lógica gráfica da interface.
  */
-public class Container {
+public class Container implements java.io.Serializable {
+    private static final long serialVersionUID = 1L;
+
     private final String title;
     private final Item[] slots;
 
