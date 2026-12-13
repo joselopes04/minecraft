@@ -20,8 +20,17 @@ public abstract class Npc extends Character {
     private float wanderTimer = 2.0f;
     private boolean isMovingWander = false;
 
-    protected Npc(String name) {
-        super(name);
+    private float knockbackVelX = 0f;
+    private float knockbackVelY = 0f;
+    private float knockbackVelZ = 0f;
+
+    protected Npc(String name, int maxHealth) {
+        super(name, maxHealth);
+    }
+
+    @Override
+    protected void onDeath() {
+        isMovingWander = false;
     }
 
     //Atualiza a IA do NPC 
@@ -105,5 +114,57 @@ public abstract class Npc extends Character {
             return true;
         }
         return false;
+    }
+
+    public void applyKnockback(float dirX, float dirZ, float horizontalForce, float verticalForce) {
+        float len = (float) Math.sqrt(dirX * dirX + dirZ * dirZ);
+        if (len > 0.0001f) {
+            this.knockbackVelX = (dirX / len) * horizontalForce;
+            this.knockbackVelZ = (dirZ / len) * horizontalForce;
+        }
+        this.knockbackVelY = verticalForce;
+    }
+
+    protected boolean updateKnockback(float tpf, WorldQuery world) {
+        boolean hasHoriz = Math.abs(knockbackVelX) > 0.05f || Math.abs(knockbackVelZ) > 0.05f;
+        boolean hasVert = knockbackVelY != 0f;
+
+        if (!hasHoriz && !hasVert) {
+            knockbackVelX = 0f;
+            knockbackVelZ = 0f;
+            return false;
+        }
+
+        float nx = position.x + knockbackVelX * tpf;
+        float nz = position.z + knockbackVelZ * tpf;
+        int ground = world.getGroundHeight((int) Math.floor(nx), (int) Math.floor(nz));
+
+        // Só avança se não bater numa parede mais alta que o salto permitido
+        if (ground >= 0 && (ground + 1) - position.y <= DEFAULT_MAX_JUMP) {
+            position.x = nx;
+            position.z = nz;
+        } else {
+            // Bateu numa parede: trava o recuo horizontal
+            knockbackVelX = 0f;
+            knockbackVelZ = 0f;
+            ground = world.getGroundHeight((int) Math.floor(position.x), (int) Math.floor(position.z));
+        }
+
+        // Gravidade e salto vertical
+        knockbackVelY -= 22f * tpf;
+        position.y += knockbackVelY * tpf;
+
+        float floorY = ground >= 0 ? ground + 1 : position.y;
+        if (position.y <= floorY) {
+            position.y = floorY;
+            knockbackVelY = 0f;
+        }
+
+        // Atrito suave (independente do FPS)
+        float damping = (float) Math.exp(-10.0 * tpf);
+        knockbackVelX *= damping;
+        knockbackVelZ *= damping;
+
+        return true; // Ainda está em knockback
     }
 }

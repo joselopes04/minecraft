@@ -5,14 +5,20 @@ import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.bullet.control.RigidBodyControl;
+import com.jme3.collision.CollisionResults;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
+import com.jme3.scene.Spatial;
 
 import jogo.WorldConfig;
+import jogo.engine.RenderIndex;
+import jogo.gameobject.GameObject;
+import jogo.gameobject.character.Dog;
 import jogo.voxel.VoxelWorld;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 import jogo.gameobject.character.Player;
@@ -29,6 +35,7 @@ public class WorldAppState extends BaseAppState {
     private final Camera cam;
     private final InputAppState input;
     private PlayerAppState playerAppState;
+    private RenderIndex renderIndex;
 
     // world root for easy cleanup
     private Node worldNode;
@@ -45,6 +52,10 @@ public class WorldAppState extends BaseAppState {
 
     public void registerPlayerAppState(PlayerAppState playerAppState) {
         this.playerAppState = playerAppState;
+    }
+
+    public void setRenderIndex(RenderIndex renderIndex) {
+        this.renderIndex = renderIndex;
     }
 
     @Override
@@ -86,21 +97,40 @@ public class WorldAppState extends BaseAppState {
     @Override
     public void update(float tpf) {
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
-            var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
-            hit.ifPresent(cell -> {
-                // Obtém o tipo do bloco ANTES de o partir, pois breakAt substitui-o por ar
-                VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x, cell.y, cell.z);
-                if (voxelWorld.breakAt(cell.x, cell.y, cell.z)) {
-                    voxelWorld.rebuildDirtyChunks(physicsSpace);
-                    if (playerAppState != null) {
-                        playerAppState.refreshPhysics();
-                        // Se o bloco partido for pedra, converte-o no item "stone" e envia para o inventário
-                        if (brokenType instanceof StoneBlockType && playerAppState.getPlayer() != null) {
-                            playerAppState.getPlayer().collectItem(new StoneItem());
+            boolean hitEntity = false;
+
+            Ray ray = new Ray(cam.getLocation(), cam.getDirection().normalize());
+            ray.setLimit(6f);
+            CollisionResults results = new CollisionResults();
+            rootNode.collideWith(ray, results);
+
+            if (results.size() > 0) {
+                Spatial hitSpatial = results.getClosestCollision().getGeometry();
+                GameObject obj = findRegistered(hitSpatial);
+                if (obj instanceof Dog dog) {
+                    Vector3f camDir = cam.getDirection();
+                    dog.hit(20, camDir.x, camDir.z);
+                    hitEntity = true;
+                }
+            }
+
+            if (!hitEntity) {
+                var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
+                hit.ifPresent(cell -> {
+                    // Obtém o tipo do bloco ANTES de o partir, pois breakAt substitui-o por ar
+                    VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x, cell.y, cell.z);
+                    if (voxelWorld.breakAt(cell.x, cell.y, cell.z)) {
+                        voxelWorld.rebuildDirtyChunks(physicsSpace);
+                        if (playerAppState != null) {
+                            playerAppState.refreshPhysics();
+                            // Se o bloco partido for pedra, converte-o no item "stone" e envia para o inventário
+                            if (brokenType instanceof StoneBlockType && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(new StoneItem());
+                            }
                         }
                     }
-                }
-            });
+                });
+            }
         }
 
         // Colocação de blocos com o botão direito do rato (estilo Minecraft)
@@ -144,6 +174,17 @@ public class WorldAppState extends BaseAppState {
         return pMaxX > bx && pMinX < (bx + 1f)
                 && pMaxY > by && pMinY < (by + 1f)
                 && pMaxZ > bz && pMinZ < (bz + 1f);
+    }
+
+    private GameObject findRegistered(Spatial s) {
+        if (renderIndex == null) return null;
+        Spatial cur = s;
+        while (cur != null) {
+            GameObject obj = renderIndex.lookup(cur);
+            if (obj != null) return obj;
+            cur = cur.getParent();
+        }
+        return null;
     }
 
     @Override
