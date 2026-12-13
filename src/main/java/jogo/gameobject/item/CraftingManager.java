@@ -54,7 +54,7 @@ public class CraftingManager {
                 null, null, null,
                 null,   null,   null
             },
-            OakPlankItem::new,
+            OakPlanksItem::new,
             4
         ));
 
