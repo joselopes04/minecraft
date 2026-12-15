@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jogo.inventory.Container;
+import jogo.voxel.StonePart;
+import jogo.voxel.StoneType;
+import jogo.voxel.WoodPart;
+import jogo.voxel.WoodType;
 
 public class CraftingManager {
 
@@ -54,7 +58,7 @@ public class CraftingManager {
                 null, null, null,
                 null,   null,   null
             },
-            OakPlanksItem::new,
+            () -> new WoodItem(WoodType.OAK, WoodPart.PLANKS),
             4
         ));
 
@@ -89,6 +93,32 @@ public class CraftingManager {
             },
             StoneSwordItem::new,
             1
+        ));
+    }
+
+    // Variantes de pedra: 2x2 de natural -> 4 polidas; 2x2 de polida (ou natural, se não houver polida) -> 4 tijolos
+    static {
+        for (StoneType s : StoneType.values()) {
+            if (s.hasPart(StonePart.POLISHED)) {
+                addSquare2x2(s.blockName(StonePart.RAW), () -> new StoneItem(s, StonePart.POLISHED));
+            }
+            if (s.hasPart(StonePart.BRICKS)) {
+                StonePart from = s.hasPart(StonePart.POLISHED) ? StonePart.POLISHED : StonePart.RAW;
+                addSquare2x2(s.blockName(from), () -> new StoneItem(s, StonePart.BRICKS));
+            }
+        }
+    }
+
+    /** Receita 2x2 com o mesmo ingrediente nos 4 slots, que dá 4 unidades do resultado. */
+    private static void addSquare2x2(String ingredient, java.util.function.Supplier<Item> result) {
+        RECIPES.add(new CraftingRecipe(
+            new String[] {
+                ingredient, ingredient, null,
+                ingredient, ingredient, null,
+                null,       null,       null
+            },
+            result,
+            4
         ));
     }
 
