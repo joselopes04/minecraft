@@ -53,7 +53,7 @@ public class Player extends Character {
     private final Container personalInventory = new Container(INVENTORY_TITLE, 32);
 
     public Player() {
-        super("Player");
+        super("Player", 100);
         // Enquanto não existe crafting, o jogador começa com estes blocos
         hotbar.addItem(new ChestItem(4));
         hotbar.addItem(new CraftingTableItem(4));

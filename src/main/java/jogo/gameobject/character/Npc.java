@@ -1,0 +1,185 @@
+package jogo.gameobject.character;
+
+import jogo.framework.world.WorldQuery;
+
+public abstract class Npc extends Character {
+    private float heading; // Direção para a qual o NPC está virado, em radianos
+
+    // Configurações padrão para o comportamento de wandering
+    protected static final float DEFAULT_WANDER_SPEED = 2.0f;
+    protected static final float DEFAULT_WANDER_RADIUS = 3.5f;
+    protected static final float DEFAULT_MAX_JUMP = 1.5f;
+    private static final float MIN_WANDER_WAIT = 2.0f;
+    private static final float MAX_WANDER_WAIT = 5.0f;
+
+    // Estado interno do wandering
+    private float wanderCenterX = Float.NaN;
+    private float wanderCenterZ = Float.NaN;
+    private float wanderTargetX;
+    private float wanderTargetZ;
+    private float wanderTimer = 2.0f;
+    private boolean isMovingWander = false;
+
+    private float knockbackVelX = 0f;
+    private float knockbackVelY = 0f;
+    private float knockbackVelZ = 0f;
+
+    protected Npc(String name, int maxHealth) {
+        super(name, maxHealth);
+    }
+
+    @Override
+    protected void onDeath() {
+        isMovingWander = false;
+    }
+
+    //Atualiza a IA do NPC 
+    public abstract void updateAI(float tpf, Character player, WorldQuery world);
+
+    // Obtém a direção para a qual o NPC está virado
+    public float getHeading() { return heading; }
+
+    // Define a direção para a qual o NPC está virado
+    protected void setHeading(float heading) { this.heading = heading; }
+
+    // Define o centro do wandering
+    protected void setWanderCenter(float x, float z) {
+        this.wanderCenterX = x;
+        this.wanderCenterZ = z;
+    }
+
+    // Reinicia o ciclo de vaguear na posição atual do NPC.
+    protected void resetWanderingHere() {
+        setWanderCenter(position.x, position.z);
+        isMovingWander = false;
+        resetWanderTimer();
+    }
+
+    // Atualiza o comportamento de wandering do NPC
+    protected boolean updateWandering(float tpf, float wanderSpeed, float wanderRadius, WorldQuery world) {
+        if (Float.isNaN(wanderCenterX)) {
+            setWanderCenter(position.x, position.z);
+        }
+
+        // Se o NPC estiver a mover-se para um alvo de wandering, calcula o próximo passo
+        if (isMovingWander) {
+            float dx = wanderTargetX - position.x;
+            float dz = wanderTargetZ - position.z;
+            float distanceToTarget = (float) Math.sqrt(dx * dx + dz * dz);
+            float maxStep = wanderSpeed * tpf;
+
+            if (distanceToTarget <= maxStep) {
+                isMovingWander = false;
+                resetWanderTimer();
+            } else {
+                boolean moved = moveTowards(dx / distanceToTarget, dz / distanceToTarget, maxStep, DEFAULT_MAX_JUMP, world);
+                if (!moved) {
+                    isMovingWander = false;
+                    resetWanderTimer();
+                }
+            }
+        } else {
+            wanderTimer -= tpf;
+            if (wanderTimer <= 0f) {
+                pickNewWanderTarget(wanderRadius);
+                isMovingWander = true;
+                resetWanderTimer();
+            }
+        }
+        return isMovingWander;
+    }
+
+    // Escolhe um novo alvo de wandering dentro do raio especificado
+    private void pickNewWanderTarget(float radius) {
+        float angle = (float) (Math.random() * Math.PI * 2);
+        float r = (float) Math.sqrt(Math.random()) * radius;
+        this.wanderTargetX = wanderCenterX + (float) Math.cos(angle) * r;
+        this.wanderTargetZ = wanderCenterZ + (float) Math.sin(angle) * r;
+    }
+
+    //Reseta o ciclo de wandering 
+    private void resetWanderTimer() {
+        this.wanderTimer = MIN_WANDER_WAIT + (float) (Math.random() * (MAX_WANDER_WAIT - MIN_WANDER_WAIT));
+    }
+
+    // Move o NPC numa direção respeitando a altura do terreno e o limite de salto.
+    protected boolean moveTowards(float dirX, float dirZ, float step, float maxJump, WorldQuery world) {
+        setHeading((float) Math.atan2(dirX, dirZ));
+        float nx = position.x + dirX * step;
+        float nz = position.z + dirZ * step;
+        int ground = world.getGroundHeight((int) Math.floor(nx), (int) Math.floor(nz));
+
+        if (ground >= 0 && ground + 1 - position.y <= maxJump) {
+            position.set(nx, ground + 1, nz);
+            return true;
+        }
+        return false;
+    }
+
+    public void hit(int damage, float dirX, float dirZ) {
+        hit(damage, dirX, dirZ, 8f, 4.5f);
+    }
+
+    public void hit(int damage, float dirX, float dirZ, float horizontalForce, float verticalForce) {
+        takeDamage(damage);
+        if (!isAlive()) {
+            return;
+        }
+        onHit();
+        applyKnockback(dirX, dirZ, horizontalForce, verticalForce);
+    }
+
+    protected void onHit() {}
+
+    public void applyKnockback(float dirX, float dirZ, float horizontalForce, float verticalForce) {
+        float len = (float) Math.sqrt(dirX * dirX + dirZ * dirZ);
+        if (len > 0.0001f) {
+            this.knockbackVelX = (dirX / len) * horizontalForce;
+            this.knockbackVelZ = (dirZ / len) * horizontalForce;
+        }
+        this.knockbackVelY = verticalForce;
+    }
+
+    protected boolean updateKnockback(float tpf, WorldQuery world) {
+        boolean hasHoriz = Math.abs(knockbackVelX) > 0.05f || Math.abs(knockbackVelZ) > 0.05f;
+        boolean hasVert = knockbackVelY != 0f;
+
+        if (!hasHoriz && !hasVert) {
+            knockbackVelX = 0f;
+            knockbackVelZ = 0f;
+            return false;
+        }
+
+        float nx = position.x + knockbackVelX * tpf;
+        float nz = position.z + knockbackVelZ * tpf;
+        int ground = world.getGroundHeight((int) Math.floor(nx), (int) Math.floor(nz));
+
+        // Só avança se não bater numa parede mais alta que o salto permitido
+        if (ground >= 0 && (ground + 1) - position.y <= DEFAULT_MAX_JUMP) {
+            position.x = nx;
+            position.z = nz;
+        } else {
+            // Bateu numa parede: trava o recuo horizontal
+            knockbackVelX = 0f;
+            knockbackVelZ = 0f;
+            ground = world.getGroundHeight((int) Math.floor(position.x), (int) Math.floor(position.z));
+        }
+
+        // Gravidade e salto vertical
+        knockbackVelY -= 22f * tpf;
+        position.y += knockbackVelY * tpf;
+
+        float floorY = ground >= 0 ? ground + 1 : position.y;
+        if (position.y <= floorY) {
+            position.y = floorY;
+            knockbackVelY = 0f;
+        }
+
+        // Atrito suave (independente do FPS)
+        float damping = (float) Math.exp(-10.0 * tpf);
+        knockbackVelX *= damping;
+        knockbackVelZ *= damping;
+
+        return true; // Ainda está em knockback
+    }
+}
