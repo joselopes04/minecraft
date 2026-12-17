@@ -42,7 +42,8 @@ public class WorldAppState extends BaseAppState {
     private VoxelWorld voxelWorld;
     private com.jme3.math.Vector3f spawnPosition;
 
-    public WorldAppState(Node rootNode, AssetManager assetManager, PhysicsSpace physicsSpace, Camera cam, InputAppState input) {
+    public WorldAppState(Node rootNode, AssetManager assetManager, PhysicsSpace physicsSpace, Camera cam,
+            InputAppState input) {
         this.rootNode = rootNode;
         this.assetManager = assetManager;
         this.physicsSpace = physicsSpace;
@@ -69,13 +70,15 @@ public class WorldAppState extends BaseAppState {
         worldNode.addLight(ambient);
 
         DirectionalLight sun = new DirectionalLight();
-        sun.setDirection(new Vector3f(-0.35f, -1.3f, -0.25f).normalizeLocal()); // more top-down to reduce harsh contrast
+        sun.setDirection(new Vector3f(-0.35f, -1.3f, -0.25f).normalizeLocal()); // more top-down to reduce harsh
+                                                                                // contrast
         sun.setColor(ColorRGBA.White.mult(0.25f)); // slightly dimmer sun
         worldNode.addLight(sun);
 
         // Voxel world criado com base no terrain generator
         TerrainGenerator generator = new TerrainGenerator(WorldConfig.Terrain.SEED);
-        voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.SIZE, WorldConfig.Terrain.HEIGHT, WorldConfig.Terrain.SIZE, generator);
+        voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.SIZE, WorldConfig.Terrain.HEIGHT,
+                WorldConfig.Terrain.SIZE, generator);
         voxelWorld.generateLayers();
         voxelWorld.buildMeshes();
         voxelWorld.clearAllDirtyFlags();
@@ -98,20 +101,26 @@ public class WorldAppState extends BaseAppState {
     public void update(float tpf) {
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
             boolean hitEntity = false;
+            var solidHit = voxelWorld.pickFirstSolid(cam, 6f);
+            float maxEntityDist = solidHit
+                    .map(cell -> cam.getLocation().distance(new Vector3f(cell.x + 0.5f, cell.y + 0.5f, cell.z + 0.5f)))
+                    .orElse(6f);
 
-            Ray ray = new Ray(cam.getLocation(), cam.getDirection().normalize());
-            ray.setLimit(6f);
-            CollisionResults results = new CollisionResults();
-            rootNode.collideWith(ray, results);
+            Spatial gameObjects = rootNode.getChild("GameObjects");
+            if (gameObjects != null) {
+                Ray ray = new Ray(cam.getLocation(), cam.getDirection().normalize());
+                ray.setLimit(6f);
+                CollisionResults results = new CollisionResults();
+                gameObjects.collideWith(ray, results);
 
-            if (results.size() > 0) {
-                Spatial hitSpatial = results.getClosestCollision().getGeometry();
-                GameObject obj = findRegistered(hitSpatial);
-                //Dano ao NPC se for atingido
-                if (obj instanceof Npc npc) {
-                    Vector3f camDir = cam.getDirection();
-                    npc.hit(20, camDir.x, camDir.z);
-                    hitEntity = true;
+                if (results.size() > 0 && results.getClosestCollision().getDistance() <= maxEntityDist) {
+                    Spatial hitSpatial = results.getClosestCollision().getGeometry();
+                    GameObject obj = findRegistered(hitSpatial);
+                    if (obj instanceof Npc npc) {
+                        Vector3f camDir = cam.getDirection();
+                        npc.hit(20, camDir.x, camDir.z);
+                        hitEntity = true;
+                    }
                 }
             }
 
@@ -124,7 +133,8 @@ public class WorldAppState extends BaseAppState {
                         voxelWorld.rebuildDirtyChunks(physicsSpace);
                         if (playerAppState != null) {
                             playerAppState.refreshPhysics();
-                            // Se o bloco partido for pedra, converte-o no item "stone" e envia para o inventário
+                            // Se o bloco partido for pedra, converte-o no item "stone" e envia para o
+                            // inventário
                             if (brokenType instanceof StoneBlockType && playerAppState.getPlayer() != null) {
                                 playerAppState.getPlayer().collectItem(new StoneItem());
                             }
@@ -145,7 +155,8 @@ public class WorldAppState extends BaseAppState {
                         if (!overlapsPlayer(cell.x, cell.y, cell.z)
                                 && voxelWorld.placeAt(cell.x, cell.y, cell.z, selected.getBlockId())) {
                             selected.addQuantity(-1);
-                            // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
+                            // Remove a referência do slot quando a pilha chega a 0 para libertar o
+                            // compartimento
                             if (selected.getQuantity() <= 0) {
                                 player.getHotbar().setItem(player.getSelectedSlot(), null);
                             }
@@ -163,8 +174,10 @@ public class WorldAppState extends BaseAppState {
     }
 
     /**
-     * Impede que o jogador coloque um bloco exatamente dentro do próprio corpo/cabeça,
-     * comparando a caixa AABB do bloco [bx..bx+1] com o volume aproximado do jogador.
+     * Impede que o jogador coloque um bloco exatamente dentro do próprio
+     * corpo/cabeça,
+     * comparando a caixa AABB do bloco [bx..bx+1] com o volume aproximado do
+     * jogador.
      */
     private boolean overlapsPlayer(int bx, int by, int bz) {
         Vector3f eye = cam.getLocation();
@@ -178,11 +191,13 @@ public class WorldAppState extends BaseAppState {
     }
 
     private GameObject findRegistered(Spatial s) {
-        if (renderIndex == null) return null;
+        if (renderIndex == null)
+            return null;
         Spatial cur = s;
         while (cur != null) {
             GameObject obj = renderIndex.lookup(cur);
-            if (obj != null) return obj;
+            if (obj != null)
+                return obj;
             cur = cur.getParent();
         }
         return null;
@@ -205,13 +220,16 @@ public class WorldAppState extends BaseAppState {
     }
 
     @Override
-    protected void onEnable() { }
+    protected void onEnable() {
+    }
 
     @Override
-    protected void onDisable() { }
+    protected void onDisable() {
+    }
 
     public byte getBlockAt(int x, int y, int z) {
-        if (voxelWorld == null) return jogo.voxel.VoxelPalette.AIR_ID;
+        if (voxelWorld == null)
+            return jogo.voxel.VoxelPalette.AIR_ID;
         return voxelWorld.getBlock(x, y, z);
     }
 }
