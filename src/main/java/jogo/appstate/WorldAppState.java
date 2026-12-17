@@ -18,7 +18,7 @@ import com.jme3.scene.Spatial;
 import jogo.WorldConfig;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.GameObject;
-import jogo.gameobject.character.Dog;
+import jogo.gameobject.character.Npc;
 import jogo.voxel.VoxelWorld;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 import jogo.gameobject.character.Player;
@@ -107,9 +107,10 @@ public class WorldAppState extends BaseAppState {
             if (results.size() > 0) {
                 Spatial hitSpatial = results.getClosestCollision().getGeometry();
                 GameObject obj = findRegistered(hitSpatial);
-                if (obj instanceof Dog dog) {
+                //Dano ao NPC se for atingido
+                if (obj instanceof Npc npc) {
                     Vector3f camDir = cam.getDirection();
-                    dog.hit(20, camDir.x, camDir.z);
+                    npc.hit(20, camDir.x, camDir.z);
                     hitEntity = true;
                 }
             }
