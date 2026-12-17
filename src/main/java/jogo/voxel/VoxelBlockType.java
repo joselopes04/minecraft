@@ -1,5 +1,9 @@
 package jogo.voxel;
 
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.material.Material;
@@ -11,6 +15,11 @@ import jogo.util.ProcTextures;
 public abstract class VoxelBlockType {
     private final String name;
     private final boolean multiTexture;
+
+    // Cache: um único Material por textura, partilhado por todas as chunks
+    private final Map<String, Material> materialCache = new HashMap<>();
+    // Cache: caminho da textura escolhido para cada face (evita getResource repetido)
+    private final Map<MeshBuilder.Face, String> facePathCache = new EnumMap<>(MeshBuilder.Face.class);
 
     protected VoxelBlockType(String name) {
         this(name, false);
@@ -44,21 +53,32 @@ public abstract class VoxelBlockType {
         if (!multiTexture) {
             return getMaterial(assetManager);
         }
+        String path = facePathCache.computeIfAbsent(face, f -> resolveFacePath(assetManager, f));
+        return cachedMaterial(assetManager, path);
+    }
 
+    public Material getMaterial(AssetManager assetManager) {
+        return cachedMaterial(assetManager, "Textures/Blocos/" + getName().toLowerCase() + ".png");
+    }
+
+    private String resolveFacePath(AssetManager assetManager, MeshBuilder.Face face) {
         String base = "Textures/Blocos/" + getName().toLowerCase();
-
-        String chosenPath = switch (face) {
+        return switch (face) {
             case PY -> firstExisting(assetManager, base + "_top.png", base + ".png");
             case NY -> firstExisting(assetManager, base + "_bottom.png", base + "_top.png", base + ".png");
             case PZ -> firstExisting(assetManager, base + "_front.png", base + "_side.png", base + ".png");
             case PX, NX, NZ -> firstExisting(assetManager, base + "_side.png", base + ".png");
         };
-
-        return loadBlockMaterial(assetManager, chosenPath);
     }
 
-    public Material getMaterial(AssetManager assetManager) {
-        return loadBlockMaterial(assetManager, "Textures/Blocos/" + getName().toLowerCase() + ".png");
+    /** Carrega o material só na primeira vez; depois devolve sempre a mesma instância. */
+    private Material cachedMaterial(AssetManager assetManager, String texturePath) {
+        Material m = materialCache.get(texturePath);
+        if (m == null) {
+            m = loadBlockMaterial(assetManager, texturePath); // Cutout/Liquid continuam a personalizar aqui
+            materialCache.put(texturePath, m);
+        }
+        return m;
     }
 
     private String firstExisting(AssetManager assetManager, String... paths) {
