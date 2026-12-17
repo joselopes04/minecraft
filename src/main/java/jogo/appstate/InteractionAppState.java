@@ -95,11 +95,10 @@ public class InteractionAppState extends BaseAppState {
         if (vw != null) {
             var hitSolid = vw.pickFirstSolid(cam, reach);
             if (hitSolid.isPresent()) {
-                var cell = hitSolid.get();
-                VoxelBlockType blockType = vw.getBlockType(cell.x, cell.y, cell.z);
+                BlockPos pos = hitSolid.get();
+                VoxelBlockType blockType = vw.getBlockType(pos.x(), pos.y(), pos.z());
                 // Se o bloco implementar Interactable (ex: BlocoInteragivel), invoca a sua interação
                 if (blockType instanceof Interactable interactable) {
-                    BlockPos pos = new BlockPos(cell.x, cell.y, cell.z);
                     InteractionResult result = interactable.interact(new InteractionContext(vw, pos, player));
                     if (result == InteractionResult.CONSUME) {
                         System.out.println("Interacted with voxel block at " + pos);
