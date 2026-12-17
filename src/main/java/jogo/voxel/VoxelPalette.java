@@ -22,15 +22,18 @@ import jogo.voxel.blocks.WoodBlockType;
  * Registo de tipos de bloco com ids fixos, agrupados por categoria:
  *
  *   0        ar
- *   1–19     terreno natural
+ *   1–9      terreno natural (solo)
+ *   10–19    pedras naturais   -> 10 + StoneType.index()
  *   20–29    líquidos
  *   30–49    minérios
- *   50–59    troncos (logs)    -> 50 + WoodType.ordinal()
- *   60–69    tábuas (planks)   -> 60 + WoodType.ordinal()
- *   70–79    folhas (leaves)   -> 70 + WoodType.ordinal()
+ *   50–59    troncos (logs)    -> 50 + WoodType.index()
+ *   60–69    tábuas (planks)   -> 60 + WoodType.index()
+ *   70–79    folhas (leaves)   -> 70 + WoodType.index()
  *   80–89    plantas
  *   90–99    blocos interativos
- *   100–127  construção (reservado)
+ *   100–109  pedras polidas    -> 100 + StoneType.index()
+ *   110–119  tijolos de pedra  -> 110 + StoneType.index()
+ *   120–127  construção (reservado)
  */
 public class VoxelPalette {
     /** Maior id permitido: acima de 127 o byte fica negativo e o item deixa de se poder colocar. */
@@ -55,7 +58,8 @@ public class VoxelPalette {
     }
 
     // ---------- Faixas ----------
-    public static final int TERRAIN_START     = 1,   TERRAIN_END     = 19;
+    public static final int TERRAIN_START     = 1,   TERRAIN_END     = 9;
+    public static final int STONE_START       = 10,  STONE_END       = 19;
     public static final int LIQUID_START      = 20,  LIQUID_END      = 29;
     public static final int ORE_START         = 30,  ORE_END         = 49;
     public static final int LOG_START         = 50,  LOG_END         = 59;
@@ -64,16 +68,33 @@ public class VoxelPalette {
     public static final int PLANT_START       = 80,  PLANT_END       = 89;
     public static final int INTERACTIVE_START = 90,  INTERACTIVE_END = 99;
     public static final int BUILDING_START    = 100, BUILDING_END    = 127;
+    public static final int POLISHED_STONE_START = 100, POLISHED_STONE_END = 109;
+    public static final int STONE_BRICKS_START   = 110, STONE_BRICKS_END   = 119;
 
     // ---------- Ar ----------
     public static final byte AIR_ID = 0;
 
-    // ---------- Terreno (1–19) ----------
-    public static final byte STONE_ID  = 1;
+    // ---------- Terreno (1–9) ----------
     public static final byte DIRT_ID   = 2;
     public static final byte GRASS_ID  = 3;
     public static final byte SAND_ID   = 4;
     public static final byte GRAVEL_ID = 5;
+
+    // ---------- Pedras (10–19 naturais, 100–109 polidas, 110–119 tijolos) ----------
+    public static byte stoneId(Stone s) { return stoneId(s, StonePart.RAW); }
+
+    /** Id do bloco de uma pedra e variante, ex. stoneId(GRANITE, POLISHED) = 101. */
+    public static byte stoneId(Stone s, StonePart p) {
+        int start = switch (p) {
+            case RAW      -> STONE_START;
+            case POLISHED -> POLISHED_STONE_START;
+            case BRICKS   -> STONE_BRICKS_START;
+        };
+        return (byte) (start + s.index());
+    }
+
+    /** Pedra normal (a do terreno): atalho para stoneId(StoneType.STONE) = 10. */
+    public static final byte STONE_ID = stoneId(StoneType.STONE);
 
     // ---------- Líquidos (20–29) ----------
     public static final byte WATER_ID = 20;
@@ -85,9 +106,18 @@ public class VoxelPalette {
     // ---------- Madeiras (50–79) ----------
     public static final byte WOOD_ID = 59; // bloco "wood" antigo
 
-    public static byte logId(WoodType w)    { return (byte) (LOG_START + w.ordinal()); }
-    public static byte planksId(WoodType w) { return (byte) (PLANKS_START + w.ordinal()); }
-    public static byte leavesId(WoodType w) { return (byte) (LEAVES_START + w.ordinal()); }
+    public static byte logId(Wood w)    { return (byte) (LOG_START + w.index()); }
+    public static byte planksId(Wood w) { return (byte) (PLANKS_START + w.index()); }
+    public static byte leavesId(Wood w) { return (byte) (LEAVES_START + w.index()); }
+
+    /** Id do bloco de uma madeira e parte, ex. woodId(BIRCH, PLANKS) = 61. */
+    public static byte woodId(Wood w, WoodPart p) {
+        return switch (p) {
+            case LOG    -> logId(w);
+            case PLANKS -> planksId(w);
+            case LEAVES -> leavesId(w);
+        };
+    }
 
     // ---------- Plantas (80–89) ----------
     public static final byte CACTUS_ID = 80;
@@ -102,11 +132,19 @@ public class VoxelPalette {
         p.register(AIR_ID, AIR);
 
         // Terreno
-        p.register(STONE_ID,  new StoneBlockType());
         p.register(DIRT_ID,   new DirtBlockType());
         p.register(GRASS_ID,  new GrassBlockType());
         p.register(SAND_ID,   new SandBlockType());
         p.register(GRAVEL_ID, new GravelBlockType());
+
+        // Pedras: um bloco por cada variante que a pedra tem (natural, polida, tijolos)
+        for (StoneType s : StoneType.values()) {
+            for (StonePart part : StonePart.values()) {
+                if (s.hasPart(part)) {
+                    p.register(stoneId(s, part), new StoneBlockType(s, part));
+                }
+            }
+        }
 
         // Líquidos
         p.register(WATER_ID, new WaterBlockType());
