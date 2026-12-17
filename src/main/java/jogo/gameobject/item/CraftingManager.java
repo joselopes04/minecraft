@@ -58,7 +58,7 @@ public class CraftingManager {
                 null, null, null,
                 null,   null,   null
             },
-            () -> new WoodItem(WoodType.OAK, WoodPart.PLANKS),
+            () -> new VariantItem<>(WoodType.OAK, WoodPart.PLANKS),
             4
         ));
 
@@ -100,11 +100,11 @@ public class CraftingManager {
     static {
         for (StoneType s : StoneType.values()) {
             if (s.hasPart(StonePart.POLISHED)) {
-                addSquare2x2(s.blockName(StonePart.RAW), () -> new StoneItem(s, StonePart.POLISHED));
+                addSquare2x2(s.blockName(StonePart.RAW), () -> new VariantItem<>(s, StonePart.POLISHED));
             }
             if (s.hasPart(StonePart.BRICKS)) {
                 StonePart from = s.hasPart(StonePart.POLISHED) ? StonePart.POLISHED : StonePart.RAW;
-                addSquare2x2(s.blockName(from), () -> new StoneItem(s, StonePart.BRICKS));
+                addSquare2x2(s.blockName(from), () -> new VariantItem<>(s, StonePart.BRICKS));
             }
         }
     }

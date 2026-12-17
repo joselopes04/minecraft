@@ -10,11 +10,8 @@ import jogo.voxel.blocks.FurnaceBlockType;
 import jogo.voxel.blocks.GrassBlockType;
 import jogo.voxel.blocks.GravelBlockType;
 import jogo.voxel.blocks.LavaBlockType;
-import jogo.voxel.blocks.LeavesBlockType;
-import jogo.voxel.blocks.LogBlockType;
-import jogo.voxel.blocks.PlanksBlockType;
 import jogo.voxel.blocks.SandBlockType;
-import jogo.voxel.blocks.StoneBlockType;
+import jogo.voxel.blocks.VariantBlockType;
 import jogo.voxel.blocks.WaterBlockType;
 import jogo.voxel.blocks.WoodBlockType;
 
@@ -138,13 +135,7 @@ public class VoxelPalette {
         p.register(GRAVEL_ID, new GravelBlockType());
 
         // Pedras: um bloco por cada variante que a pedra tem (natural, polida, tijolos)
-        for (StoneType s : StoneType.values()) {
-            for (StonePart part : StonePart.values()) {
-                if (s.hasPart(part)) {
-                    p.register(stoneId(s, part), new StoneBlockType(s, part));
-                }
-            }
-        }
+        p.registerFamily(StoneType.values(), StonePart.values());
 
         // Líquidos
         p.register(WATER_ID, new WaterBlockType());
@@ -154,11 +145,7 @@ public class VoxelPalette {
         p.register(COAL_ORE_ID, new CoalOreBlockType());
 
         // Madeiras: log, planks e folhas de cada tipo
-        for (WoodType w : WoodType.values()) {
-            p.register(logId(w),    new LogBlockType(w));
-            p.register(planksId(w), new PlanksBlockType(w));
-            p.register(leavesId(w), new LeavesBlockType(w));
-        }
+        p.registerFamily(WoodType.values(), WoodPart.values());
         p.register(WOOD_ID, new WoodBlockType());
 
         // Plantas
@@ -169,5 +156,20 @@ public class VoxelPalette {
         p.register(CRAFTING_TABLE_ID, new CraftingTableBlockType());
         p.register(FURNACE_ID,        new FurnaceBlockType());
         return p;
+    }
+
+    /**
+     * Regista um bloco por cada tipo e parte de uma família (só as partes que o tipo tem),
+     * ex. registerFamily(WoodType.values(), WoodPart.values()).
+     * Serve para qualquer família: uma família nova só precisa de uma linha aqui.
+     */
+    private <P extends Enum<P>, M extends BlockMaterial<P>> void registerFamily(M[] materials, P[] parts) {
+        for (M material : materials) {
+            for (P part : parts) {
+                if (material.hasPart(part)) {
+                    register(material.blockId(part), new VariantBlockType<>(material, part));
+                }
+            }
+        }
     }
 }

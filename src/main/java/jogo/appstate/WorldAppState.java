@@ -25,17 +25,15 @@ import jogo.voxel.terrainGenerator.TerrainGenerator;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.SandItem;
-import jogo.gameobject.item.StoneItem;
 import jogo.gameobject.item.DirtItem;
 import jogo.gameobject.item.GrassItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.FurnaceItem;
-import jogo.gameobject.item.WoodItem;
-import jogo.voxel.blocks.WoodBlock;
+import jogo.gameobject.item.VariantItem;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.blocks.SandBlockType;
-import jogo.voxel.blocks.StoneBlockType;
+import jogo.voxel.blocks.VariantBlockType;
 import jogo.voxel.blocks.ChestBlockType;
 import jogo.voxel.blocks.CraftingTableBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
@@ -143,8 +141,9 @@ public class WorldAppState extends BaseAppState {
                         voxelWorld.rebuildDirtyChunks(physicsSpace);
                         if (playerAppState != null) {
                             playerAppState.refreshPhysics();
-                            if (brokenType instanceof StoneBlockType stone && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new StoneItem(stone.getStone(), stone.getPart()));
+                            if (brokenType instanceof VariantBlockType<?> variant && playerAppState.getPlayer() != null) {
+                                // madeira, pedra e qualquer outra família: o item tem a mesma família e parte do bloco
+                                playerAppState.getPlayer().collectItem(VariantItem.of(variant));
                             } else if (brokenType.getName().equals("dirt") && playerAppState.getPlayer() != null) {
                                 playerAppState.getPlayer().collectItem(new DirtItem());
                             } else if (brokenType.getName().equals("grass") && playerAppState.getPlayer() != null) {
@@ -157,8 +156,6 @@ public class WorldAppState extends BaseAppState {
                                 playerAppState.getPlayer().collectItem(new FurnaceItem());
                             } else if (brokenType instanceof SandBlockType && playerAppState.getPlayer() != null) {
                                 playerAppState.getPlayer().collectItem(new SandItem());
-                            } else if (brokenType instanceof WoodBlock wood && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new WoodItem(wood.getWood(), wood.getPart()));
                             }
                         }
                     }

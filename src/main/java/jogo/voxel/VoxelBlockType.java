@@ -117,6 +117,10 @@ public abstract class VoxelBlockType {
         Material m = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
         m.setTexture("ColorMap", tex);
         m.setBoolean("VertexColor", true);
+        if (!isOpaque()) {
+            // folhas, cacto: os pixels com menos de 50% de opacidade não são desenhados
+            m.setFloat("AlphaDiscardThreshold", 0.5f);
+        }
         return m;
 
     }
