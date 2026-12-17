@@ -12,6 +12,7 @@ import com.jme3.system.AppSettings;
 import jogo.appstate.HudAppState;
 import jogo.appstate.InputAppState;
 import jogo.appstate.InteractionAppState;
+import jogo.appstate.NpcAppState;
 import jogo.appstate.PlayerAppState;
 import jogo.appstate.RenderAppState;
 import jogo.appstate.WorldAppState;
@@ -73,6 +74,7 @@ public class Jogo extends SimpleApplication {
         // Engine registry and render layers
         GameRegistry registry = new GameRegistry();
         RenderIndex renderIndex = new RenderIndex();
+        world.setRenderIndex(renderIndex);
         stateManager.attach(new RenderAppState(rootNode, assetManager, registry, renderIndex));
 
         // Shared Player instance for decoupling and consistency across systems
@@ -84,7 +86,9 @@ public class Jogo extends SimpleApplication {
 
         PlayerAppState playerAppState = new PlayerAppState(rootNode, assetManager, cam, input, physicsSpace, world, player);
         stateManager.attach(playerAppState);
+        stateManager.attach(new NpcAppState(registry, playerAppState, world));
 
+        
         InteractionAppState interactionAppState = new InteractionAppState(rootNode, cam, input, renderIndex, world, player);
         stateManager.attach(interactionAppState);
 
