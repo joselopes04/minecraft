@@ -69,7 +69,7 @@ public class Player extends Character {
         hotbar.addItem(new CactusItem(64));
 
         personalInventory.addItem(new LavaItem(64));
-        personalInventory.addItem(new CoalOreItem(64));
+        personalInventory.addItem(new CactusItem(64));
         // Tronco, tábuas e folhas de todas as madeiras exceto carvalho (que já está na hotbar)
         for (WoodType w : WoodType.values()) {
             if (w == WoodType.OAK) continue;

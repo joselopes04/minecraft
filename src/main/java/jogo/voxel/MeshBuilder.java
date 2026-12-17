@@ -89,7 +89,12 @@ public class MeshBuilder {
         return new Vector2f(ru + 0.5f, rv + 0.5f);
     }
 
-        public void addVoxelFace(int x, int y, int z, Face face) {
+    public void addVoxelFace(int x, int y, int z, Face face) {
+        addVoxelFace(x, y, z, face, 0f);
+    }
+
+    /** @param inset recuo das faces laterais para dentro do bloco (não afeta topo nem fundo) */
+    public void addVoxelFace(int x, int y, int z, Face face, float inset) {
         float xf = x, yf = y, zf = z;
 
         // Fatores de luz idênticos ao Minecraft vanilla:
@@ -116,11 +121,11 @@ public class MeshBuilder {
 
         switch (face) {
             case PX -> addQuadUV(
-                    new Vector3f(xf+1, yf,   zf  ), new Vector3f(xf+1, yf+1, zf  ), new Vector3f(xf+1, yf+1, zf+1), new Vector3f(xf+1, yf,   zf+1), FaceNormals.PX,
+                    new Vector3f(xf+1-inset, yf,   zf  ), new Vector3f(xf+1-inset, yf+1, zf  ), new Vector3f(xf+1-inset, yf+1, zf+1), new Vector3f(xf+1-inset, yf,   zf+1), FaceNormals.PX,
                     uv00, uv01, uv11, uv10, shade
             );
             case NX -> addQuadUV(
-                    new Vector3f(xf,   yf,   zf+1), new Vector3f(xf,   yf+1, zf+1), new Vector3f(xf,   yf+1, zf  ), new Vector3f(xf,   yf,   zf  ), FaceNormals.NX,
+                    new Vector3f(xf+inset, yf,   zf+1), new Vector3f(xf+inset, yf+1, zf+1), new Vector3f(xf+inset, yf+1, zf  ), new Vector3f(xf+inset, yf,   zf  ), FaceNormals.NX,
                     uv00, uv01, uv11, uv10, shade
             );
             case PY -> addQuadUV(
@@ -132,11 +137,11 @@ public class MeshBuilder {
                     uv00, uv01, uv11, uv10, shade
             );
             case PZ -> addQuadUV(
-                    new Vector3f(xf,   yf,   zf+1), new Vector3f(xf+1, yf,   zf+1), new Vector3f(xf+1, yf+1, zf+1), new Vector3f(xf,   yf+1, zf+1), FaceNormals.PZ,
+                    new Vector3f(xf,   yf,   zf+1-inset), new Vector3f(xf+1, yf,   zf+1-inset), new Vector3f(xf+1, yf+1, zf+1-inset), new Vector3f(xf,   yf+1, zf+1-inset), FaceNormals.PZ,
                     uv00, uv10, uv11, uv01, shade
             );
             case NZ -> addQuadUV(
-                    new Vector3f(xf+1, yf,   zf  ), new Vector3f(xf,   yf,   zf  ), new Vector3f(xf,   yf+1, zf  ), new Vector3f(xf+1, yf+1, zf  ), FaceNormals.NZ,
+                    new Vector3f(xf+1, yf,   zf+inset), new Vector3f(xf,   yf,   zf+inset), new Vector3f(xf,   yf+1, zf+inset), new Vector3f(xf+1, yf+1, zf+inset), FaceNormals.NZ,
                     uv00, uv10, uv11, uv01, shade
             );
         }

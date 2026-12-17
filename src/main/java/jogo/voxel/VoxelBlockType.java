@@ -37,6 +37,9 @@ public abstract class VoxelBlockType {
      */
     public boolean isOpaque() { return true; }
 
+    /** Recuo das 4 faces laterais para dentro do bloco (0 = cubo completo). */
+    public float getSideInset() { return 0f; }
+
     public Material getMaterial(AssetManager assetManager, MeshBuilder.Face face) {
         if (!multiTexture) {
             return getMaterial(assetManager);
