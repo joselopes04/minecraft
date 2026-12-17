@@ -100,9 +100,9 @@ public class WorldAppState extends BaseAppState {
             var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
             hit.ifPresent(cell -> {
                 // Obtém o tipo do bloco ANTES de o partir, pois breakAt substitui-o por ar
-                VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x, cell.y, cell.z);
-                if (voxelWorld.breakAt(cell.x, cell.y, cell.z)) {
-                    voxelWorld.applyGravity(cell.x, cell.y + 1, cell.z); // areia em cima cai
+                VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
+                if (voxelWorld.breakAt(cell.x(), cell.y(), cell.z())) {
+                    voxelWorld.applyGravity(cell.x(), cell.y() + 1, cell.z()); // areia em cima cai
                     voxelWorld.rebuildDirtyChunks(physicsSpace);
                     if (playerAppState != null) {
                         playerAppState.refreshPhysics();
@@ -140,10 +140,10 @@ public class WorldAppState extends BaseAppState {
                 if (selected != null && selected.getBlockId() >= 0 && selected.getQuantity() > 0) {
                     var target = voxelWorld.pickPlaceTarget(cam, 6f);
                     target.ifPresent(cell -> {
-                        if (!overlapsPlayer(cell.x, cell.y, cell.z)
-                                && voxelWorld.placeAt(cell.x, cell.y, cell.z, selected.getBlockId())) {
+                        if (!overlapsPlayer(cell.x(), cell.y(), cell.z())
+                                && voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), selected.getBlockId())) {
                             selected.addQuantity(-1);
-                            voxelWorld.applyGravity(cell.x, cell.y, cell.z); // areia colocada no ar cai
+                            voxelWorld.applyGravity(cell.x(), cell.y(), cell.z()); // areia colocada no ar cai
                             // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
                             if (selected.getQuantity() <= 0) {
                                 player.getHotbar().setItem(player.getSelectedSlot(), null);
