@@ -25,6 +25,8 @@ import jogo.gameobject.item.GrassItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.FurnaceItem;
+import jogo.gameobject.item.WoodItem;
+import jogo.voxel.blocks.WoodBlock;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.blocks.SandBlockType;
 import jogo.voxel.blocks.StoneBlockType;
@@ -104,9 +106,9 @@ public class WorldAppState extends BaseAppState {
                     voxelWorld.rebuildDirtyChunks(physicsSpace);
                     if (playerAppState != null) {
                         playerAppState.refreshPhysics();
-                        // Se o bloco partido for pedra, converte-o no item "stone" e envia para o inventário
-                        if (brokenType instanceof StoneBlockType && playerAppState.getPlayer() != null) {
-                            playerAppState.getPlayer().collectItem(new StoneItem());
+                        // Qualquer pedra (natural, polida ou tijolos) devolve o item dessa pedra e variante
+                        if (brokenType instanceof StoneBlockType stone && playerAppState.getPlayer() != null) {
+                            playerAppState.getPlayer().collectItem(new StoneItem(stone.getStone(), stone.getPart()));
                         } else if (brokenType.getName().equals("dirt") && playerAppState.getPlayer() != null) {
                             playerAppState.getPlayer().collectItem(new DirtItem());
                         } else if (brokenType.getName().equals("grass") && playerAppState.getPlayer() != null) {
@@ -120,6 +122,10 @@ public class WorldAppState extends BaseAppState {
                         }
                         else if (brokenType instanceof SandBlockType && playerAppState.getPlayer() != null) {
                             playerAppState.getPlayer().collectItem(new SandItem());
+                        }
+                        // Qualquer tronco, tábua ou folha devolve o item da mesma madeira
+                        else if (brokenType instanceof WoodBlock wood && playerAppState.getPlayer() != null) {
+                            playerAppState.getPlayer().collectItem(new WoodItem(wood.getWood(), wood.getPart()));
                         }
                     }
                 }
