@@ -75,13 +75,16 @@ public class Chunk {
                     int wy = chunkY * SIZE + y;
                     int wz = chunkZ * SIZE + z;
 
+                    float inset = type.getSideInset();
+                    boolean forceSides = inset > 0f; // lados recuados veem-se sempre, mesmo com um bloco encostado
+
                     // Only add faces if neighbor is air, transparent/liquid, or out of bounds
-                    if (!shouldHideFace(wx + 1, wy, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PX, wx, wy, wz);
-                    if (!shouldHideFace(wx - 1, wy, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NX, wx, wy, wz);
-                    if (!shouldHideFace(wx, wy + 1, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PY, wx, wy, wz);
-                    if (!shouldHideFace(wx, wy - 1, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NY, wx, wy, wz);
-                    if (!shouldHideFace(wx, wy, wz + 1, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PZ, wx, wy, wz);
-                    if (!shouldHideFace(wx, wy, wz - 1, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NZ, wx, wy, wz);
+                    if (forceSides || !shouldHideFace(wx + 1, wy, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PX, wx, wy, wz, inset);
+                    if (forceSides || !shouldHideFace(wx - 1, wy, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NX, wx, wy, wz, inset);
+                    if (!shouldHideFace(wx, wy + 1, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PY, wx, wy, wz, inset);
+                    if (!shouldHideFace(wx, wy - 1, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NY, wx, wy, wz, inset);
+                    if (forceSides || !shouldHideFace(wx, wy, wz + 1, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PZ, wx, wy, wz, inset);
+                    if (forceSides || !shouldHideFace(wx, wy, wz - 1, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NZ, wx, wy, wz, inset);
                 }
             }
         }
@@ -112,9 +115,9 @@ public class Chunk {
         // System.out.println("Chunk [" + chunkX + "," + chunkY + "," + chunkZ + "] mesh built in " + ((end - start) / 1_000_000.0) + " ms, geometries: " + geomCount);
     }
 
-    private void addFace(Map<MeshKey, MeshBuilder> builders, byte id, MeshBuilder.Face face, int wx, int wy, int wz) {
+    private void addFace(Map<MeshKey, MeshBuilder> builders, byte id, MeshBuilder.Face face, int wx, int wy, int wz, float inset) {
         builders.computeIfAbsent(new MeshKey(id, face), k -> new MeshBuilder())
-                .addVoxelFace(wx, wy, wz, face);
+                .addVoxelFace(wx, wy, wz, face, inset);
     }
 
     /**
