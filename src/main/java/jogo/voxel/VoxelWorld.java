@@ -344,7 +344,7 @@ public class VoxelWorld {
         m.getAdditionalRenderState().setWireframe(wireframe);
     }
 
-    public Optional<Vector3i> pickFirstSolid(Camera cam, float maxDistance) {
+    public Optional<BlockPos> pickFirstSolid(Camera cam, float maxDistance) {
         // DDA grid traversal
         Vector3f origin = cam.getLocation();
         Vector3f dir = cam.getDirection().normalize();
@@ -373,7 +373,7 @@ public class VoxelWorld {
         tDeltaZ = (dir.z != 0) ? stepZ / dir.z : Float.POSITIVE_INFINITY;
 
         float t = 0f;
-        if (inBounds(x,y,z) && isSolid(x,y,z)) return Optional.of(new Vector3i(x,y,z));
+        if (inBounds(x,y,z) && isSolid(x,y,z)) return Optional.of(new BlockPos(x,y,z));
 
         while (t <= maxDistance) {
             if (tMaxX < tMaxY) {
@@ -384,7 +384,7 @@ public class VoxelWorld {
                 else { z += stepZ; t = tMaxZ; tMaxZ += tDeltaZ; }
             }
             if (!inBounds(x,y,z)) { if (t > maxDistance) break; continue; }
-            if (isSolid(x,y,z)) return Optional.of(new Vector3i(x,y,z));
+            if (isSolid(x,y,z)) return Optional.of(new BlockPos(x,y,z));
         }
         return Optional.empty();
     }
@@ -395,7 +395,7 @@ public class VoxelWorld {
      * Utiliza a mesma travessia DDA de {@link #pickFirstSolid(Camera, float)}, guardando a última
      * célula vazia atravessada (prevX, prevY, prevZ) antes de atingir o bloco sólido.
      */
-    public Optional<Vector3i> pickPlaceTarget(Camera cam, float maxDistance) {
+    public Optional<BlockPos> pickPlaceTarget(Camera cam, float maxDistance) {
         Vector3f origin = cam.getLocation();
         Vector3f dir = cam.getDirection().normalize();
 
@@ -437,7 +437,7 @@ public class VoxelWorld {
             if (!inBounds(x, y, z)) { if (t > maxDistance) break; continue; }
             if (isSolid(x, y, z)) {
                 if (inBounds(prevX, prevY, prevZ) && !isSolid(prevX, prevY, prevZ)) {
-                    return Optional.of(new Vector3i(prevX, prevY, prevZ));
+                    return Optional.of(new BlockPos(prevX, prevY, prevZ));
                 }
                 return Optional.empty();
             }
@@ -537,18 +537,6 @@ public class VoxelWorld {
         }
         if (rebuilt > 0 && physicsSpace != null) {
             physicsSpace.update(0); // Force physics space to process changes
-        }
-    }
-
-    // simple int3
-    public static class Vector3i {
-        public final int x, y, z;
-        public Vector3i(int x, int y, int z) { this.x=x; this.y=y; this.z=z; }
-
-        public Vector3i(Vector3f vec3f) {
-            this.x = (int) vec3f.x;
-            this.y = (int) vec3f.y;
-            this.z = (int) vec3f.z;
         }
     }
 }
