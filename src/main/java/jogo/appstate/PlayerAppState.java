@@ -12,6 +12,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
 
+import jogo.WorldConfig;
 import jogo.gameobject.character.Player;
 
 public class PlayerAppState extends BaseAppState {
@@ -38,7 +39,7 @@ public class PlayerAppState extends BaseAppState {
 
     private static final float JUMP_COOLDOWN_TIME = 0.20f; // Evitar o double jump
     private float jumpCooldownTimer = 0f; // Temporizador para o cooldown do salto
-    private static final float MAX_VERTICAL_SPEED_TO_JUMP = 2.0f; // Velocidade vertical para o jogador poder saltar
+    private static final float MAX_VERTICAL_SPEED_TO_JUMP = 2.4f; // Velocidade vertical para o jogador poder saltar
     private final Vector3f velocidadeTmp = new Vector3f(); // Vetor para ler a velocidade do jogador
 
     private static final Vector3f GRAVITY_GROUND = new Vector3f(0, -28f, 0); // ADICIONADO: gravidade em terra estilo Minecraft (~1.25 blocos de salto, ~0.6s no ar)
@@ -94,7 +95,8 @@ public class PlayerAppState extends BaseAppState {
 
         respawn();
 
-        cam.setFrustumPerspective(60f, (float) cam.getWidth() / cam.getHeight(), 0.05f, 140f);
+        cam.setFrustumPerspective(60f, (float) cam.getWidth() / cam.getHeight(), 0.05f,
+                WorldConfig.Terrain.RENDER_DISTANCE * 16f + 16f);
         applyViewToCamera();
     }
 

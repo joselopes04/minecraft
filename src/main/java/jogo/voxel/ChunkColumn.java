@@ -1,0 +1,58 @@
+package jogo.voxel;
+
+import com.jme3.bullet.PhysicsSpace;
+import com.jme3.scene.Node;
+
+import jogo.voxel.terrainGenerator.TerrainGenerator;
+
+/** Uma coluna vertical de chunks (toda a altura do mundo) na posição (cx, cz). */
+public class ChunkColumn {
+    private final ChunkPos pos;
+    private final Chunk[] chunks;
+    private final Node node;
+    private boolean meshed = false;   // já tem malha e física na cena?
+    private boolean modified = false; // o jogador alterou algum bloco? (se sim, guarda-se ao descarregar)
+
+    public ChunkColumn(ChunkPos pos, int chunkCountY) {
+        this.pos = pos;
+        this.node = new Node("Column_" + pos.x() + "," + pos.z());
+        this.chunks = new Chunk[chunkCountY];
+        for (int cy = 0; cy < chunkCountY; cy++) {
+            chunks[cy] = new Chunk(pos.x(), cy, pos.z());
+            node.attachChild(chunks[cy].getNode());
+        }
+    }
+
+    /** Preenche os blocos da coluna com o terreno (igual ao antigo generateLayers, mas só 16×16 colunas). */
+    public void generate(TerrainGenerator gen, int sizeY) {
+        int baseX = pos.x() * Chunk.SIZE, baseZ = pos.z() * Chunk.SIZE;
+        for (int x = 0; x < Chunk.SIZE; x++) {
+            for (int z = 0; z < Chunk.SIZE; z++) {
+                int surfaceHeight = gen.getSurfaceHeight(baseX + x, baseZ + z);
+                int maxBlockY = Math.min(gen.getHighestBlockY(surfaceHeight), sizeY - 1);
+                for (int y = 0; y <= maxBlockY; y++) {
+                    byte blockId = gen.getBlockIdAt(y, surfaceHeight);
+                    if (blockId != VoxelPalette.AIR_ID) {
+                        chunks[y / Chunk.SIZE].set(x, y % Chunk.SIZE, z, blockId);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Tira a coluna da cena e da física; os dados dos blocos ficam (para o caso de ser guardada). */
+    public void unload(PhysicsSpace space) {
+        node.removeFromParent();
+        for (Chunk c : chunks) c.unload(space);
+        meshed = false;
+    }
+
+    public Chunk getChunk(int cy) { return (cy >= 0 && cy < chunks.length) ? chunks[cy] : null; }
+    public Chunk[] getChunks() { return chunks; }
+    public Node getNode() { return node; }
+    public ChunkPos getPos() { return pos; }
+    public boolean isMeshed() { return meshed; }
+    public void setMeshed(boolean meshed) { this.meshed = meshed; }
+    public boolean isModified() { return modified; }
+    public void markModified() { modified = true; }
+}

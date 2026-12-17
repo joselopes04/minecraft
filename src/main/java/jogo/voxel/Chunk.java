@@ -12,7 +12,7 @@ import com.jme3.scene.Node;
 import jogo.voxel.blocks.LiquidBlockType;
 
 import java.util.ArrayList; // ADICIONADO: lista para juntar as malhas da chunk
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List; // ADICIONADO: tipo da lista
 import java.util.Map;
 
@@ -30,8 +30,6 @@ public class Chunk {
     private boolean dirty = true;
 
     private RigidBodyControl rigidBody;
-
-    private record MeshKey(byte blockId, MeshBuilder.Face face) {}
 
     public Chunk(int chunkX, int chunkY, int chunkZ) {
         this.chunkX = chunkX;
@@ -54,13 +52,25 @@ public class Chunk {
     public boolean isDirty() { return dirty; }
     public void clearDirty() { dirty = false; }
 
+    /** Todas as faces de uma chunk que partilham o mesmo Material vão para a mesma malha. */
+    private static final class Batch {
+        final VoxelBlockType type;
+        final Material material;
+        final MeshBuilder builder = new MeshBuilder();
+        Batch(VoxelBlockType type, Material material) {
+            this.type = type;
+            this.material = material;
+        }
+    }
+
     // Build and attach mesh for this chunk
-    public void buildMesh(AssetManager assetManager, VoxelPalette palette) {
-        long start = System.nanoTime();
+    public void buildMesh(AssetManager assetManager, VoxelPalette palette, VoxelWorld world) {
         solidNode.detachAllChildren();
         liquidNode.detachAllChildren();
-        Map<MeshKey, MeshBuilder> builders = new HashMap<>();
+        // IdentityHashMap: os materiais estão em cache (VoxelBlockType), por isso a identidade basta
+        Map<Material, Batch> batches = new IdentityHashMap<>();
 
+        int baseX = chunkX * SIZE, baseY = chunkY * SIZE, baseZ = chunkZ * SIZE;
         for (int x = 0; x < SIZE; x++) {
             for (int y = 0; y < SIZE; y++) {
                 for (int z = 0; z < SIZE; z++) {
@@ -71,62 +81,47 @@ public class Chunk {
                     boolean isLiquid = type instanceof LiquidBlockType;
                     if (!type.isSolid() && !isLiquid) continue;
 
-                    int wx = chunkX * SIZE + x;
-                    int wy = chunkY * SIZE + y;
-                    int wz = chunkZ * SIZE + z;
+                    int wx = baseX + x, wy = baseY + y, wz = baseZ + z;
 
-                    // Only add faces if neighbor is air, transparent/liquid, or out of bounds
-                    if (!shouldHideFace(wx + 1, wy, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PX, wx, wy, wz);
-                    if (!shouldHideFace(wx - 1, wy, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NX, wx, wy, wz);
-                    if (!shouldHideFace(wx, wy + 1, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PY, wx, wy, wz);
-                    if (!shouldHideFace(wx, wy - 1, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NY, wx, wy, wz);
-                    if (!shouldHideFace(wx, wy, wz + 1, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PZ, wx, wy, wz);
-                    if (!shouldHideFace(wx, wy, wz - 1, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NZ, wx, wy, wz);
+                    float inset = type.getSideInset();
+                    boolean forceSides = inset > 0f; // lados recuados veem-se sempre, mesmo com um bloco encostado
+
+                    // Só adiciona a face se o vizinho (mesmo noutra chunk) não a esconder
+                    if (forceSides || !shouldHideFace(world, palette, wx + 1, wy, wz, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.PX, wx, wy, wz, inset);
+                    if (forceSides || !shouldHideFace(world, palette, wx - 1, wy, wz, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.NX, wx, wy, wz, inset);
+                    if (!shouldHideFace(world, palette, wx, wy + 1, wz, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.PY, wx, wy, wz, inset);
+                    if (!shouldHideFace(world, palette, wx, wy - 1, wz, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.NY, wx, wy, wz, inset);
+                    if (forceSides || !shouldHideFace(world, palette, wx, wy, wz + 1, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.PZ, wx, wy, wz, inset);
+                    if (forceSides || !shouldHideFace(world, palette, wx, wy, wz - 1, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.NZ, wx, wy, wz, inset);
                 }
             }
         }
-        int geomCount = 0;
-        for (Map.Entry<MeshKey, MeshBuilder> entry : builders.entrySet()) {
-            MeshBuilder meshBuilder = entry.getValue();
-            Mesh mesh = meshBuilder.build();
-            if (mesh.getTriangleCount() > 0) {
-                MeshKey key = entry.getKey();
-                Geometry g = new Geometry("chunk_" + chunkX + "_" + chunkY + "_" + chunkZ + "_" + key.blockId + "_" + key.face, mesh);
-                VoxelBlockType blockType = palette.get(key.blockId);
-                Material mat = blockType.getMaterial(assetManager, key.face);
-                g.setMaterial(mat);
 
-                if (blockType instanceof LiquidBlockType liquid && liquid.isTransparent()) {
-                    g.setQueueBucket(RenderQueue.Bucket.Transparent);
-                }
-
-                if (palette.get(key.blockId) instanceof LiquidBlockType) {
-                    liquidNode.attachChild(g);
-                } else {
-                    solidNode.attachChild(g);
-                }
-                geomCount++;
+        for (Batch b : batches.values()) {
+            if (b.builder.isEmpty()) continue;
+            Geometry g = new Geometry("chunk_" + chunkX + "_" + chunkY + "_" + chunkZ + "_" + b.type.getName(),
+                    b.builder.build());
+            g.setMaterial(b.material);
+            if (b.type instanceof LiquidBlockType liquid) {
+                if (liquid.isTransparent()) g.setQueueBucket(RenderQueue.Bucket.Transparent);
+                liquidNode.attachChild(g);
+            } else {
+                solidNode.attachChild(g);
             }
         }
-        long end = System.nanoTime();
-        // System.out.println("Chunk [" + chunkX + "," + chunkY + "," + chunkZ + "] mesh built in " + ((end - start) / 1_000_000.0) + " ms, geometries: " + geomCount);
     }
 
-    private void addFace(Map<MeshKey, MeshBuilder> builders, byte id, MeshBuilder.Face face, int wx, int wy, int wz) {
-        builders.computeIfAbsent(new MeshKey(id, face), k -> new MeshBuilder())
-                .addVoxelFace(wx, wy, wz, face);
+    private void addFace(Map<Material, Batch> batches, AssetManager assetManager, VoxelBlockType type,
+                         MeshBuilder.Face face, int wx, int wy, int wz, float inset) {
+        Material mat = type.getMaterial(assetManager, face);
+        batches.computeIfAbsent(mat, m -> new Batch(type, m)).builder.addVoxelFace(wx, wy, wz, face, inset);
     }
 
     /**
      * Updates the physics control for this chunk. Call after mesh rebuild.
      */
     public void updatePhysics(PhysicsSpace space) {
-        if (rigidBody != null) {
-            // System.out.println("Removing old RigidBodyControl for chunk [" + chunkX + "," + chunkY + "," + chunkZ + "]");
-            space.remove(rigidBody);
-            node.removeControl(rigidBody);
-            rigidBody = null;
-        }
+        removePhysics(space);
         if (solidNode.getQuantity() > 0) {
             if (node.getParent() == null) {
                 // System.out.println("Warning: Chunk node [" + chunkX + "," + chunkY + "," + chunkZ + "] not attached to world node before physics update!");
@@ -148,19 +143,40 @@ public class Chunk {
         }
     }
 
-    // Helper to determine whether a block face should be hidden by its neighbor
-    private boolean shouldHideFace(int wx, int wy, int wz, byte currentId, boolean currentIsLiquid, VoxelPalette palette) {
-        if (wx < 0 || wy < 0 || wz < 0) return false;
-        int max = SIZE * 1000; // arbitrary large world limit
-        if (wx >= max || wy >= max || wz >= max) return false;
-        int cx = wx / SIZE, cy = wy / SIZE, cz = wz / SIZE;
-        int lx = wx % SIZE, ly = wy % SIZE, lz = wz % SIZE;
-        if (cx != chunkX || cy != chunkY || cz != chunkZ) return false; // only check within this chunk
-        if (lx < 0 || ly < 0 || lz < 0 || lx >= SIZE || ly >= SIZE || lz >= SIZE) return false;
+    /** Remove o corpo físico desta chunk (se existir). */
+    public void removePhysics(PhysicsSpace space) {
+        if (rigidBody != null) {
+            space.remove(rigidBody);
+            node.removeControl(rigidBody);
+            rigidBody = null;
+        }
+    }
 
-        byte neighborId = vox[lx][ly][lz];
+    /** Liberta malhas e física ao descarregar; fica dirty para ser reconstruída se voltar a carregar. */
+    public void unload(PhysicsSpace space) {
+        removePhysics(space);
+        solidNode.detachAllChildren();
+        liquidNode.detachAllChildren();
+        dirty = true;
+    }
+
+    /**
+     * A face fica escondida se o vizinho (mesmo noutra chunk) for sólido e opaco,
+     * ou se for o mesmo líquido. Abaixo do mundo (y < 0) nunca se vê, por isso também se esconde.
+     */
+    private boolean shouldHideFace(VoxelWorld world, VoxelPalette palette, int wx, int wy, int wz,
+                                   byte currentId, boolean currentIsLiquid) {
+        if (wy < 0) return true; // fundo do mundo nunca é visível
+        int lx = wx - chunkX * SIZE, ly = wy - chunkY * SIZE, lz = wz - chunkZ * SIZE;
+        byte neighborId;
+        if (lx >= 0 && ly >= 0 && lz >= 0 && lx < SIZE && ly < SIZE && lz < SIZE) {
+            neighborId = vox[lx][ly][lz];            // vizinho dentro desta chunk (rápido)
+        } else {
+            neighborId = world.getBlock(wx, wy, wz); // vizinho noutra chunk (AIR fora do mundo)
+        }
         if (neighborId == VoxelPalette.AIR_ID) return false;
-        if (palette.get(neighborId).isSolid()) return true;
+        VoxelBlockType neighbor = palette.get(neighborId);
+        if (neighbor.isSolid() && neighbor.isOpaque()) return true; // folhas/cacto não escondem faces vizinhas
         return currentIsLiquid && neighborId == currentId;
     }
 }

@@ -1,6 +1,9 @@
 package jogo.voxel;
 
-import com.jme3.asset.AssetKey;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
 import com.jme3.material.Material;
@@ -12,6 +15,11 @@ import jogo.util.ProcTextures;
 public abstract class VoxelBlockType {
     private final String name;
     private final boolean multiTexture;
+
+    // Cache: um único Material por textura, partilhado por todas as chunks
+    private final Map<String, Material> materialCache = new HashMap<>();
+    // Cache: caminho da textura escolhido para cada face (evita getResource repetido)
+    private final Map<MeshBuilder.Face, String> facePathCache = new EnumMap<>(MeshBuilder.Face.class);
 
     protected VoxelBlockType(String name) {
         this(name, false);
@@ -29,25 +37,48 @@ public abstract class VoxelBlockType {
     /** Whether this block is physically solid (collides/occludes). */
     public boolean isSolid() { return true; }
 
+    /** Se true, o bloco cai quando a célula de baixo está livre (ar/líquido). */
+    public boolean hasGravity() { return false; }
+
+    /**
+     * Se false, o bloco tem partes transparentes (folhas, cacto, vidro) e os blocos
+     * vizinhos continuam a desenhar a face que está encostada a ele.
+     */
+    public boolean isOpaque() { return true; }
+
+    /** Recuo das 4 faces laterais para dentro do bloco (0 = cubo completo). */
+    public float getSideInset() { return 0f; }
+
     public Material getMaterial(AssetManager assetManager, MeshBuilder.Face face) {
         if (!multiTexture) {
             return getMaterial(assetManager);
         }
+        String path = facePathCache.computeIfAbsent(face, f -> resolveFacePath(assetManager, f));
+        return cachedMaterial(assetManager, path);
+    }
 
-        String base = "Textures/" + getName().toLowerCase();
+    public Material getMaterial(AssetManager assetManager) {
+        return cachedMaterial(assetManager, "Textures/Blocos/" + getName().toLowerCase() + ".png");
+    }
 
-        String chosenPath = switch (face) {
+    private String resolveFacePath(AssetManager assetManager, MeshBuilder.Face face) {
+        String base = "Textures/Blocos/" + getName().toLowerCase();
+        return switch (face) {
             case PY -> firstExisting(assetManager, base + "_top.png", base + ".png");
             case NY -> firstExisting(assetManager, base + "_bottom.png", base + "_top.png", base + ".png");
             case PZ -> firstExisting(assetManager, base + "_front.png", base + "_side.png", base + ".png");
             case PX, NX, NZ -> firstExisting(assetManager, base + "_side.png", base + ".png");
         };
-
-        return loadBlockMaterial(assetManager, chosenPath);
     }
 
-    public Material getMaterial(AssetManager assetManager) {
-        return loadBlockMaterial(assetManager, "Textures/" + getName().toLowerCase() + ".png");
+    /** Carrega o material só na primeira vez; depois devolve sempre a mesma instância. */
+    private Material cachedMaterial(AssetManager assetManager, String texturePath) {
+        Material m = materialCache.get(texturePath);
+        if (m == null) {
+            m = loadBlockMaterial(assetManager, texturePath); // Cutout/Liquid continuam a personalizar aqui
+            materialCache.put(texturePath, m);
+        }
+        return m;
     }
 
     private String firstExisting(AssetManager assetManager, String... paths) {
@@ -82,6 +113,7 @@ public abstract class VoxelBlockType {
         m.setColor("Specular", ColorRGBA.White.mult(0.02f));
         return m;
     }*/
+   
         Material m = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
         m.setTexture("ColorMap", tex);
         m.setBoolean("VertexColor", true);
