@@ -88,16 +88,19 @@ public class WorldAppState extends BaseAppState {
         sun.setColor(ColorRGBA.White.mult(0.25f)); // slightly dimmer sun
         worldNode.addLight(sun);
 
-        // Voxel world infinito: as colunas são geradas à medida que o jogador se aproxima
+        // Voxel world infinito: as colunas são geradas à medida que o jogador se
+        // aproxima
         TerrainGenerator generator = new TerrainGenerator(WorldConfig.Terrain.SEED);
         voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.HEIGHT, generator);
         worldNode.attachChild(voxelWorld.getNode());
     }
 
     public com.jme3.math.Vector3f getRecommendedSpawnPosition() {
-        // Carrega já um raio de 2 colunas à volta do spawn para o jogador não cair no vazio
+        // Carrega já um raio de 2 colunas à volta do spawn para o jogador não cair no
+        // vazio
         voxelWorld.loadAround(new Vector3f(Chunk.SIZE / 2f, 0, Chunk.SIZE / 2f), 2, physicsSpace);
-        if (spawnPosition == null) spawnPosition = voxelWorld.getRecommendedSpawn();
+        if (spawnPosition == null)
+            spawnPosition = voxelWorld.getRecommendedSpawn();
         return spawnPosition.clone();
     }
 
@@ -108,13 +111,13 @@ public class WorldAppState extends BaseAppState {
     @Override
     public void update(float tpf) {
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
-
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
-                       boolean hitEntity = false;
+            boolean hitEntity = false;
             var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
             float maxEntityDist = hit
                     .map(cell -> cam.getLocation().distance(new Vector3f(cell.x + 0.5f, cell.y + 0.5f, cell.z + 0.5f)))
                     .orElse(6f);
+
             Spatial gameObjects = rootNode.getChild("GameObjects");
             if (gameObjects != null) {
                 Ray ray = new Ray(cam.getLocation(), cam.getDirection().normalize());
@@ -128,6 +131,10 @@ public class WorldAppState extends BaseAppState {
                         Vector3f camDir = cam.getDirection();
                         npc.hit(20, camDir.x, camDir.z);
                         hitEntity = true;
+                    }
+                }
+            }
+
             if (!hitEntity) {
                 hit.ifPresent(cell -> {
                     VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x, cell.y, cell.z);
@@ -153,57 +160,43 @@ public class WorldAppState extends BaseAppState {
                             } else if (brokenType instanceof WoodBlock wood && playerAppState.getPlayer() != null) {
                                 playerAppState.getPlayer().collectItem(new WoodItem(wood.getWood(), wood.getPart()));
                             }
-                    }
-                }
-            }
-
-            if (!hitEntity) {
-                var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
-                hit.ifPresent(cell -> {
-                    // Obtém o tipo do bloco ANTES de o partir, pois breakAt substitui-o por ar
-                    VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x, cell.y, cell.z);
-                    if (voxelWorld.breakAt(cell.x, cell.y, cell.z)) {
-                        voxelWorld.rebuildDirtyChunks(physicsSpace);
-                        if (playerAppState != null) {
-                            playerAppState.refreshPhysics();
-                            // Se o bloco partido for pedra, converte-o no item "stone" e envia para o
-                            // inventário
-                            if (brokenType instanceof StoneBlockType && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new StoneItem());
-                            }
                         }
                     }
                 });
             }
         }
 
-        // Colocação de blocos com o botão direito do rato (estilo Minecraft)
-        if (input != null && input.isMouseCaptured() && input.consumePlaceRequested()) {
-            if (playerAppState != null && playerAppState.getPlayer() != null) {
-                Player player = playerAppState.getPlayer();
-                Item selected = player.getSelectedItem();
-                if (selected != null && selected.getBlockId() >= 0 && selected.getQuantity() > 0) {
-                    var target = voxelWorld.pickPlaceTarget(cam, 6f);
-                    target.ifPresent(cell -> {
-                        if (!overlapsPlayer(cell.x, cell.y, cell.z)
-                                && voxelWorld.placeAt(cell.x, cell.y, cell.z, selected.getBlockId())) {
-                            selected.addQuantity(-1);
-                            voxelWorld.applyGravity(cell.x, cell.y, cell.z); // areia colocada no ar cai
-                            // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
-                            if (selected.getQuantity() <= 0) {
-                                player.getHotbar().setItem(player.getSelectedSlot(), null);
-                            }
-                            voxelWorld.rebuildDirtyChunks(physicsSpace);
-                            playerAppState.refreshPhysics();
+    // Colocação de blocos com o botão direito do rato (estilo Minecraft)
+    if(input!=null&&input.isMouseCaptured()&&input.consumePlaceRequested())
+
+    {
+        if (playerAppState != null && playerAppState.getPlayer() != null) {
+            Player player = playerAppState.getPlayer();
+            Item selected = player.getSelectedItem();
+            if (selected != null && selected.getBlockId() >= 0 && selected.getQuantity() > 0) {
+                var target = voxelWorld.pickPlaceTarget(cam, 6f);
+                target.ifPresent(cell -> {
+                    if (!overlapsPlayer(cell.x, cell.y, cell.z)
+                            && voxelWorld.placeAt(cell.x, cell.y, cell.z, selected.getBlockId())) {
+                        selected.addQuantity(-1);
+                        voxelWorld.applyGravity(cell.x, cell.y, cell.z); // areia colocada no ar cai
+                        // Remove a referência do slot quando a pilha chega a 0 para libertar o
+                        // compartimento
+                        if (selected.getQuantity() <= 0) {
+                            player.getHotbar().setItem(player.getSelectedSlot(), null);
                         }
-                    });
-                }
+                        voxelWorld.rebuildDirtyChunks(physicsSpace);
+                        playerAppState.refreshPhysics();
+                    }
+                });
             }
         }
+    }
 
-        if (input != null && input.consumeToggleShadingRequested()) {
-            voxelWorld.toggleRenderDebug();
-        }
+    if(input!=null&&input.consumeToggleShadingRequested())
+    {
+        voxelWorld.toggleRenderDebug();
+    }
     }
 
     /**
