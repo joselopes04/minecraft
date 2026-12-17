@@ -83,20 +83,12 @@ public abstract class Item extends GameObject implements Interactable {
     public abstract Item copyWithQuantity(int quantity);
 
     /**
-     * Ponto de extensão para subclasses de Item definirem comportamentos customizados
-     * ao serem ativados (ex: apanhar o item).
-     */
-    public void onInteract() {
-        // Ponto de extensão para lógica de interação de itens específicos
-    }
-
-    /**
-     * Implementação do contrato universal de interação.
-     * Delega no método onInteract() e consome o evento.
+     * Por omissão o item não reage (PASS), deixando a interação seguir para o bloco
+     * atrás ou para o inventário pessoal. Subclasses com lógica própria
+     * (ex: apanhar o item) redefinem este método e devolvem CONSUME.
      */
     @Override
     public InteractionResult interact(InteractionContext ctx) {
-        onInteract();
-        return InteractionResult.CONSUME;
+        return InteractionResult.PASS;
     }
 }
