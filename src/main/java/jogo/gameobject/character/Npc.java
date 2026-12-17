@@ -116,6 +116,21 @@ public abstract class Npc extends Character {
         return false;
     }
 
+    public void hit(int damage, float dirX, float dirZ) {
+        hit(damage, dirX, dirZ, 8f, 4.5f);
+    }
+
+    public void hit(int damage, float dirX, float dirZ, float horizontalForce, float verticalForce) {
+        takeDamage(damage);
+        if (!isAlive()) {
+            return;
+        }
+        onHit();
+        applyKnockback(dirX, dirZ, horizontalForce, verticalForce);
+    }
+
+    protected void onHit() {}
+
     public void applyKnockback(float dirX, float dirZ, float horizontalForce, float verticalForce) {
         float len = (float) Math.sqrt(dirX * dirX + dirZ * dirZ);
         if (len > 0.0001f) {

@@ -100,12 +100,10 @@ public class Dog extends Ally implements Interactable {
         }
     }
 
-    public void hit(int damage, float dirX, float dirZ) {
-        takeDamage(damage);
-        if (!isAlive()) { return; }
-            pendingSound = Sound.CRY;
-            applyKnockback(dirX, dirZ, 8f, 4.5f);
-        }
+    @Override
+    protected void onHit() {
+        pendingSound = Sound.CRY;
+    }
 
     private void teleportNear(float x, float z, WorldQuery world) {
         int ground = world.getGroundHeight((int) Math.floor(x), (int) Math.floor(z));

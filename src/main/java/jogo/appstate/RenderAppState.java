@@ -3,36 +3,36 @@ package jogo.appstate;
 import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
+import com.jme3.audio.AudioData;
+import com.jme3.audio.AudioNode;
+import com.jme3.light.AmbientLight;
+import com.jme3.material.MatParam;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
+import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
+import com.jme3.scene.SceneGraphVisitorAdapter;
 import com.jme3.scene.Spatial;
 import com.jme3.scene.shape.Box;
 import com.jme3.scene.shape.Cylinder;
+import com.jme3.texture.Texture;
 import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.framework.math.Vec3;
 import jogo.gameobject.GameObject;
 import jogo.gameobject.character.Dog;
+import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Player;
+import jogo.gameobject.character.Zombie;
 import jogo.gameobject.item.Item;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-
-import com.jme3.light.AmbientLight;
-import com.jme3.material.MatParam;
-import com.jme3.scene.SceneGraphVisitorAdapter;
-import com.jme3.texture.Texture;
-import com.jme3.math.Quaternion;
-import jogo.gameobject.character.Npc;
-import com.jme3.audio.AudioData;
-import com.jme3.audio.AudioNode;
 
 public class RenderAppState extends BaseAppState {
 
@@ -43,8 +43,7 @@ public class RenderAppState extends BaseAppState {
 
     private Node gameNode;
     private final Map<GameObject, Spatial> instances = new HashMap<>();
-
-    private final Map<GameObject, Map<Dog.Sound, AudioNode>> dogSounds = new HashMap<>(); // Guarda os sons do cão
+    private final Map<GameObject, Map<String, AudioNode>> entitySounds = new HashMap<>();
 
     public RenderAppState(Node rootNode, AssetManager assetManager, GameRegistry registry, RenderIndex renderIndex) {
         this.rootNode = rootNode;
@@ -62,8 +61,7 @@ public class RenderAppState extends BaseAppState {
 
     @Override
     public void update(float tpf) {
-
-        // Obter a posição do jogador para o aúdio ser posicional
+        // Obter a posição do jogador para o áudio ser posicional
         var listener = getApplication().getListener();
         var cam = getApplication().getCamera();
         if (listener != null && cam != null) {
@@ -76,27 +74,25 @@ public class RenderAppState extends BaseAppState {
         Set<GameObject> alive = new HashSet<>(current);
 
         for (GameObject obj : current) {
-            Spatial s = instances.get(obj);
+            Spatial s = instances.computeIfAbsent(obj, o -> {
+                Spatial created = createSpatialFor(o);
+                if (created != null) {
+                    gameNode.attachChild(created);
+                    renderIndex.register(created, o);
+                }
+                return created;
+            });
             if (s == null) {
-                s = createSpatialFor(obj);
-                if (s != null) {
-                    gameNode.attachChild(s);
-                    instances.put(obj, s);
-                    renderIndex.register(s, obj);
-                }
+                continue;
             }
-            if (s != null) {
-                Vec3 p = obj.getPosition();
-                s.setLocalTranslation(new Vector3f(p.x, p.y, p.z));
-                if (obj instanceof Npc npc) {
-                    // Atualizar a rotação do NPC com base na direção que ele está a olhar
-                    s.setLocalRotation(new Quaternion().fromAngleAxis(npc.getHeading(), Vector3f.UNIT_Y));
-                }
-                // Tocar o som do cão
-                if (obj instanceof Dog dog) {
-                    playDogSound(dog, s);
-                }
+
+            Vec3 p = obj.getPosition();
+            s.setLocalTranslation(new Vector3f(p.x, p.y, p.z));
+            if (obj instanceof Npc npc) {
+                // Atualizar a rotação do NPC com base na direção que ele está a olhar
+                s.setLocalRotation(new Quaternion().fromAngleAxis(npc.getHeading(), Vector3f.UNIT_Y));
             }
+            updateEntitySound(obj, s);
         }
 
         // Cleanup: remove spatials for objects no longer in registry
@@ -104,20 +100,82 @@ public class RenderAppState extends BaseAppState {
         while (it.hasNext()) {
             var e = it.next();
             if (!alive.contains(e.getKey())) {
-                Map<Dog.Sound, AudioNode> sounds = dogSounds.remove(e.getKey());
-                if (sounds != null) {
-                    for (AudioNode audio : sounds.values()) {
-                        if (audio != null) {
-                            audio.stop();
-                            audio.removeFromParent();
-                        }
-                    }
-                }
+                cleanupSounds(e.getKey());
                 Spatial s = e.getValue();
                 renderIndex.unregister(s);
-                if (s.getParent() != null)
+                if (s != null && s.getParent() != null) {
                     s.removeFromParent();
+                }
                 it.remove();
+            }
+        }
+    }
+
+    private void updateEntitySound(GameObject obj, Spatial s) {
+        Map<String, AudioNode> activeSounds = entitySounds.get(obj);
+        if (activeSounds != null) {
+            for (AudioNode active : activeSounds.values()) {
+                if (active != null) {
+                    active.setLocalTranslation(s.getLocalTranslation());
+                }
+            }
+        }
+
+        String path = resolveSoundPath(obj);
+        if (path == null) {
+            return;
+        }
+
+        Map<String, AudioNode> perEntity = entitySounds.computeIfAbsent(obj, k -> new HashMap<>());
+        AudioNode node = perEntity.computeIfAbsent(path, p -> {
+            try {
+                AudioNode a = new AudioNode(assetManager, p, AudioData.DataType.Buffer);
+                a.setPositional(true);
+                a.setRefDistance(3f);
+                a.setMaxDistance(40f);
+                a.setLooping(false);
+                gameNode.attachChild(a);
+                return a;
+            } catch (Exception e) {
+                System.out.println("Could not load sound (" + p + "): " + e.getMessage());
+                return null;
+            }
+        });
+
+        if (node != null) {
+            node.setLocalTranslation(s.getLocalTranslation());
+            node.stop();
+            node.play();
+        }
+    }
+
+    private String resolveSoundPath(GameObject obj) {
+        if (obj instanceof Dog dog && !dog.isDead()) {
+            return switch (dog.consumeSound()) {
+                case BARK -> "Sounds/dog/bark.ogg";
+                case ANGRY_BARK -> "Sounds/dog/angryBark.ogg";
+                case CRY -> "Sounds/dog/cry.ogg";
+                default -> null;
+            };
+        }
+        if (obj instanceof Zombie zombie && !zombie.isDead()) {
+            return switch (zombie.consumeSound()) {
+                case GROAN -> "Sounds/zombie/groan.ogg";
+                default -> null;
+            };
+        }
+        return null;
+    }
+
+    private void cleanupSounds(GameObject obj) {
+        Map<String, AudioNode> sounds = entitySounds.remove(obj);
+        if (sounds == null) {
+            return;
+        }
+        for (AudioNode audio : sounds.values()) {
+            if (audio != null) {
+                audio.stop();
+                audio.removeFromParent();
             }
         }
     }
@@ -129,7 +187,9 @@ public class RenderAppState extends BaseAppState {
             g.setMaterial(colored(ColorRGBA.Green));
             return g;
         } else if (obj instanceof Dog) {
-            return createDogSpatial(obj);
+            return loadModelWithFallback(obj, "Models/wolf.gltf");
+        } else if (obj instanceof Zombie) {
+            return loadModelWithFallback(obj, "Models/zombie.gltf");
         } else if (obj instanceof Item) {
             Geometry g = new Geometry(obj.getName(), new Box(0.3f, 0.3f, 0.3f));
             g.setMaterial(colored(ColorRGBA.Yellow));
@@ -138,55 +198,36 @@ public class RenderAppState extends BaseAppState {
         return null;
     }
 
-    // Criar um cão com base no modelo, em caso de falha usa um fallback
-    private Spatial createDogSpatial(GameObject obj) {
+    private Spatial loadModelWithFallback(GameObject obj, String modelPath) {
         try {
-            Spatial model = assetManager.loadModel("Models/wolf.gltf"); // Carregar o modelo do cão
+            Spatial model = assetManager.loadModel(modelPath);
             convertToLighting(model);
-            model.setLocalScale(1.0f);
             model.rotate(0f, FastMath.PI, 0f);
 
             Node holder = new Node(obj.getName());
             holder.attachChild(model);
             return holder;
         } catch (Exception e) {
-            System.out.println("Could not load " + "Models/wolf.gltf" + ", using fallback: " + e.getMessage());
-            return createFallbackDog(obj);
+            System.out.println("Could not load " + modelPath + ", using fallback: " + e.getMessage());
+            Geometry g = new Geometry(obj.getName(), new Box(0.30f, 0.90f, 0.30f));
+            g.setMaterial(colored(new ColorRGBA(0.60f, 0.60f, 0.60f, 1f)));
+            g.setLocalTranslation(0f, 0.90f, 0f);
+            return g;
         }
-    }
-
-    private Spatial createFallbackDog(GameObject obj) {
-        Node dog = new Node(obj.getName());
-        float[][] legs = { { -0.13f, -0.3f }, { 0.13f, -0.3f }, { -0.13f, 0.3f }, { 0.13f, 0.3f } };
-        for (float[] l : legs) {
-            dog.attachChild(
-                    part(new Box(0.06f, 0.15f, 0.06f), l[0], 0.15f, l[1], new ColorRGBA(0.45f, 0.28f, 0.1f, 1f)));
-        }
-        dog.attachChild(part(new Box(0.2f, 0.2f, 0.45f), 0f, 0.5f, 0f, new ColorRGBA(0.55f, 0.35f, 0.15f, 1f)));
-        dog.attachChild(part(new Box(0.18f, 0.18f, 0.18f), 0f, 0.7f, -0.55f, new ColorRGBA(0.65f, 0.45f, 0.2f, 1f)));
-        dog.attachChild(part(new Box(0.04f, 0.04f, 0.2f), 0f, 0.65f, 0.55f, ColorRGBA.DarkGray));
-        return dog;
-    }
-
-    private Geometry part(Box box, float x, float y, float z, ColorRGBA color) {
-        Geometry g = new Geometry("part", box);
-        g.setMaterial(colored(color));
-        g.setLocalTranslation(x, y, z);
-        return g;
     }
 
     // Converte o model para usar iluminação, preservando texturas e cores
     private void convertToLighting(Spatial model) {
-        // Percorre a árvore de cena e substitui os materiais por materiais de
-        // iluminação
+        // Percorre a árvore de cena e substitui os materiais por materiais de iluminação
         model.depthFirstTraversal(new SceneGraphVisitorAdapter() {
             @Override
             public void visit(Geometry g) {
                 Material old = g.getMaterial(); // Preserva a textura e a cor do material antigo
 
                 MatParam texParam = old.getParam("BaseColorMap");
-                if (texParam == null)
+                if (texParam == null) {
                     texParam = old.getParam("DiffuseMap");
+                }
                 MatParam colorParam = old.getParam("BaseColor");
 
                 // Cria um novo material de iluminação
@@ -211,46 +252,6 @@ public class RenderAppState extends BaseAppState {
         });
     }
 
-    // Reproduz o som do cão
-    private void playDogSound(Dog dog, Spatial s) {
-        if (dog.isDead())
-            return;
-        Dog.Sound sound = dog.consumeSound();
-        if (sound == Dog.Sound.NONE)
-            return;
-
-        String path = switch (sound) {
-            case BARK -> "Sounds/dog/bark.ogg";
-            case ANGRY_BARK -> "Sounds/dog/angryBark.ogg";
-            case CRY -> "Sounds/dog/cry.ogg";
-            default -> null;
-        };
-        if (path == null)
-            return;
-
-        Map<Dog.Sound, AudioNode> perDog = dogSounds.computeIfAbsent(dog, d -> new HashMap<>());
-        AudioNode node = perDog.computeIfAbsent(sound, snd -> {
-            try {
-                AudioNode a = new AudioNode(assetManager, path, AudioData.DataType.Buffer);
-                a.setPositional(true);
-                a.setRefDistance(3f);
-                a.setMaxDistance(40f);
-                a.setLooping(false);
-                gameNode.attachChild(a);
-                return a;
-            } catch (Exception e) {
-                System.out.println("Could not load dog sound (" + path + "): " + e.getMessage());
-                return null;
-            }
-        });
-
-        if (node != null) {
-            node.setLocalTranslation(s.getLocalTranslation());
-            node.stop();
-            node.play();
-        }
-    }
-
     private Material colored(ColorRGBA color) {
         Material m = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
         m.setBoolean("UseMaterialColors", true);
@@ -267,6 +268,7 @@ public class RenderAppState extends BaseAppState {
             gameNode = null;
         }
         instances.clear();
+        entitySounds.clear();
     }
 
     @Override
