@@ -81,20 +81,18 @@ public class Chunk {
                     boolean isLiquid = type instanceof LiquidBlockType;
                     if (!type.isSolid() && !isLiquid) continue;
 
-                    int wx = chunkX * SIZE + x;
-                    int wy = chunkY * SIZE + y;
-                    int wz = chunkZ * SIZE + z;
+                    int wx = baseX + x, wy = baseY + y, wz = baseZ + z;
 
                     float inset = type.getSideInset();
                     boolean forceSides = inset > 0f; // lados recuados veem-se sempre, mesmo com um bloco encostado
 
-                    // Only add faces if neighbor is air, transparent/liquid, or out of bounds
-                    if (forceSides || !shouldHideFace(wx + 1, wy, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PX, wx, wy, wz, inset);
-                    if (forceSides || !shouldHideFace(wx - 1, wy, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NX, wx, wy, wz, inset);
-                    if (!shouldHideFace(wx, wy + 1, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PY, wx, wy, wz, inset);
-                    if (!shouldHideFace(wx, wy - 1, wz, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NY, wx, wy, wz, inset);
-                    if (forceSides || !shouldHideFace(wx, wy, wz + 1, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.PZ, wx, wy, wz, inset);
-                    if (forceSides || !shouldHideFace(wx, wy, wz - 1, id, isLiquid, palette)) addFace(builders, id, MeshBuilder.Face.NZ, wx, wy, wz, inset);
+                    // Só adiciona a face se o vizinho (mesmo noutra chunk) não a esconder
+                    if (forceSides || !shouldHideFace(world, palette, wx + 1, wy, wz, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.PX, wx, wy, wz, inset);
+                    if (forceSides || !shouldHideFace(world, palette, wx - 1, wy, wz, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.NX, wx, wy, wz, inset);
+                    if (!shouldHideFace(world, palette, wx, wy + 1, wz, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.PY, wx, wy, wz, inset);
+                    if (!shouldHideFace(world, palette, wx, wy - 1, wz, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.NY, wx, wy, wz, inset);
+                    if (forceSides || !shouldHideFace(world, palette, wx, wy, wz + 1, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.PZ, wx, wy, wz, inset);
+                    if (forceSides || !shouldHideFace(world, palette, wx, wy, wz - 1, id, isLiquid)) addFace(batches, assetManager, type, MeshBuilder.Face.NZ, wx, wy, wz, inset);
                 }
             }
         }
@@ -113,9 +111,10 @@ public class Chunk {
         }
     }
 
-    private void addFace(Map<MeshKey, MeshBuilder> builders, byte id, MeshBuilder.Face face, int wx, int wy, int wz, float inset) {
-        builders.computeIfAbsent(new MeshKey(id, face), k -> new MeshBuilder())
-                .addVoxelFace(wx, wy, wz, face, inset);
+    private void addFace(Map<Material, Batch> batches, AssetManager assetManager, VoxelBlockType type,
+                         MeshBuilder.Face face, int wx, int wy, int wz, float inset) {
+        Material mat = type.getMaterial(assetManager, face);
+        batches.computeIfAbsent(mat, m -> new Batch(type, m)).builder.addVoxelFace(wx, wy, wz, face, inset);
     }
 
     /**

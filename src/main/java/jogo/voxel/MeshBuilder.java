@@ -144,30 +144,12 @@ public class MeshBuilder {
         setCornerUV(3, 1f, 0f, rot, flipU, flipV); // uv10
 
         switch (face) {
-            case PX -> addQuadUV(
-                    new Vector3f(xf+1-inset, yf,   zf  ), new Vector3f(xf+1-inset, yf+1, zf  ), new Vector3f(xf+1-inset, yf+1, zf+1), new Vector3f(xf+1-inset, yf,   zf+1), FaceNormals.PX,
-                    uv00, uv01, uv11, uv10, shade
-            );
-            case NX -> addQuadUV(
-                    new Vector3f(xf+inset, yf,   zf+1), new Vector3f(xf+inset, yf+1, zf+1), new Vector3f(xf+inset, yf+1, zf  ), new Vector3f(xf+inset, yf,   zf  ), FaceNormals.NX,
-                    uv00, uv01, uv11, uv10, shade
-            );
-            case PY -> addQuadUV(
-                    new Vector3f(xf,   yf+1, zf  ), new Vector3f(xf,   yf+1, zf+1), new Vector3f(xf+1, yf+1, zf+1), new Vector3f(xf+1, yf+1, zf  ), FaceNormals.PY,
-                    uv00, uv01, uv11, uv10, shade
-            );
-            case NY -> addQuadUV(
-                    new Vector3f(xf+1, yf,   zf  ), new Vector3f(xf+1, yf,   zf+1), new Vector3f(xf,   yf,   zf+1), new Vector3f(xf,   yf,   zf  ), FaceNormals.NY,
-                    uv00, uv01, uv11, uv10, shade
-            );
-            case PZ -> addQuadUV(
-                    new Vector3f(xf,   yf,   zf+1-inset), new Vector3f(xf+1, yf,   zf+1-inset), new Vector3f(xf+1, yf+1, zf+1-inset), new Vector3f(xf,   yf+1, zf+1-inset), FaceNormals.PZ,
-                    uv00, uv10, uv11, uv01, shade
-            );
-            case NZ -> addQuadUV(
-                    new Vector3f(xf+1, yf,   zf+inset), new Vector3f(xf,   yf,   zf+inset), new Vector3f(xf,   yf+1, zf+inset), new Vector3f(xf+1, yf+1, zf+inset), FaceNormals.NZ,
-                    uv00, uv10, uv11, uv01, shade
-            );
+            case PX -> quad(xf+1-inset, yf, zf,   xf+1-inset, yf+1, zf,   xf+1-inset, yf+1, zf+1, xf+1-inset, yf, zf+1, FaceNormals.PX, 0, 1, 2, 3, shade);
+            case NX -> quad(xf+inset, yf, zf+1,   xf+inset, yf+1, zf+1,   xf+inset, yf+1, zf,     xf+inset, yf, zf,     FaceNormals.NX, 0, 1, 2, 3, shade);
+            case PY -> quad(xf,   yf+1, zf,     xf,   yf+1, zf+1,   xf+1, yf+1, zf+1,   xf+1, yf+1, zf,   FaceNormals.PY, 0, 1, 2, 3, shade);
+            case NY -> quad(xf+1, yf,   zf,     xf+1, yf,   zf+1,   xf,   yf,   zf+1,   xf,   yf,   zf,   FaceNormals.NY, 0, 1, 2, 3, shade);
+            case PZ -> quad(xf,   yf, zf+1-inset, xf+1, yf, zf+1-inset,   xf+1, yf+1, zf+1-inset, xf,   yf+1, zf+1-inset, FaceNormals.PZ, 0, 3, 2, 1, shade);
+            case NZ -> quad(xf+1, yf, zf+inset,   xf,   yf, zf+inset,     xf,   yf+1, zf+inset,   xf+1, yf+1, zf+inset,   FaceNormals.NZ, 0, 3, 2, 1, shade);
         }
     }
 
