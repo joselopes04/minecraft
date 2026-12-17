@@ -18,4 +18,9 @@ public abstract class BlocoInteragivel extends VoxelBlockType implements Interac
     protected BlocoInteragivel(String name) {
         super(name);
     }
+
+    /** Permite texturas diferentes por face (_top, _side, _front, _bottom). */
+    protected BlocoInteragivel(String name, boolean multiTexture) {
+        super(name, multiTexture);
+    }
 }

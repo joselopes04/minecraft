@@ -1,7 +1,20 @@
 package jogo.gameobject.character;
 
+import jogo.gameobject.item.CactusItem;
+import jogo.gameobject.item.ChestItem;
+import jogo.gameobject.item.CoalOreItem;
+import jogo.gameobject.item.CraftingTableItem;
+import jogo.gameobject.item.FurnaceItem;
+import jogo.gameobject.item.GravelItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.LavaItem;
+import jogo.gameobject.item.SandItem;
+import jogo.gameobject.item.StoneItem;
+import jogo.gameobject.item.WoodItem;
 import jogo.inventory.Container;
+import jogo.voxel.StoneType;
+import jogo.voxel.WoodPart;
+import jogo.voxel.WoodType;
 
 /**
  * Entidade lógica do jogador.
@@ -29,13 +42,47 @@ public class Player extends Character {
      */
     private int selectedSlot = 0;
 
+    public static final String INVENTORY_TITLE = "Inventário";
+    public static final int INV_SIZE = 27;          // Slots 0..26
+    public static final int CRAFT_GRID_START = 27;  // Slots 27, 28, 29, 30 (grelha 2x2)
+    public static final int CRAFT_RESULT_SLOT = 31; // Slot 31 (resultado)
+
     /**
-     * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais além da hotbar).
+     * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais + grelha 2x2 de crafting e o resultado).
      */
-    private final Container personalInventory = new Container("Inventário", 27);
+    private final Container personalInventory = new Container(INVENTORY_TITLE, 32);
 
     public Player() {
         super("Player", 100);
+        // Enquanto não existe crafting, o jogador começa com estes blocos
+        hotbar.addItem(new ChestItem(4));
+        hotbar.addItem(new CraftingTableItem(4));
+        hotbar.addItem(new FurnaceItem(4));
+        hotbar.addItem(new WoodItem(WoodType.OAK, WoodPart.LOG, 64));
+        hotbar.addItem(new SandItem(64));
+
+        // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar árvores/minérios) =====
+        hotbar.addItem(new GravelItem(64));
+        hotbar.addItem(new WoodItem(WoodType.OAK, WoodPart.LOG, 64));
+        hotbar.addItem(new WoodItem(WoodType.OAK, WoodPart.PLANKS, 64));
+        hotbar.addItem(new WoodItem(WoodType.OAK, WoodPart.LEAVES, 64));
+        hotbar.addItem(new CactusItem(64));
+
+        personalInventory.addItem(new LavaItem(64));
+        personalInventory.addItem(new CactusItem(64));
+        // Tronco, tábuas e folhas de todas as madeiras exceto carvalho (que já está na hotbar)
+        for (WoodType w : WoodType.values()) {
+            if (w == WoodType.OAK) continue;
+            for (WoodPart p : WoodPart.values()) {
+                personalInventory.addItem(new WoodItem(w, p, 64));
+            }
+        }
+        // Pedras naturais exceto a normal (que se obtém a partir do terreno)
+        for (StoneType s : StoneType.values()) {
+            if (s == StoneType.STONE) continue;
+            personalInventory.addItem(new StoneItem(s, 64));
+        }
+        // ===== FIM TESTE =====
     }
 
     /**
@@ -83,7 +130,7 @@ public class Player extends Character {
         if (hotbar.addItem(item)) {
             return true;
         }
-        return personalInventory.addItem(item);
+        return personalInventory.addItem(item, INV_SIZE);
     }
 
     /**

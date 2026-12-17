@@ -74,7 +74,9 @@ public class InteractionAppState extends BaseAppState {
         Ray ray = new Ray(origin, dir);
         ray.setLimit(reach);
         CollisionResults results = new CollisionResults();
-        rootNode.collideWith(ray, results);
+        // Só testa os GameObjects (node criado pelo RenderAppState), não as milhares de geometrias das chunks
+        Spatial gameObjects = rootNode.getChild("GameObjects");
+        if (gameObjects != null) gameObjects.collideWith(ray, results);
         if (results.size() > 0) {
             Spatial hit = results.getClosestCollision().getGeometry();
             GameObject obj = findRegistered(hit);

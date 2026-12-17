@@ -19,13 +19,26 @@ import jogo.WorldConfig;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.GameObject;
 import jogo.gameobject.character.Npc;
+import jogo.voxel.Chunk;
 import jogo.voxel.VoxelWorld;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SandItem;
 import jogo.gameobject.item.StoneItem;
+import jogo.gameobject.item.DirtItem;
+import jogo.gameobject.item.GrassItem;
+import jogo.gameobject.item.ChestItem;
+import jogo.gameobject.item.CraftingTableItem;
+import jogo.gameobject.item.FurnaceItem;
+import jogo.gameobject.item.WoodItem;
+import jogo.voxel.blocks.WoodBlock;
 import jogo.voxel.VoxelBlockType;
+import jogo.voxel.blocks.SandBlockType;
 import jogo.voxel.blocks.StoneBlockType;
+import jogo.voxel.blocks.ChestBlockType;
+import jogo.voxel.blocks.CraftingTableBlockType;
+import jogo.voxel.blocks.FurnaceBlockType;
 
 public class WorldAppState extends BaseAppState {
 
@@ -75,22 +88,17 @@ public class WorldAppState extends BaseAppState {
         sun.setColor(ColorRGBA.White.mult(0.25f)); // slightly dimmer sun
         worldNode.addLight(sun);
 
-        // Voxel world criado com base no terrain generator
+        // Voxel world infinito: as colunas são geradas à medida que o jogador se aproxima
         TerrainGenerator generator = new TerrainGenerator(WorldConfig.Terrain.SEED);
-        voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.SIZE, WorldConfig.Terrain.HEIGHT,
-                WorldConfig.Terrain.SIZE, generator);
-        voxelWorld.generateLayers();
-        voxelWorld.buildMeshes();
-        voxelWorld.clearAllDirtyFlags();
+        voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.HEIGHT, generator);
         worldNode.attachChild(voxelWorld.getNode());
-        voxelWorld.buildPhysics(physicsSpace);
-
-        // compute recommended spawn
-        spawnPosition = voxelWorld.getRecommendedSpawn();
     }
 
     public com.jme3.math.Vector3f getRecommendedSpawnPosition() {
-        return spawnPosition != null ? spawnPosition.clone() : new com.jme3.math.Vector3f(25.5f, 12f, 25.5f);
+        // Carrega já um raio de 2 colunas à volta do spawn para o jogador não cair no vazio
+        voxelWorld.loadAround(new Vector3f(Chunk.SIZE / 2f, 0, Chunk.SIZE / 2f), 2, physicsSpace);
+        if (spawnPosition == null) spawnPosition = voxelWorld.getRecommendedSpawn();
+        return spawnPosition.clone();
     }
 
     public VoxelWorld getVoxelWorld() {
@@ -99,20 +107,20 @@ public class WorldAppState extends BaseAppState {
 
     @Override
     public void update(float tpf) {
+        voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
+
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
-            boolean hitEntity = false;
-            var solidHit = voxelWorld.pickFirstSolid(cam, 6f);
-            float maxEntityDist = solidHit
+                       boolean hitEntity = false;
+            var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
+            float maxEntityDist = hit
                     .map(cell -> cam.getLocation().distance(new Vector3f(cell.x + 0.5f, cell.y + 0.5f, cell.z + 0.5f)))
                     .orElse(6f);
-
             Spatial gameObjects = rootNode.getChild("GameObjects");
             if (gameObjects != null) {
                 Ray ray = new Ray(cam.getLocation(), cam.getDirection().normalize());
                 ray.setLimit(6f);
                 CollisionResults results = new CollisionResults();
                 gameObjects.collideWith(ray, results);
-
                 if (results.size() > 0 && results.getClosestCollision().getDistance() <= maxEntityDist) {
                     Spatial hitSpatial = results.getClosestCollision().getGeometry();
                     GameObject obj = findRegistered(hitSpatial);
@@ -120,6 +128,31 @@ public class WorldAppState extends BaseAppState {
                         Vector3f camDir = cam.getDirection();
                         npc.hit(20, camDir.x, camDir.z);
                         hitEntity = true;
+            if (!hitEntity) {
+                hit.ifPresent(cell -> {
+                    VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x, cell.y, cell.z);
+                    if (voxelWorld.breakAt(cell.x, cell.y, cell.z)) {
+                        voxelWorld.applyGravity(cell.x, cell.y + 1, cell.z);
+                        voxelWorld.rebuildDirtyChunks(physicsSpace);
+                        if (playerAppState != null) {
+                            playerAppState.refreshPhysics();
+                            if (brokenType instanceof StoneBlockType stone && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(new StoneItem(stone.getStone(), stone.getPart()));
+                            } else if (brokenType.getName().equals("dirt") && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(new DirtItem());
+                            } else if (brokenType.getName().equals("grass") && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(new GrassItem());
+                            } else if (brokenType instanceof CraftingTableBlockType && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(new CraftingTableItem());
+                            } else if (brokenType instanceof ChestBlockType && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(new ChestItem());
+                            } else if (brokenType instanceof FurnaceBlockType && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(new FurnaceItem());
+                            } else if (brokenType instanceof SandBlockType && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(new SandItem());
+                            } else if (brokenType instanceof WoodBlock wood && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(new WoodItem(wood.getWood(), wood.getPart()));
+                            }
                     }
                 }
             }
@@ -155,8 +188,8 @@ public class WorldAppState extends BaseAppState {
                         if (!overlapsPlayer(cell.x, cell.y, cell.z)
                                 && voxelWorld.placeAt(cell.x, cell.y, cell.z, selected.getBlockId())) {
                             selected.addQuantity(-1);
-                            // Remove a referência do slot quando a pilha chega a 0 para libertar o
-                            // compartimento
+                            voxelWorld.applyGravity(cell.x, cell.y, cell.z); // areia colocada no ar cai
+                            // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
                             if (selected.getQuantity() <= 0) {
                                 player.getHotbar().setItem(player.getSelectedSlot(), null);
                             }
