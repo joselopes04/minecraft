@@ -11,6 +11,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.texture.Texture;
 
 import jogo.util.ProcTextures;
+import jogo.gameobject.item.Item;
 
 public abstract class VoxelBlockType {
     private final String name;
@@ -48,6 +49,16 @@ public abstract class VoxelBlockType {
 
     /** Recuo das 4 faces laterais para dentro do bloco (0 = cubo completo). */
     public float getSideInset() { return 0f; }
+
+    /**
+     * Devolve o item que o jogador recebe ao partir este bloco.
+     * Por omissão o bloco não dá nenhum item; as subclasses fazem override.
+     *
+     * @return o item a dar ao jogador, ou null se o bloco não der nada
+     */
+    public Item createDrop() {
+        return null;
+    }
 
     public Material getMaterial(AssetManager assetManager, MeshBuilder.Face face) {
         if (!multiTexture) {
