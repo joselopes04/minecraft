@@ -6,15 +6,12 @@ import jogo.voxel.blocks.ChestBlockType;
 import jogo.voxel.blocks.CoalOreBlockType;
 import jogo.voxel.blocks.CraftingTableBlockType;
 import jogo.voxel.blocks.DirtBlockType;
+import jogo.voxel.blocks.FamilyBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
 import jogo.voxel.blocks.GrassBlockType;
 import jogo.voxel.blocks.GravelBlockType;
 import jogo.voxel.blocks.LavaBlockType;
-import jogo.voxel.blocks.LeavesBlockType;
-import jogo.voxel.blocks.LogBlockType;
-import jogo.voxel.blocks.PlanksBlockType;
 import jogo.voxel.blocks.SandBlockType;
-import jogo.voxel.blocks.StoneBlockType;
 import jogo.voxel.blocks.WaterBlockType;
 import jogo.voxel.blocks.WoodBlockType;
 
@@ -49,6 +46,17 @@ public class VoxelPalette {
             throw new IllegalStateException("Id " + id + " já usado por " + types[id].getName()
                     + " (a tentar registar " + type.getName() + ")");
         types[id] = type;
+    }
+
+    /** Regista um bloco por cada tipo e parte de uma família (só as partes que o tipo tem). */
+    private <P extends BlockPart> void registerFamily(BlockFamily<P>[] families, P[] parts) {
+        for (BlockFamily<P> family : families) {
+            for (P part : parts) {
+                if (family.hasPart(part)) {
+                    register(family.blockId(part), new FamilyBlockType<>(family, part));
+                }
+            }
+        }
     }
 
     public VoxelBlockType get(byte id) {
@@ -138,13 +146,7 @@ public class VoxelPalette {
         p.register(GRAVEL_ID, new GravelBlockType());
 
         // Pedras: um bloco por cada variante que a pedra tem (natural, polida, tijolos)
-        for (StoneType s : StoneType.values()) {
-            for (StonePart part : StonePart.values()) {
-                if (s.hasPart(part)) {
-                    p.register(stoneId(s, part), new StoneBlockType(s, part));
-                }
-            }
-        }
+        p.registerFamily(StoneType.values(), StonePart.values());
 
         // Líquidos
         p.register(WATER_ID, new WaterBlockType());
@@ -154,11 +156,7 @@ public class VoxelPalette {
         p.register(COAL_ORE_ID, new CoalOreBlockType());
 
         // Madeiras: log, planks e folhas de cada tipo
-        for (WoodType w : WoodType.values()) {
-            p.register(logId(w),    new LogBlockType(w));
-            p.register(planksId(w), new PlanksBlockType(w));
-            p.register(leavesId(w), new LeavesBlockType(w));
-        }
+        p.registerFamily(WoodType.values(), WoodPart.values());
         p.register(WOOD_ID, new WoodBlockType());
 
         // Plantas
