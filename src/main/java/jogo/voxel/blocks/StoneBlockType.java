@@ -3,6 +3,8 @@ package jogo.voxel.blocks;
 import jogo.voxel.Stone;
 import jogo.voxel.StonePart;
 import jogo.voxel.VoxelBlockType;
+import jogo.gameobject.item.Item;
+import jogo.gameobject.item.StoneItem;
 
 /** Bloco de pedra de qualquer tipo e variante (granite, polished_granite, stone_bricks, ...). */
 public class StoneBlockType extends VoxelBlockType {
@@ -23,5 +25,11 @@ public class StoneBlockType extends VoxelBlockType {
     /** Que variante é (natural, polida ou tijolos). */
     public StonePart getPart() {
         return part;
+    }
+
+    /** Ao partir pedra, o jogador recebe a mesma pedra e variante. */
+    @Override
+    public Item createDrop() {
+        return new StoneItem(stone, part);
     }
 }

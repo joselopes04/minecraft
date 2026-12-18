@@ -24,21 +24,7 @@ import jogo.voxel.VoxelWorld;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Item;
-import jogo.gameobject.item.SandItem;
-import jogo.gameobject.item.StoneItem;
-import jogo.gameobject.item.DirtItem;
-import jogo.gameobject.item.GrassItem;
-import jogo.gameobject.item.ChestItem;
-import jogo.gameobject.item.CraftingTableItem;
-import jogo.gameobject.item.FurnaceItem;
-import jogo.gameobject.item.WoodItem;
-import jogo.voxel.blocks.WoodBlock;
 import jogo.voxel.VoxelBlockType;
-import jogo.voxel.blocks.SandBlockType;
-import jogo.voxel.blocks.StoneBlockType;
-import jogo.voxel.blocks.ChestBlockType;
-import jogo.voxel.blocks.CraftingTableBlockType;
-import jogo.voxel.blocks.FurnaceBlockType;
 
 public class WorldAppState extends BaseAppState {
 
@@ -143,22 +129,9 @@ public class WorldAppState extends BaseAppState {
                         voxelWorld.rebuildDirtyChunks(physicsSpace);
                         if (playerAppState != null) {
                             playerAppState.refreshPhysics();
-                            if (brokenType instanceof StoneBlockType stone && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new StoneItem(stone.getStone(), stone.getPart()));
-                            } else if (brokenType.getName().equals("dirt") && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new DirtItem());
-                            } else if (brokenType.getName().equals("grass") && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new GrassItem());
-                            } else if (brokenType instanceof CraftingTableBlockType && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new CraftingTableItem());
-                            } else if (brokenType instanceof ChestBlockType && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new ChestItem());
-                            } else if (brokenType instanceof FurnaceBlockType && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new FurnaceItem());
-                            } else if (brokenType instanceof SandBlockType && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new SandItem());
-                            } else if (brokenType instanceof WoodBlock wood && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(new WoodItem(wood.getWood(), wood.getPart()));
+                            Item drop = brokenType.createDrop();
+                            if (drop != null && playerAppState.getPlayer() != null) {
+                                playerAppState.getPlayer().collectItem(drop);
                             }
                         }
                     }
