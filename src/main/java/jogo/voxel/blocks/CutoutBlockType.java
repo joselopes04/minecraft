@@ -1,7 +1,5 @@
 package jogo.voxel.blocks;
 
-import com.jme3.asset.AssetManager;
-import com.jme3.material.Material;
 import jogo.voxel.VoxelBlockType;
 
 /**
@@ -17,14 +15,5 @@ public abstract class CutoutBlockType extends VoxelBlockType {
     @Override
     public boolean isOpaque() {
         return false;
-    }
-
-    @Override
-    protected Material loadBlockMaterial(AssetManager assetManager, String texturePath) {
-        Material m = super.loadBlockMaterial(assetManager, texturePath);
-        if (m != null) {
-            m.setFloat("AlphaDiscardThreshold", 0.5f);
-        }
-        return m;
     }
 }

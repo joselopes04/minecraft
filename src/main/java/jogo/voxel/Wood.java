@@ -1,14 +1,22 @@
 package jogo.voxel;
 
-/**
- * O que qualquer tipo de madeira tem de saber dizer.
- * Implementada pelo enum {@link WoodType}; os blocos e itens de madeira só dependem desta interface.
- */
-public interface Wood {
-
-    /** Prefixo usado nos nomes dos blocos, itens e texturas, ex. "dark_oak". */
-    String id();
-
-    /** Índice fixo usado nos ids dos blocos: log = 50 + index, planks = 60 + index, leaves = 70 + index. */
+/** Família da madeira: P = WoodPart. Guarda as regras próprias da madeira. */
+public interface Wood extends BlockFamily<WoodPart> {
+    /** Índice fixo usado nos ids dos blocos (ver VoxelPalette). */
     int index();
+
+    /** Ex. BIRCH + PLANKS -> "birch_planks". */
+    @Override
+    default String blockName(WoodPart part) { return id() + "_" + part.suffix(); }
+
+    @Override
+    default byte blockId(WoodPart part) { return VoxelPalette.woodId(this, part); }
+
+    /** Só o tronco tem _top/_side. */
+    @Override
+    default boolean isMultiTexture(WoodPart part) { return part == WoodPart.LOG; }
+
+    /** As folhas são transparentes. */
+    @Override
+    default boolean isOpaque(WoodPart part) { return part != WoodPart.LEAVES; }
 }
