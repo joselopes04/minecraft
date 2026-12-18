@@ -7,7 +7,7 @@ package jogo.voxel;
  *   leaves = 70 + index
  * Para acrescentar uma madeira: uma linha aqui (com o próximo índice livre) + as texturas.
  */
-public enum WoodType implements Wood {
+public enum WoodType implements BlockFamily<WoodPart> {
     OAK(0), BIRCH(1), SPRUCE(2), JUNGLE(3), ACACIA(4), DARK_OAK(5);
 
     private final int index;
@@ -17,7 +17,6 @@ public enum WoodType implements Wood {
     }
 
     /** Índice fixo (não depende da ordem das constantes no enum). */
-    @Override
     public int index() {
         return index;
     }
@@ -26,5 +25,34 @@ public enum WoodType implements Wood {
     @Override
     public String id() {
         return name().toLowerCase();
+    }
+
+    /** Ex. BIRCH + PLANKS -> "birch_planks". */
+    @Override
+    public String blockName(WoodPart part) {
+        return id() + "_" + part.suffix();
+    }
+
+    @Override
+    public byte blockId(WoodPart part) {
+        return VoxelPalette.woodId(this, part);
+    }
+
+    /** Todas as madeiras têm as três partes. */
+    @Override
+    public boolean hasPart(WoodPart part) {
+        return true;
+    }
+
+    /** Só o tronco tem _top/_side. */
+    @Override
+    public boolean isMultiTexture(WoodPart part) {
+        return part == WoodPart.LOG;
+    }
+
+    /** As folhas são transparentes. */
+    @Override
+    public boolean isOpaque(WoodPart part) {
+        return part != WoodPart.LEAVES;
     }
 }
