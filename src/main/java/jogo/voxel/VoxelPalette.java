@@ -89,10 +89,10 @@ public class VoxelPalette {
     public static final byte GRAVEL_ID = 5;
 
     // ---------- Pedras (10–19 naturais, 100–109 polidas, 110–119 tijolos) ----------
-    public static byte stoneId(Stone s) { return stoneId(s, StonePart.RAW); }
+    public static byte stoneId(StoneType s) { return stoneId(s, StonePart.RAW); }
 
     /** Id do bloco de uma pedra e variante, ex. stoneId(GRANITE, POLISHED) = 101. */
-    public static byte stoneId(Stone s, StonePart p) {
+    public static byte stoneId(StoneType s, StonePart p) {
         int start = switch (p) {
             case RAW      -> STONE_START;
             case POLISHED -> POLISHED_STONE_START;
@@ -114,12 +114,12 @@ public class VoxelPalette {
     // ---------- Madeiras (50–79) ----------
     public static final byte WOOD_ID = 59; // bloco "wood" antigo
 
-    public static byte logId(Wood w)    { return (byte) (LOG_START + w.index()); }
-    public static byte planksId(Wood w) { return (byte) (PLANKS_START + w.index()); }
-    public static byte leavesId(Wood w) { return (byte) (LEAVES_START + w.index()); }
+    public static byte logId(WoodType w)    { return (byte) (LOG_START + w.index()); }
+    public static byte planksId(WoodType w) { return (byte) (PLANKS_START + w.index()); }
+    public static byte leavesId(WoodType w) { return (byte) (LEAVES_START + w.index()); }
 
     /** Id do bloco de uma madeira e parte, ex. woodId(BIRCH, PLANKS) = 61. */
-    public static byte woodId(Wood w, WoodPart p) {
+    public static byte woodId(WoodType w, WoodPart p) {
         return switch (p) {
             case LOG    -> logId(w);
             case PLANKS -> planksId(w);
