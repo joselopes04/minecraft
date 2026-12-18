@@ -13,7 +13,7 @@ import static jogo.voxel.StonePart.RAW;
  * Para acrescentar uma pedra: uma linha aqui (com o próximo índice livre, máx. 9) + as texturas
  * Textures/Blocos/<nome>.png de cada variante (ex. basalt.png, polished_basalt.png).
  */
-public enum StoneType implements Stone {
+public enum StoneType implements BlockFamily<StonePart> {
     STONE(0, RAW, POLISHED, BRICKS),
     GRANITE(1, RAW, POLISHED),
     DIORITE(2, RAW, POLISHED),
@@ -31,7 +31,6 @@ public enum StoneType implements Stone {
     }
 
     /** Índice fixo (não depende da ordem das constantes no enum). */
-    @Override
     public int index() {
         return index;
     }
@@ -42,15 +41,38 @@ public enum StoneType implements Stone {
         return name().toLowerCase();
     }
 
+    /**
+     * RAW -> "granite", POLISHED -> "polished_granite", BRICKS -> "granite_bricks".
+     * A pedra normal polida chama-se "smooth_stone".
+     */
+    @Override
+    public String blockName(StonePart part) {
+        if (this == STONE && part == POLISHED) return "smooth_stone";
+        return switch (part) {
+            case RAW      -> id();
+            case POLISHED -> "polished_" + id();
+            case BRICKS   -> id() + "_bricks";
+        };
+    }
+
+    @Override
+    public byte blockId(StonePart part) {
+        return VoxelPalette.stoneId(this, part);
+    }
+
+    /** Esta pedra tem esta variante? (ex. o granito não tem tijolos) */
     @Override
     public boolean hasPart(StonePart part) {
         return parts.contains(part);
     }
 
-    /** Igual ao da interface, exceto a pedra normal polida, que se chama "smooth_stone". */
     @Override
-    public String blockName(StonePart part) {
-        if (this == STONE && part == POLISHED) return "smooth_stone";
-        return Stone.super.blockName(part);
+    public boolean isMultiTexture(StonePart part) {
+        return false;
+    }
+
+    @Override
+    public boolean isOpaque(StonePart part) {
+        return true;
     }
 }
