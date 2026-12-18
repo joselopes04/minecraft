@@ -4,14 +4,14 @@ import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CoalOreItem;
 import jogo.gameobject.item.CraftingTableItem;
+import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.GravelItem;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.LavaItem;
 import jogo.gameobject.item.SandItem;
-import jogo.gameobject.item.StoneItem;
-import jogo.gameobject.item.WoodItem;
 import jogo.inventory.Container;
+import jogo.voxel.StonePart;
 import jogo.voxel.StoneType;
 import jogo.voxel.WoodPart;
 import jogo.voxel.WoodType;
@@ -58,14 +58,14 @@ public class Player extends Character {
         hotbar.addItem(new ChestItem(4));
         hotbar.addItem(new CraftingTableItem(4));
         hotbar.addItem(new FurnaceItem(4));
-        hotbar.addItem(new WoodItem(WoodType.OAK, WoodPart.LOG, 64));
+        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
         hotbar.addItem(new SandItem(64));
 
         // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar árvores/minérios) =====
         hotbar.addItem(new GravelItem(64));
-        hotbar.addItem(new WoodItem(WoodType.OAK, WoodPart.LOG, 64));
-        hotbar.addItem(new WoodItem(WoodType.OAK, WoodPart.PLANKS, 64));
-        hotbar.addItem(new WoodItem(WoodType.OAK, WoodPart.LEAVES, 64));
+        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
+        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS, 64));
+        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LEAVES, 64));
         hotbar.addItem(new CactusItem(64));
 
         personalInventory.addItem(new LavaItem(64));
@@ -74,13 +74,13 @@ public class Player extends Character {
         for (WoodType w : WoodType.values()) {
             if (w == WoodType.OAK) continue;
             for (WoodPart p : WoodPart.values()) {
-                personalInventory.addItem(new WoodItem(w, p, 64));
+                personalInventory.addItem(new FamilyItem<>(w, p, 64));
             }
         }
         // Pedras naturais exceto a normal (que se obtém a partir do terreno)
         for (StoneType s : StoneType.values()) {
             if (s == StoneType.STONE) continue;
-            personalInventory.addItem(new StoneItem(s, 64));
+            personalInventory.addItem(new FamilyItem<>(s, StonePart.RAW, 64));
         }
         // ===== FIM TESTE =====
     }

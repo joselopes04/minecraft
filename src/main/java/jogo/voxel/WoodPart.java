@@ -1,10 +1,11 @@
 package jogo.voxel;
 
 /** Partes de uma madeira: cada tipo de madeira tem um bloco de cada parte. */
-public enum WoodPart {
+public enum WoodPart implements BlockPart {
     LOG, PLANKS, LEAVES;
 
     /** Sufixo do nome, ex. PLANKS -> "planks" (birch_planks). */
+    @Override
     public String suffix() {
         return name().toLowerCase();
     }
