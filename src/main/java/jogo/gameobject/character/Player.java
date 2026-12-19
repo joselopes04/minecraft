@@ -22,11 +22,15 @@ import jogo.voxel.WoodType;
  */
 public class Player extends Character {
 
-    /** Número de compartimentos da barra de acesso rápido (hotbar), estilo Minecraft. */
+    /**
+     * Número de compartimentos da barra de acesso rápido (hotbar), estilo
+     * Minecraft.
+     */
     public static final int HOTBAR_SIZE = 9;
 
     /**
-     * Referência para o contentor que o jogador está atualmente a aceder (ex: baú ou inventário pessoal).
+     * Referência para o contentor que o jogador está atualmente a aceder (ex: baú
+     * ou inventário pessoal).
      * Se null, o jogador não tem qualquer inventário aberto.
      */
     private Container openContainer;
@@ -42,12 +46,13 @@ public class Player extends Character {
     private int selectedSlot = 0;
 
     public static final String INVENTORY_TITLE = "Inventário";
-    public static final int INV_SIZE = 27;          // Slots 0..26
-    public static final int CRAFT_GRID_START = 27;  // Slots 27, 28, 29, 30 (grelha 2x2)
+    public static final int INV_SIZE = 27; // Slots 0..26
+    public static final int CRAFT_GRID_START = 27; // Slots 27, 28, 29, 30 (grelha 2x2)
     public static final int CRAFT_RESULT_SLOT = 31; // Slot 31 (resultado)
 
     /**
-     * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais + grelha 2x2 de crafting e o resultado).
+     * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais + grelha
+     * 2x2 de crafting e o resultado).
      */
     private final Container personalInventory = new Container(INVENTORY_TITLE, 32);
 
@@ -60,7 +65,8 @@ public class Player extends Character {
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
         hotbar.addItem(new SandItem(64));
 
-        // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar árvores/minérios) =====
+        // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar
+        // árvores/minérios) =====
         hotbar.addItem(new GravelItem(64));
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS, 64));
@@ -69,16 +75,19 @@ public class Player extends Character {
 
         personalInventory.addItem(new LavaItem(64));
         personalInventory.addItem(new CactusItem(64));
-        // Tronco, tábuas e folhas de todas as madeiras exceto carvalho (que já está na hotbar)
+        // Tronco, tábuas e folhas de todas as madeiras exceto carvalho (que já está na
+        // hotbar)
         for (WoodType w : WoodType.values()) {
-            if (w == WoodType.OAK) continue;
+            if (w == WoodType.OAK)
+                continue;
             for (WoodPart p : WoodPart.values()) {
                 personalInventory.addItem(new FamilyItem<>(w, p, 64));
             }
         }
         // Pedras naturais exceto a normal (que se obtém a partir do terreno)
         for (StoneType s : StoneType.values()) {
-            if (s == StoneType.STONE) continue;
+            if (s == StoneType.STONE)
+                continue;
             personalInventory.addItem(new FamilyItem<>(s, StonePart.RAW, 64));
         }
         // ===== FIM TESTE =====
@@ -99,18 +108,21 @@ public class Player extends Character {
     }
 
     /**
-     * Define o slot selecionado na hotbar, garantindo que o índice permanece dentro dos limites válidos (0 a 8).
+     * Define o slot selecionado na hotbar, garantindo que o índice permanece dentro
+     * dos limites válidos (0 a 8).
      *
      * @param slot Novo índice do slot.
      */
     public void setSelectedSlot(int slot) {
         int size = hotbar.getSize();
-        if (size <= 0) return;
+        if (size <= 0)
+            return;
         this.selectedSlot = ((slot % size) + size) % size;
     }
 
     /**
-     * Retorna o item atualmente selecionado na hotbar, ou null se o slot estiver vazio.
+     * Retorna o item atualmente selecionado na hotbar, ou null se o slot estiver
+     * vazio.
      */
     public Item getSelectedItem() {
         return hotbar.getItem(selectedSlot);
@@ -118,14 +130,17 @@ public class Player extends Character {
 
     /**
      * Recolhe um item e guarda-o no inventário do jogador.
-     * Tal como no Minecraft, tenta inserir primeiro na hotbar; se esta estiver cheia,
+     * Tal como no Minecraft, tenta inserir primeiro na hotbar; se esta estiver
+     * cheia,
      * tenta armazenar no inventário pessoal.
      *
      * @param item Item a recolher.
-     * @return true se o item foi guardado com sucesso; false se ambos os inventários estiverem cheios.
+     * @return true se o item foi guardado com sucesso; false se ambos os
+     *         inventários estiverem cheios.
      */
     public boolean collectItem(Item item) {
-        if (item == null) return false;
+        if (item == null)
+            return false;
         if (hotbar.addItem(item)) {
             return true;
         }
@@ -147,7 +162,8 @@ public class Player extends Character {
     }
 
     /**
-     * Define o contentor ativo para o jogador, sinalizando à interface gráfica para abrir a janela.
+     * Define o contentor ativo para o jogador, sinalizando à interface gráfica para
+     * abrir a janela.
      * 
      * @param container Contentor aberto.
      */
@@ -178,5 +194,21 @@ public class Player extends Character {
      */
     public boolean hasOpenContainer() {
         return openContainer != null;
+    }
+
+    @Override
+    public void takeDamage(int amount) {
+        super.takeDamage(amount);
+        System.out.println("[Player] Dano: -" + amount + " | Vida: " + getHealth() + "/" + getMaxHealth());
+    }
+
+    @Override
+    protected void onDeath() {
+        System.out.println("[Player] Morreste!");
+    }
+
+    // Resetar a vida do player
+    public void resetHealth() {
+        setHealth(getMaxHealth());
     }
 }

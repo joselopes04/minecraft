@@ -5,13 +5,13 @@ import jogo.framework.world.WorldQuery;
 public class Zombie extends Enemy {
 
     private static final int MAX_HEALTH = 100;
-    private static final int ATTACK_DAMAGE = 3;
+    private static final int ATTACK_DAMAGE = 10;
     private static final float ATTACK_RANGE = 1.6f;
-    private static final float ATTACK_COOLDOWN = 1.2f;
+    private static final float ATTACK_COOLDOWN = 0.8f;
 
-    private static final float DETECT_DIST = 12f; // distância a que começa a perseguir
-    private static final float LOSE_DIST = 18f; // distância a que desiste da perseguição
-    private static final float CHASE_SPEED = 3.2f; // mais lento que o jogador (8 m/s)
+    private static final float DETECT_DIST = 150f; // distância a que começa a perseguir
+    private static final float LOSE_DIST = 200f; // distância a que desiste da perseguição
+    private static final float CHASE_SPEED = 3f;
     private static final float MIN_GROAN_INTERVAL = 3.0f;
     private static final float MAX_GROAN_INTERVAL = 7.0f;
 

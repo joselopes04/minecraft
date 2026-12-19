@@ -2,7 +2,7 @@ package jogo.gameobject.character;
 
 public class BabyZombie extends Zombie {
 
-    private static final float CHASE_SPEED = 5.5f;
+    private static final float CHASE_SPEED = 4.5f;
 
     public BabyZombie() {
         super("Baby Zombie");
