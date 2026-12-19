@@ -101,8 +101,28 @@ public class VoxelPalette {
         return (byte) (start + s.index());
     }
 
-    /** Pedra normal (a do terreno): atalho para stoneId(StoneType.STONE) = 10. */
-    public static final byte STONE_ID = stoneId(StoneType.STONE);
+    // Atalhos com nome para cada pedra (o valor vem sempre de stoneId, não mudar à mão)
+    public static final byte STONE_ID              = stoneId(StoneType.STONE);                        // 10
+    public static final byte SMOOTH_STONE_ID       = stoneId(StoneType.STONE, StonePart.POLISHED);    // 100
+    public static final byte STONE_BRICKS_ID       = stoneId(StoneType.STONE, StonePart.BRICKS);      // 110
+
+    public static final byte GRANITE_ID            = stoneId(StoneType.GRANITE);                      // 11
+    public static final byte POLISHED_GRANITE_ID   = stoneId(StoneType.GRANITE, StonePart.POLISHED);  // 101
+
+    public static final byte DIORITE_ID            = stoneId(StoneType.DIORITE);                      // 12
+    public static final byte POLISHED_DIORITE_ID   = stoneId(StoneType.DIORITE, StonePart.POLISHED);  // 102
+
+    public static final byte ANDESITE_ID           = stoneId(StoneType.ANDESITE);                     // 13
+    public static final byte POLISHED_ANDESITE_ID  = stoneId(StoneType.ANDESITE, StonePart.POLISHED); // 103
+
+    public static final byte DEEPSLATE_ID          = stoneId(StoneType.DEEPSLATE);                    // 14
+    public static final byte POLISHED_DEEPSLATE_ID = stoneId(StoneType.DEEPSLATE, StonePart.POLISHED); // 104
+    public static final byte DEEPSLATE_BRICKS_ID   = stoneId(StoneType.DEEPSLATE, StonePart.BRICKS);  // 114
+
+    public static final byte TUFF_ID               = stoneId(StoneType.TUFF);                         // 15
+    public static final byte TUFF_BRICKS_ID        = stoneId(StoneType.TUFF, StonePart.BRICKS);       // 115
+
+    public static final byte CALCITE_ID            = stoneId(StoneType.CALCITE);                      // 16
 
     // ---------- Líquidos (20–29) ----------
     public static final byte WATER_ID = 20;
@@ -126,6 +146,31 @@ public class VoxelPalette {
             case LEAVES -> leavesId(w);
         };
     }
+
+    // Atalhos com nome para cada madeira (log 50+, planks 60+, leaves 70+)
+    public static final byte OAK_LOG_ID         = logId(WoodType.OAK);         // 50
+    public static final byte OAK_PLANKS_ID      = planksId(WoodType.OAK);      // 60
+    public static final byte OAK_LEAVES_ID      = leavesId(WoodType.OAK);      // 70
+
+    public static final byte BIRCH_LOG_ID       = logId(WoodType.BIRCH);       // 51
+    public static final byte BIRCH_PLANKS_ID    = planksId(WoodType.BIRCH);    // 61
+    public static final byte BIRCH_LEAVES_ID    = leavesId(WoodType.BIRCH);    // 71
+
+    public static final byte SPRUCE_LOG_ID      = logId(WoodType.SPRUCE);      // 52
+    public static final byte SPRUCE_PLANKS_ID   = planksId(WoodType.SPRUCE);   // 62
+    public static final byte SPRUCE_LEAVES_ID   = leavesId(WoodType.SPRUCE);   // 72
+
+    public static final byte JUNGLE_LOG_ID      = logId(WoodType.JUNGLE);      // 53
+    public static final byte JUNGLE_PLANKS_ID   = planksId(WoodType.JUNGLE);   // 63
+    public static final byte JUNGLE_LEAVES_ID   = leavesId(WoodType.JUNGLE);   // 73
+
+    public static final byte ACACIA_LOG_ID      = logId(WoodType.ACACIA);      // 54
+    public static final byte ACACIA_PLANKS_ID   = planksId(WoodType.ACACIA);   // 64
+    public static final byte ACACIA_LEAVES_ID   = leavesId(WoodType.ACACIA);   // 74
+
+    public static final byte DARK_OAK_LOG_ID    = logId(WoodType.DARK_OAK);    // 55
+    public static final byte DARK_OAK_PLANKS_ID = planksId(WoodType.DARK_OAK); // 65
+    public static final byte DARK_OAK_LEAVES_ID = leavesId(WoodType.DARK_OAK); // 75
 
     // ---------- Plantas (80–89) ----------
     public static final byte CACTUS_ID = 80;
