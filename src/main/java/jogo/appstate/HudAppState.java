@@ -28,12 +28,21 @@ import jogo.gameobject.item.Item;
 import jogo.inventory.Container;
 import jogo.voxel.blocks.CraftingTableBlockType;
 
+import java.nio.ByteBuffer;
+
+import com.jme3.texture.Image;
+import com.jme3.texture.Texture2D;
+import com.jme3.util.BufferUtils;
+
 /**
  * AppState da interface visual (HUD).
  * Observa de forma reativa o estado do Player:
- * - Renderiza a hotbar estilo Minecraft no fundo do ecrã com texturas e quantidades (stacks).
- * - Quando o jogador abre um contentor, renderiza a janela gráfica com título e slots,
- *   liberta o cursor do rato e permite pegar/mover/empilhar itens entre o inventário e a hotbar.
+ * - Renderiza a hotbar estilo Minecraft no fundo do ecrã com texturas e
+ * quantidades (stacks).
+ * - Quando o jogador abre um contentor, renderiza a janela gráfica com título e
+ * slots,
+ * liberta o cursor do rato e permite pegar/mover/empilhar itens entre o
+ * inventário e a hotbar.
  */
 public class HudAppState extends BaseAppState {
 
@@ -54,6 +63,30 @@ public class HudAppState extends BaseAppState {
     private int lastCamW = -1, lastCamH = -1; // última resolução usada para centrar a mira
     private Container lastRenderedContainer = null;
     private Node containerNode;
+
+    // Barra de vida (corações estilo Minecraft)
+    private static final int HEART_COUNT = 10;
+    private static final float HEART_SIZE = 18f;
+    private static final float HEART_SPACING = 2f;
+    // Máscara 9x9: '#' contorno, 'o' interior, 'h' brilho, '.' transparente
+    private static final String[] HEART_MASK = {
+            ".##...##.",
+            "#hh#.#oo#",
+            "#hoo#ooo#",
+            "#ooooooo#",
+            ".#ooooo#.",
+            "..#ooo#..",
+            "...#o#...",
+            "....#....",
+            "........."
+    };
+
+    private Node healthNode;
+    private Material heartFullMat, heartHalfMat, heartEmptyMat;
+    private int lastHealth = -1;
+    private int lastMaxHealth = -1;
+    private int lastHealthScreenW = -1;
+    private int lastHealthScreenH = -1;
 
     // Estado reativo da Hotbar (estilo Minecraft)
     private Node hotbarNode;
@@ -94,10 +127,14 @@ public class HudAppState extends BaseAppState {
         guiNode.attachChild(crosshair);
         centerCrosshair();
         System.out.println("HudAppState initialized: crosshair attached");
+        heartFullMat = createHeartMaterial(HEART_MASK[0].length()); // tudo vermelho
+        heartHalfMat = createHeartMaterial(HEART_MASK[0].length() / 2 + 1); // metade esquerda
+        heartEmptyMat = createHeartMaterial(0); // vazio
     }
 
     private void centerCrosshair() {
-        if (getApplication() == null) return;
+        if (getApplication() == null)
+            return;
         SimpleApplication sapp = (SimpleApplication) getApplication();
         int w = sapp.getCamera().getWidth();
         int h = sapp.getCamera().getHeight();
@@ -128,7 +165,8 @@ public class HudAppState extends BaseAppState {
                                 : previous.addItem(heldItem);
                     }
                     if (!collectedAll) {
-                        // Sem espaço no inventário nem no contentor: mantém o contentor aberto com o item na mão
+                        // Sem espaço no inventário nem no contentor: mantém o contentor aberto com o
+                        // item na mão
                         player.openContainer(previous);
                         showContainerUI(previous);
                         forceRebuildHotbar();
@@ -179,21 +217,27 @@ public class HudAppState extends BaseAppState {
             // Atualiza a posição do ícone do item agarrado pelo cursor
             updateHeldItemPosition();
 
-            // Atualiza a hotbar se houver alterações nos itens, quantidades, slot ou resolução
+            // Atualiza a hotbar se houver alterações nos itens, quantidades, slot ou
+            // resolução
             updateHotbarIfNeeded();
+            updateHealthBarIfNeeded();
+
         }
     }
 
     /**
-     * Trata cliques com o botão esquerdo/direito sobre os slots do contentor aberto ou da hotbar,
+     * Trata cliques com o botão esquerdo/direito sobre os slots do contentor aberto
+     * ou da hotbar,
      * permitindo pegar, largar, dividir e empilhar itens ao estilo Minecraft.
      */
     private void handleInventoryClick(Container openContainer, boolean isLeftClick) {
-        if (getApplication() == null) return;
+        if (getApplication() == null)
+            return;
         Vector2f cursor = getApplication().getInputManager().getCursorPosition();
 
         SlotHitbox hit = findHitboxAt(cursor.x, cursor.y);
-        if (hit == null) return;
+        if (hit == null)
+            return;
 
         Container targetContainer = hit.container();
         int slotIdx = hit.slotIndex();
@@ -269,7 +313,8 @@ public class HudAppState extends BaseAppState {
                 }
             }
         } else {
-            // Botão direito: dividir metade (se mão vazia) ou colocar 1 unidade (se a segurar algo)
+            // Botão direito: dividir metade (se mão vazia) ou colocar 1 unidade (se a
+            // segurar algo)
             if (heldItem == null) {
                 if (slotItem != null) {
                     int total = slotItem.getQuantity();
@@ -313,21 +358,25 @@ public class HudAppState extends BaseAppState {
 
     private SlotHitbox findHitboxAt(float px, float py) {
         for (SlotHitbox box : containerHitboxes) {
-            if (box.contains(px, py)) return box;
+            if (box.contains(px, py))
+                return box;
         }
         for (SlotHitbox box : hotbarHitboxes) {
-            if (box.contains(px, py)) return box;
+            if (box.contains(px, py))
+                return box;
         }
         return null;
     }
 
     /**
      * Constrói dinamicamente a geometria 2D da interface gráfica do contentor.
-     * Gera painel de fundo, título, grelha proporcional de slots e instruções de fecho.
+     * Gera painel de fundo, título, grelha proporcional de slots e instruções de
+     * fecho.
      */
     private void showContainerUI(Container container) {
         hideContainerUI();
-        if (getApplication() == null) return;
+        if (getApplication() == null)
+            return;
 
         containerNode = new Node("ContainerUI");
         containerHitboxes.clear();
@@ -341,7 +390,8 @@ public class HudAppState extends BaseAppState {
         boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(container.getTitle()) && size == 32;
         int displaySize = isPersonalInventory ? Player.INV_SIZE : size;
 
-        // Disposição em grelha: 3x3 + slot de resultado para a Mesa de Crafting, ou até 9 colunas por linha
+        // Disposição em grelha: 3x3 + slot de resultado para a Mesa de Crafting, ou até
+        // 9 colunas por linha
         int cols = isCraftingTable ? 3 : (displaySize <= 9 ? displaySize : 9);
         int rows = isCraftingTable ? 3 : (int) Math.ceil((double) displaySize / cols);
 
@@ -468,7 +518,8 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
-     * Remove a interface gráfica do contentor da cena 2D (guiNode) quando é fechado.
+     * Remove a interface gráfica do contentor da cena 2D (guiNode) quando é
+     * fechado.
      */
     private void hideContainerUI() {
         containerHitboxes.clear();
@@ -479,11 +530,13 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
-     * Verifica se o estado da hotbar (slot selecionado, itens, quantidades ou resolução) mudou
+     * Verifica se o estado da hotbar (slot selecionado, itens, quantidades ou
+     * resolução) mudou
      * e reconstrói a barra visual apenas quando necessário.
      */
     private void updateHotbarIfNeeded() {
-        if (getApplication() == null) return;
+        if (getApplication() == null)
+            return;
         SimpleApplication sapp = (SimpleApplication) getApplication();
         int screenW = sapp.getCamera().getWidth();
         int screenH = sapp.getCamera().getHeight();
@@ -520,7 +573,8 @@ public class HudAppState extends BaseAppState {
     }
 
     private void forceRebuildHotbar() {
-        if (getApplication() == null || player == null) return;
+        if (getApplication() == null || player == null)
+            return;
         SimpleApplication sapp = (SimpleApplication) getApplication();
         int screenW = sapp.getCamera().getWidth();
         int screenH = sapp.getCamera().getHeight();
@@ -539,7 +593,8 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
-     * Constrói a barra de acesso rápido (Hotbar) estilo Minecraft no fundo central do ecrã.
+     * Constrói a barra de acesso rápido (Hotbar) estilo Minecraft no fundo central
+     * do ecrã.
      */
     private void rebuildHotbarUI(float screenW, float screenH, Container hotbar, int selectedSlot) {
         if (hotbarNode != null) {
@@ -616,7 +671,8 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
-     * Desenha o ícone texturizado do item (ex: Textures/Blocos/stone.png) e a respetiva quantidade
+     * Desenha o ícone texturizado do item (ex: Textures/Blocos/stone.png) e a
+     * respetiva quantidade
      * no canto inferior direito do slot.
      */
     private void attachItemVisual(Node parent, Item item, float sx, float sy, float slotSize, int zBase) {
@@ -635,7 +691,8 @@ public class HudAppState extends BaseAppState {
             itemText.setSize(font.getCharSet().getRenderedSize() * 0.72f);
             itemText.setColor(ColorRGBA.Yellow);
             String itemName = item.getName() != null ? item.getName() : "Item";
-            if (itemName.length() > 5) itemName = itemName.substring(0, 4) + "..";
+            if (itemName.length() > 5)
+                itemName = itemName.substring(0, 4) + "..";
             itemText.setText(itemName);
             itemText.setLocalTranslation(sx + 4f, sy + slotSize - 8f, zBase);
             parent.attachChild(itemText);
@@ -656,10 +713,12 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
-     * Carrega e guarda em cache o Material 2D para a textura do item com filtro pixel-art.
+     * Carrega e guarda em cache o Material 2D para a textura do item com filtro
+     * pixel-art.
      */
     private Material getItemIconMaterial(String texturePath) {
-        if (texturePath == null) return null;
+        if (texturePath == null)
+            return null;
         if (itemIconMaterials.containsKey(texturePath)) {
             return itemIconMaterials.get(texturePath);
         }
@@ -669,7 +728,8 @@ public class HudAppState extends BaseAppState {
             tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
             Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
             mat.setTexture("ColorMap", tex);
-            //A linha 596 foi adicionada para garantir que a textura do item seja COMPLETAMENTE transparente.
+            // A linha 596 foi adicionada para garantir que a textura do item seja
+            // COMPLETAMENTE transparente.
             mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
             itemIconMaterials.put(texturePath, mat);
             return mat;
@@ -681,7 +741,8 @@ public class HudAppState extends BaseAppState {
 
     private void rebuildHeldItemUI() {
         hideHeldItemUI();
-        if (heldItem == null) return;
+        if (heldItem == null)
+            return;
         heldItemNode = new Node("HeldItemUI");
         attachItemVisual(heldItemNode, heldItem, -20f, -20f, 40f, 10);
         guiNode.attachChild(heldItemNode);
@@ -689,7 +750,8 @@ public class HudAppState extends BaseAppState {
     }
 
     private void updateHeldItemPosition() {
-        if (heldItemNode == null || getApplication() == null) return;
+        if (heldItemNode == null || getApplication() == null)
+            return;
         Vector2f cursor = getApplication().getInputManager().getCursorPosition();
         heldItemNode.setLocalTranslation(cursor.x, cursor.y, 0);
     }
@@ -713,11 +775,125 @@ public class HudAppState extends BaseAppState {
             hotbarNode.removeFromParent();
             hotbarNode = null;
         }
+        if (healthNode != null) {
+            healthNode.removeFromParent();
+            healthNode = null;
+        }
+    }
+
+    /**
+     * Gera em runtime a textura pixel-art de um coração.
+     * Os pixels interiores com x < filledColumns ficam vermelhos; os restantes
+     * ficam "vazios".
+     */
+    private Material createHeartMaterial(int filledColumns) {
+        ColorRGBA outline = new ColorRGBA(0.05f, 0.0f, 0.0f, 1f);
+        ColorRGBA red = new ColorRGBA(0.85f, 0.07f, 0.07f, 1f);
+        ColorRGBA highlight = new ColorRGBA(1f, 0.55f, 0.55f, 1f);
+        ColorRGBA empty = new ColorRGBA(0.22f, 0.10f, 0.10f, 1f);
+
+        int size = HEART_MASK.length;
+        ByteBuffer buf = BufferUtils.createByteBuffer(size * size * 4);
+        for (int y = 0; y < size; y++) {
+            String row = HEART_MASK[size - 1 - y]; // linha 0 da Image é o fundo
+            for (int x = 0; x < size; x++) {
+                char c = row.charAt(x);
+                ColorRGBA col = switch (c) {
+                    case '#' -> outline;
+                    case 'o' -> x < filledColumns ? red : empty;
+                    case 'h' -> x < filledColumns ? highlight : empty;
+                    default -> null;
+                };
+                if (col == null) {
+                    buf.put((byte) 0).put((byte) 0).put((byte) 0).put((byte) 0);
+                } else {
+                    buf.put((byte) (col.r * 255)).put((byte) (col.g * 255))
+                            .put((byte) (col.b * 255)).put((byte) (col.a * 255));
+                }
+            }
+        }
+        buf.flip();
+
+        Texture2D tex = new Texture2D(new Image(Image.Format.RGBA8, size, size, buf));
+        tex.setMagFilter(Texture.MagFilter.Nearest);
+        tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
+
+        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+        mat.setTexture("ColorMap", tex);
+        mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
+        return mat;
+    }
+
+    /**
+     * Só reconstrói a barra de vida quando a vida, a vida máxima ou a resolução
+     * mudam.
+     */
+    private void updateHealthBarIfNeeded() {
+        if (getApplication() == null)
+            return;
+        SimpleApplication sapp = (SimpleApplication) getApplication();
+        int screenW = sapp.getCamera().getWidth();
+        int screenH = sapp.getCamera().getHeight();
+        int health = player.getHealth();
+        int maxHealth = player.getMaxHealth();
+
+        if (healthNode != null && health == lastHealth && maxHealth == lastMaxHealth
+                && screenW == lastHealthScreenW && screenH == lastHealthScreenH) {
+            return;
+        }
+        lastHealth = health;
+        lastMaxHealth = maxHealth;
+        lastHealthScreenW = screenW;
+        lastHealthScreenH = screenH;
+        rebuildHealthBarUI(screenW, health, maxHealth);
+    }
+
+    /**
+     * Desenha 10 corações por cima da hotbar, alinhados à sua esquerda (estilo
+     * Minecraft).
+     */
+    private void rebuildHealthBarUI(float screenW, int health, int maxHealth) {
+        if (healthNode != null) {
+            healthNode.removeFromParent();
+        }
+        healthNode = new Node("HealthUI");
+
+        // Mesma geometria da hotbar (ver rebuildHotbarUI)
+        int count = player.getHotbar().getSize();
+        float slotSize = 44f, slotPadding = 6f, panelPadding = 8f;
+        float barW = count * slotSize + (count - 1) * slotPadding + panelPadding * 2;
+        float barH = slotSize + panelPadding * 2;
+        float barX = (screenW - barW) / 2f;
+        float barY = 14f;
+
+        float startX = barX + panelPadding;
+        float startY = barY + barH + 6f;
+
+        float hpPerHeart = maxHealth / (float) HEART_COUNT;
+        for (int i = 0; i < HEART_COUNT; i++) {
+            float remaining = health - i * hpPerHeart;
+            Material mat;
+            if (remaining >= hpPerHeart) {
+                mat = heartFullMat;
+            } else if (remaining > 0) {
+                mat = heartHalfMat; // qualquer resto > 0 mostra meio coração
+            } else {
+                mat = heartEmptyMat;
+            }
+            Geometry heart = new Geometry("Heart_" + i, new Quad(HEART_SIZE, HEART_SIZE));
+            heart.setMaterial(mat);
+            heart.setLocalTranslation(startX + i * (HEART_SIZE + HEART_SPACING), startY, 1);
+            healthNode.attachChild(heart);
+        }
+
+        guiNode.attachChild(healthNode);
     }
 
     @Override
-    protected void onEnable() { }
+    protected void onEnable() {
+    }
 
     @Override
-    protected void onDisable() { }
+    protected void onDisable() {
+    }
 }
