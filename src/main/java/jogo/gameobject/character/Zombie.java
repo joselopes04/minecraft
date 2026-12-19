@@ -9,9 +9,9 @@ public class Zombie extends Enemy {
     private static final float ATTACK_RANGE = 1.6f;
     private static final float ATTACK_COOLDOWN = 1.2f;
 
-    private static final float DETECT_DIST = 12f;   // distância a que começa a perseguir
-    private static final float LOSE_DIST = 18f;     // distância a que desiste da perseguição
-    private static final float CHASE_SPEED = 3.2f;  // mais lento que o jogador (8 m/s)
+    private static final float DETECT_DIST = 12f; // distância a que começa a perseguir
+    private static final float LOSE_DIST = 18f; // distância a que desiste da perseguição
+    private static final float CHASE_SPEED = 3.2f; // mais lento que o jogador (8 m/s)
     private static final float MIN_GROAN_INTERVAL = 3.0f;
     private static final float MAX_GROAN_INTERVAL = 7.0f;
 
@@ -29,7 +29,11 @@ public class Zombie extends Enemy {
     private State state = State.IDLE;
 
     public Zombie() {
-        super("Zombie", MAX_HEALTH, ATTACK_DAMAGE, ATTACK_RANGE, ATTACK_COOLDOWN);
+        this("Zombie");
+    }
+
+    protected Zombie(String name) {
+        super(name, MAX_HEALTH, ATTACK_DAMAGE, ATTACK_RANGE, ATTACK_COOLDOWN);
     }
 
     public State getState() {
@@ -56,7 +60,8 @@ public class Zombie extends Enemy {
 
     @Override
     public void updateAI(float tpf, Character player, WorldQuery world) {
-        if (isDead()) return;
+        if (isDead())
+            return;
 
         groanTimer -= tpf;
         if (groanTimer <= 0f) {
@@ -66,7 +71,8 @@ public class Zombie extends Enemy {
             groanTimer = randomGroanInterval();
         }
 
-        if (updateKnockback(tpf, world)) return;
+        if (updateKnockback(tpf, world))
+            return;
         updateCooldown(tpf);
 
         float distance = distanceTo(player);
@@ -103,13 +109,13 @@ public class Zombie extends Enemy {
 
         state = State.CHASING;
         if (distance > 0f) {
-            float step = Math.min(CHASE_SPEED * tpf, distance);
+            float step = Math.min(getChaseSpeed() * tpf, distance);
             moveTowards(dx / distance, dz / distance, step, DEFAULT_MAX_JUMP, world);
         }
     }
 
     private void wander(float tpf, WorldQuery world) {
-        boolean walking = updateWandering(tpf, DEFAULT_WANDER_SPEED, DEFAULT_WANDER_RADIUS, world);
+        boolean walking = updateWandering(tpf, getWanderSpeed(), DEFAULT_WANDER_RADIUS, world);
         state = walking ? State.WANDERING : State.IDLE;
     }
 
@@ -118,5 +124,18 @@ public class Zombie extends Enemy {
         float dx = other.getPosition().x - position.x;
         float dz = other.getPosition().z - position.z;
         return (float) Math.sqrt(dx * dx + dz * dz);
+    }
+
+    protected float getChaseSpeed() {
+        return CHASE_SPEED;
+    }
+
+    // Velocidade a vaguear
+    protected float getWanderSpeed() {
+        return DEFAULT_WANDER_SPEED;
+    }
+
+    public String getModelPath() {
+        return "Models/zombie.gltf";
     }
 }

@@ -2,7 +2,6 @@ package jogo.gameobject.character;
 
 import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
-import jogo.gameobject.item.CoalOreItem;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.FurnaceItem;
