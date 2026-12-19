@@ -2,6 +2,9 @@ package jogo.gameobject.character;
 
 public abstract class Enemy extends Npc {
 
+    private static final float KNOCKBACK_HORIZONTAL = 9f;  // velocidade horizontal do empurrão (m/s)
+    private static final float KNOCKBACK_VERTICAL = 3.75f; // velocidade do saltinho (m/s)
+
     private final int attackDamage;
     private final float attackRange;
     private final float attackCooldown;
@@ -14,7 +17,9 @@ public abstract class Enemy extends Npc {
         this.attackCooldown = attackCooldown;
     }
 
-    public float getAttackRange() { return attackRange; }
+    public float getAttackRange() {
+        return attackRange;
+    }
 
     // Must be called every frame so the cooldown goes down.
     protected void updateCooldown(float tpf) {
@@ -29,6 +34,9 @@ public abstract class Enemy extends Npc {
     // Hits the target and restarts the cooldown.
     protected void attack(Character target) {
         target.takeDamage(attackDamage);
+        if (target.isAlive()) {
+            target.knockbackFrom(position.x, position.z, KNOCKBACK_HORIZONTAL, KNOCKBACK_VERTICAL);
+        }
         cooldownTimer = attackCooldown;
-    }   
+    }
 }
