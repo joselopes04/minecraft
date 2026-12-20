@@ -31,10 +31,11 @@ import jogo.voxel.blocks.WoodBlockType;
  *   100–109  pedras polidas    -> 100 + StoneType.index()
  *   110–119  tijolos de pedra  -> 110 + StoneType.index()
  *   120–127  construção (reservado)
+ *   128–140  crafts (reservado)
  */
 public class VoxelPalette {
-    /** Maior id permitido: acima de 127 o byte fica negativo e o item deixa de se poder colocar. */
-    public static final int MAX_ID = 127;
+    /** Maior id permitido: acima de 140 o byte fica negativo e o item deixa de se poder colocar. */
+    public static final int MAX_ID = 140;
 
     private static final VoxelBlockType AIR = new AirBlockType();
     private final VoxelBlockType[] types = new VoxelBlockType[MAX_ID + 1];
@@ -108,8 +109,17 @@ public class VoxelPalette {
     public static final byte WATER_ID = 20;
     public static final byte LAVA_ID  = 21;
 
-    // ---------- Minérios (30–49) ----------
+    // ---------- Minérios e Blocos relacionados (30–49) ----------
     public static final byte COAL_ORE_ID = 30;
+    public static final byte COAL_BLOCK_ID = 31;
+    public static final byte IRON_ORE_ID = 32;
+    public static final byte IRON_BLOCK_ID = 33;
+    public static final byte GOLD_ORE_ID = 34;
+    public static final byte GOLD_BLOCK_ID = 35;
+    public static final byte DIAMOND_ORE_ID = 36;
+    public static final byte DIAMOND_BLOCK_ID = 37;
+    public static final byte EMERALD_ORE_ID = 38;
+    public static final byte EMERALD_BLOCK_ID = 39;
 
     // ---------- Madeiras (50–79) ----------
     public static final byte WOOD_ID = 59; // bloco "wood" antigo

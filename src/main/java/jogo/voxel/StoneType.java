@@ -47,7 +47,6 @@ public enum StoneType implements BlockFamily<StonePart> {
      */
     @Override
     public String blockName(StonePart part) {
-        if (this == STONE && part == POLISHED) return "smooth_stone";
         return switch (part) {
             case RAW      -> id();
             case POLISHED -> "polished_" + id();
