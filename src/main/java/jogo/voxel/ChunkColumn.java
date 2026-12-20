@@ -40,6 +40,31 @@ public class ChunkColumn {
         }
     }
 
+    /** Copia todos os blocos da coluna para um array (para gravar). */
+    public byte[] exportBlocks() {
+        int n = Chunk.SIZE;
+        byte[] data = new byte[chunks.length * n * n * n];
+        int i = 0;
+        for (Chunk c : chunks)
+            for (int x = 0; x < n; x++)
+                for (int y = 0; y < n; y++)
+                    for (int z = 0; z < n; z++)
+                        data[i++] = c.get(x, y, z);
+        return data;
+    }
+
+    /** Põe na coluna os blocos guardados (em vez de generate). Fica marcada como alterada. */
+    public void importBlocks(byte[] data) {
+        int n = Chunk.SIZE;
+        int i = 0;
+        for (Chunk c : chunks)
+            for (int x = 0; x < n; x++)
+                for (int y = 0; y < n; y++)
+                    for (int z = 0; z < n; z++)
+                        c.set(x, y, z, data[i++]);
+        modified = true;
+    }
+
     /** Tira a coluna da cena e da física; os dados dos blocos ficam (para o caso de ser guardada). */
     public void unload(PhysicsSpace space) {
         node.removeFromParent();
