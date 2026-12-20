@@ -15,16 +15,15 @@ public class FurnaceBlockType extends BlocoInteragivel {
     public static final int RESULT_SLOT = 2;
     public static final int SIZE = 3;
 
-    private final Container container = new Container(CONTAINER_TITLE, SIZE);
-
     public FurnaceBlockType() {
         super("furnace", true);
     }
 
     @Override
     public InteractionResult interact(InteractionContext ctx) {
-        if (ctx != null && ctx.player() != null) {
-            ctx.player().openContainer(container);
+        if (ctx != null && ctx.world() != null && ctx.player() != null) {
+            Container furnaceContainer = ctx.world().getOrCreateContainer(ctx.pos(), CONTAINER_TITLE, SIZE);
+            ctx.player().openContainer(furnaceContainer);
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
