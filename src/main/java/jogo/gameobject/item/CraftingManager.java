@@ -1,7 +1,10 @@
 package jogo.gameobject.item;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import jogo.inventory.Container;
 import jogo.voxel.StonePart;
@@ -14,28 +17,32 @@ public class CraftingManager {
     private static final List<CraftingRecipe> RECIPES = new ArrayList<>();
 
     // É aqui que são definidas as receitas de crafting. Cada receita é uma instância de CraftingRecipe.
-    //Na versão atual, como não existe o bloco de madeira gerado no mundo, é utilizada a terra (dirt).
-    //A grass é como se fosse o tronco de madeira.
+    // Na versão atual, como não existe o bloco de madeira gerado no mundo, é utilizada a terra (dirt).
+    // A grass é como se fosse o tronco de madeira.
 
     static {
-        // Receita 1: 4 Tábuas de Madeira -> 1 Mesa de Crafting
+        // Regra reutilizável que aceita qualquer tipo de tábua de madeira (mesmo misturadas na mesma receita)
+        Predicate<Item> planks = CraftingRecipe.anyPlanks();
+        Predicate<Item> stick = CraftingRecipe.exact("stick");
+
+        // Receita 1: 4 Tábuas de Madeira (quaisquer) -> 1 Mesa de Crafting
         RECIPES.add(new CraftingRecipe(
-            new String[] {
-                "dirt", "dirt", null,
-                "dirt", "dirt", null,
+            Arrays.asList(
+                planks, planks, null,
+                planks, planks, null,
                 null,   null,   null
-            },
+            ),
             CraftingTableItem::new,
             1
         ));
 
-        // Receita 2: 8 Tábuas de Madeira -> 1 Baú (Chest)
+        // Receita 2: 8 Tábuas de Madeira (quaisquer) -> 1 Baú (Chest)
         RECIPES.add(new CraftingRecipe(
-            new String[] {
-                "dirt", "dirt", "dirt",
-                "dirt", null, "dirt",
-                "dirt", "dirt", "dirt"
-            },
+            Arrays.asList(
+                planks, planks, planks,
+                planks, null,   planks,
+                planks, planks, planks
+            ),
             ChestItem::new,
             1
         ));
@@ -51,53 +58,46 @@ public class CraftingManager {
             1
         ));
 
-        // Receita 4: 1 Tronco de Madeira -> 4 Tábuas de Madeira
-        RECIPES.add(new CraftingRecipe(
-            new String[] {
-                "grass", null, null,
-                null, null, null,
-                null,   null,   null
-            },
-            () -> new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS),
-            4
-        ));
+        // Receita 4: 1 Tronco de Madeira -> 4 Tábuas de Madeira (da mesma madeira)
+        // Percorre todos os WoodType para gerar automaticamente uma receita única por tipo de tronco.
+        for (WoodType w : WoodType.values()) {
+            if (w.hasPart(WoodPart.LOG) && w.hasPart(WoodPart.PLANKS)) {
+                RECIPES.add(new CraftingRecipe(
+                    new String[] {
+                        w.blockName(WoodPart.LOG), null, null,
+                        null, null, null,
+                        null, null, null
+                    },
+                    () -> new FamilyItem<>(w, WoodPart.PLANKS),
+                    4,
+                    true // shapeless: funciona em qualquer slot da grelha 2x2 ou 3x3
+                ));
+            }
+        }
 
-        // Receita 6: 2 Tábuas de Madeira na vertical -> 4 Paus (Sticks)
+        // Receita 6: 2 Tábuas de Madeira (quaisquer) na vertical -> 4 Paus (Sticks)
         RECIPES.add(new CraftingRecipe(
-            new String[] {
-                "dirt", null, null,
-                "dirt", null, null,
+            Arrays.asList(
+                planks, null, null,
+                planks, null, null,
                 null,   null, null
-            },
+            ),
             StickItem::new,
             4
         ));
 
-        // Receita 7: Picareta de Pedra
-        RECIPES.add(new CraftingRecipe(
-            new String[] {
-                "stone", "stone", "stone",
-                null,    "stick", null,
-                null,    "stick", null
-            },
-            StonePickaxeItem::new,
-            1
-        ));
+        // Ferramentas (Picareta, Espada, etc.) geradas automaticamente para cada combinação material x tipo
+        for (ToolMaterial mat : ToolMaterial.values()) {
+            for (ToolType type : ToolType.values()) {
+                RECIPES.add(new CraftingRecipe(
+                    type.pattern(mat.ingredient(), stick),
+                    () -> new ToolItem(mat, type),
+                    1
+                ));
+            }
+        }
 
-        // Receita 8: Espada de Pedra
-        RECIPES.add(new CraftingRecipe(
-            new String[] {
-                "stone", null, null,
-                "stone", null, null,
-                "stick", null, null
-            },
-            StoneSwordItem::new,
-            1
-        ));
-    }
-
-    // Variantes de pedra: 2x2 de natural -> 4 polidas; 2x2 de polida (ou natural, se não houver polida) -> 4 tijolos
-    static {
+        // Variantes de pedra: 2x2 de natural -> 4 polidas; 2x2 de polida (ou natural, se não houver polida) -> 4 tijolos
         for (StoneType s : StoneType.values()) {
             if (s.hasPart(StonePart.POLISHED)) {
                 addSquare2x2(s.blockName(StonePart.RAW), () -> new FamilyItem<>(s, StonePart.POLISHED));
@@ -110,7 +110,7 @@ public class CraftingManager {
     }
 
     /** Receita 2x2 com o mesmo ingrediente nos 4 slots, que dá 4 unidades do resultado. */
-    private static void addSquare2x2(String ingredient, java.util.function.Supplier<Item> result) {
+    private static void addSquare2x2(String ingredient, Supplier<Item> result) {
         RECIPES.add(new CraftingRecipe(
             new String[] {
                 ingredient, ingredient, null,
@@ -143,15 +143,7 @@ public class CraftingManager {
         Item result = findMatch(grid);
         if (result == null) return null;
 
-        for (int i = 0; i < 9; i++) {
-            Item ingredient = grid.getItem(i);
-            if (ingredient != null) {
-                ingredient.addQuantity(-1);
-                if (ingredient.getQuantity() <= 0) {
-                    grid.setItem(i, null);
-                }
-            }
-        }
+        consumeRange(grid, 0, 8);
         return result;
     }
 
@@ -173,15 +165,20 @@ public class CraftingManager {
         Item result = findInventoryMatch(inventory);
         if (result == null) return null;
 
-        for (int i = 27; i <= 30; i++) {
-            Item ingredient = inventory.getItem(i);
+        consumeRange(inventory, 27, 30);
+        return result;
+    }
+
+    /** Consome 1 unidade de cada slot ocupado entre start e end (inclusive), limpando o slot se chegar a zero. */
+    private static void consumeRange(Container container, int start, int end) {
+        for (int i = start; i <= end; i++) {
+            Item ingredient = container.getItem(i);
             if (ingredient != null) {
                 ingredient.addQuantity(-1);
                 if (ingredient.getQuantity() <= 0) {
-                    inventory.setItem(i, null);
+                    container.setItem(i, null);
                 }
             }
         }
-        return result;
     }
 }

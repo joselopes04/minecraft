@@ -2,47 +2,63 @@ package jogo.gameobject.item;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import jogo.inventory.Container;
-
+import jogo.voxel.WoodPart;
 /**
  * Representa uma receita de crafting numa grelha 3x3 (9 slots).
- * Cada posição do array 'pattern' guarda o nome do item necessário (ou null para slot vazio).
- *Suporta receitas com formato deslocável (ou seja, em qualquer posição válida e livre da grelha)
+ * Cada posição do array/lista 'pattern' guarda uma regra (Predicate) para o item necessário (ou null para slot vazio).
+ * Suporta receitas com formato deslocável (ou seja, em qualquer posição válida e livre da grelha)
  * assim como receitas sem formato fixo (shapeless).
  */
 public class CraftingRecipe {
 
-    private final String[] pattern; // 9 posições (grelha 3x3)
+    private final List<Predicate<Item>> pattern; // 9 posições (grelha 3x3)
     private final Supplier<Item> resultFactory;
     private final int resultQuantity;
 
     // Define se a receita ignora o formato/posição dos itens (true) ou se exige uma ordem específica (false).
     private final boolean shapeless;
 
-    //Coordenadas mínimas e máximas ocupadas pelos itens no array 3x3 (caixa delimitadora / bounding box).
+    // Coordenadas mínimas e máximas ocupadas pelos itens no array 3x3 (caixa delimitadora / bounding box).
     // Permitem isolar o "desenho" real da receita ignorando linhas ou colunas vazias à volta.
     private int minX = 3, minY = 3, maxX = -1, maxY = -1;
 
-    //Lista com os nomes de todos os itens exigidos (usada para validação rápida e no modo shapeless).
-    private final List<String> requiredItems = new ArrayList<>();
+    // Lista com as regras de todos os itens exigidos (usada para validação rápida e no modo shapeless).
+    private final List<Predicate<Item>> requiredItems = new ArrayList<>();
 
     /**
      * Assume por defeito que a receita tem um formato fixo (shapeless = false).
      */
     public CraftingRecipe(String[] pattern, Supplier<Item> resultFactory, int resultQuantity) {
+        this(toPredicates(pattern), resultFactory, resultQuantity, false);
+    }
+
+    /**
+     * Permite criar receitas onde a posição dos itens não importa (shapeless = true).
+     */
+    public CraftingRecipe(String[] pattern, Supplier<Item> resultFactory, int resultQuantity, boolean shapeless) {
+        this(toPredicates(pattern), resultFactory, resultQuantity, shapeless);
+    }
+
+    /**
+     * Permite criar receitas com regras flexíveis (Predicate<Item>) e formato fixo por defeito.
+     */
+    public CraftingRecipe(List<Predicate<Item>> pattern, Supplier<Item> resultFactory, int resultQuantity) {
         this(pattern, resultFactory, resultQuantity, false);
     }
 
     /**
-     *Permite criar receitas onde a posição dos itens não importa (shapeless = true).
+     * Construtor principal: recebe uma lista de 9 regras (uma por slot da grelha 3x3) e indica se é shapeless.
+     * Usar Predicate<Item> em vez de String permite aceitar categorias de itens (ex.: qualquer tábua de madeira).
      */
-    public CraftingRecipe(String[] pattern, Supplier<Item> resultFactory, int resultQuantity, boolean shapeless) {
-        if (pattern == null || pattern.length != 9) {
+    public CraftingRecipe(List<Predicate<Item>> pattern, Supplier<Item> resultFactory, int resultQuantity, boolean shapeless) {
+        if (pattern == null || pattern.size() != 9) {
             throw new IllegalArgumentException("A receita 3x3 deve ter exatamente 9 posições.");
         }
-        this.pattern = pattern;
+        this.pattern = new ArrayList<>(pattern);
         this.resultFactory = resultFactory;
         this.resultQuantity = resultQuantity;
         this.shapeless = shapeless;
@@ -52,28 +68,58 @@ public class CraftingRecipe {
     }
 
     /**
-     * Analisa o array de 9 posições e determina os limites mínimos e máximos (posição na grelha) ocupados pelos itens.
+     * Cria uma regra que exige um item com exatamente o nome indicado.
+     */
+    public static Predicate<Item> exact(String name) {
+        return item -> name.equals(item.getName());
+    }
+
+    /**
+     * Cria uma regra que aceita qualquer tábua de madeira (OAK, BIRCH, SPRUCE, JUNGLE, ACACIA, DARK_OAK).
+     * Verifica se o item pertence a uma família (FamilyItem) e se a parte correspondente é PLANKS.
+     */
+    public static Predicate<Item> anyPlanks() {
+        return item -> item instanceof FamilyItem<?> f && f.getPart() == WoodPart.PLANKS;
+    }
+
+    /**
+     * Converte o formato antigo (array de 9 Strings) para uma lista de 9 regras Predicate<Item>.
+     * Mantém compatibilidade com receitas definidas apenas pelo nome do item (como pedra e paus).
+     */
+    private static List<Predicate<Item>> toPredicates(String[] names) {
+        if (names == null || names.length != 9) {
+            throw new IllegalArgumentException("A receita 3x3 deve ter exatamente 9 posições.");
+        }
+        List<Predicate<Item>> predicates = new ArrayList<>(9);
+        for (int i = 0; i < 9; i++) {
+            predicates.add(names[i] == null ? null : exact(names[i]));
+        }
+        return predicates;
+    }
+
+    /**
+     * Analisa as 9 posições e determina os limites mínimos e máximos (posição na grelha) ocupados pelos itens.
      * Exemplo: Se uma receita tiver 2 blocos na vertical no canto superior esquerdo (indices 0 e 3),
      * os limites serão minX=0, maxX=0, minY=0, maxY=1 (largura 1, altura 2).
      */
     private void calculateBounds() {
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 3; x++) {
-                // Converte coordenadas 2D (x, y) no índice 1D do array (0..8)
-                String item = pattern[x + y * 3];
-                if (item != null) {
+                // Converte coordenadas 2D (x, y) no índice 1D da lista (0..8)
+                Predicate<Item> requirement = pattern.get(x + y * 3);
+                if (requirement != null) {
                     if (x < minX) minX = x;
                     if (x > maxX) maxX = x;
                     if (y < minY) minY = y;
                     if (y > maxY) maxY = y;
-                    requiredItems.add(item);
+                    requiredItems.add(requirement);
                 }
             }
         }
     }
 
     /**
-     *Verifica se os 9 slots do contentor correspondem a esta receita.
+     * Verifica se os 9 slots do contentor correspondem a esta receita.
      * Em vez de exigir posições fixas, testa todas as posições válidas onde o desenho cabe na grelha.
      */
     public boolean matches(Container grid) {
@@ -102,7 +148,7 @@ public class CraftingRecipe {
     }
 
     /**
-     *Compara a grelha do jogador com a receita deslocada para a posição (offsetX, offsetY).
+     * Compara a grelha do jogador com a receita deslocada para a posição (offsetX, offsetY).
      * Garante também que todos os restantes slots fora da área da receita estão completamente vazios.
      */
     private boolean matchesAtOffset(Container grid, int offsetX, int offsetY, int width, int height) {
@@ -111,20 +157,21 @@ public class CraftingRecipe {
                 // Converte a posição atual da grelha para a coordenada relativa dentro do desenho da receita
                 int subX = x - offsetX;
                 int subY = y - offsetY;
-                String expectedName = null;
+                Predicate<Item> expected = null;
 
-                // Se (x, y) estiver dentro da área ocupada pela receita deslocada, obtém o item esperado do pattern
+                // Se (x, y) estiver dentro da área ocupada pela receita deslocada, obtém a regra esperada do pattern
                 if (subX >= 0 && subY >= 0 && subX < width && subY < height) {
-                    expectedName = pattern[(minX + subX) + (minY + subY) * 3];
+                    expected = pattern.get((minX + subX) + (minY + subY) * 3);
                 }
 
                 Item inSlot = grid.getItem(x + y * 3);
 
                 // Validação: se não era esperado item (seja espaço vazio no desenho ou fora dele), o slot tem de ser null
-                if (expectedName == null) {
+                if (expected == null) {
                     if (inSlot != null) return false;
                 } else {
-                    if (inSlot == null || !expectedName.equals(inSlot.getName())) {
+                    // Testa se o item do slot cumpre a regra (ex.: nome exato ou qualquer tábua de madeira)
+                    if (inSlot == null || !expected.test(inSlot)) {
                         return false;
                     }
                 }
@@ -138,24 +185,31 @@ public class CraftingRecipe {
      * Compara apenas se existem exatamente os mesmos itens e nas mesmas quantidades.
      */
     private boolean matchesShapeless(Container grid) {
-        List<String> gridItems = new ArrayList<>();
+        List<Item> gridItems = new ArrayList<>();
 
-        // Recolhe o nome de todos os itens presentes na grelha
+        // Recolhe todos os itens presentes na grelha
         for (int i = 0; i < 9; i++) {
             Item inSlot = grid.getItem(i);
             if (inSlot != null) {
-                gridItems.add(inSlot.getName());
+                gridItems.add(inSlot);
             }
         }
 
         // Se o número total de slots ocupados for diferente do número de ingredientes, falha logo
         if (gridItems.size() != requiredItems.size()) return false;
 
-        // Vai removendo um a um da lista temporária; se algum ingrediente faltar, a receita é inválida
-        for (String req : requiredItems) {
-            if (!gridItems.remove(req)) {
-                return false;
+        // Vai testando cada regra contra os itens da grelha e remove o primeiro que corresponder;
+        // se nenhuma opção servir para alguma regra, a receita é inválida.
+        for (Predicate<Item> req : requiredItems) {
+            boolean matched = false;
+            for (int i = 0; i < gridItems.size(); i++) {
+                if (req.test(gridItems.get(i))) {
+                    gridItems.remove(i);
+                    matched = true;
+                    break;
+                }
             }
+            if (!matched) return false;
         }
         return gridItems.isEmpty();
     }
