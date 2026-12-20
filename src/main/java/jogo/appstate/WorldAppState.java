@@ -19,12 +19,12 @@ import jogo.WorldConfig;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.GameObject;
 import jogo.gameobject.character.Npc;
-import jogo.voxel.Chunk;
-import jogo.voxel.VoxelWorld;
-import jogo.voxel.terrainGenerator.TerrainGenerator;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Item;
+import jogo.voxel.Chunk;
 import jogo.voxel.VoxelBlockType;
+import jogo.voxel.VoxelWorld;
+import jogo.voxel.terrainGenerator.TerrainGenerator;
 
 public class WorldAppState extends BaseAppState {
 
