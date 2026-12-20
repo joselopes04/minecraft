@@ -3,22 +3,12 @@ package jogo.voxel;
 import jogo.voxel.blocks.AirBlockType;
 import jogo.voxel.blocks.CactusBlockType;
 import jogo.voxel.blocks.ChestBlockType;
-import jogo.voxel.blocks.CoalBlockBlockType;
-import jogo.voxel.blocks.CoalOreBlockType;
 import jogo.voxel.blocks.CraftingTableBlockType;
-import jogo.voxel.blocks.DiamondBlockBlockType;
-import jogo.voxel.blocks.DiamondOreBlockType;
 import jogo.voxel.blocks.DirtBlockType;
-import jogo.voxel.blocks.EmeraldBlockBlockType;
-import jogo.voxel.blocks.EmeraldOreBlockType;
 import jogo.voxel.blocks.FamilyBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
-import jogo.voxel.blocks.GoldBlockBlockType;
-import jogo.voxel.blocks.GoldOreBlockType;
 import jogo.voxel.blocks.GrassBlockType;
 import jogo.voxel.blocks.GravelBlockType;
-import jogo.voxel.blocks.IronBlockBlockType;
-import jogo.voxel.blocks.IronOreBlockType;
 import jogo.voxel.blocks.LavaBlockType;
 import jogo.voxel.blocks.SandBlockType;
 import jogo.voxel.blocks.WaterBlockType;
@@ -31,7 +21,8 @@ import jogo.voxel.blocks.WoodBlockType;
  *   1–9      terreno natural (solo)
  *   10–19    pedras naturais   -> 10 + StoneType.index()
  *   20–29    líquidos
- *   30–49    minérios
+ *   30–39    minérios           -> 30 + OreType.index()
+ *   40–49    blocos de recurso  -> 40 + OreType.index()
  *   50–59    troncos (logs)    -> 50 + WoodType.index()
  *   60–69    tábuas (planks)   -> 60 + WoodType.index()
  *   70–79    folhas (leaves)   -> 70 + WoodType.index()
@@ -118,17 +109,20 @@ public class VoxelPalette {
     public static final byte WATER_ID = 20;
     public static final byte LAVA_ID  = 21;
 
-    // ---------- Minérios e Blocos relacionados (30–49) ----------
-    public static final byte COAL_ORE_ID = 30;
-    public static final byte COAL_BLOCK_ID = 31;
-    public static final byte IRON_ORE_ID = 32;
-    public static final byte IRON_BLOCK_ID = 33;
-    public static final byte GOLD_ORE_ID = 34;
-    public static final byte GOLD_BLOCK_ID = 35;
-    public static final byte DIAMOND_ORE_ID = 36;
-    public static final byte DIAMOND_BLOCK_ID = 37;
-    public static final byte EMERALD_ORE_ID = 38;
-    public static final byte EMERALD_BLOCK_ID = 39;
+    // ---------- Minérios (30–39) e blocos de recurso (40–49) ----------
+    public static final int ORE_BLOCK_START = 40;
+
+    /** Id do bloco de um minério e parte, ex. oreId(IRON, BLOCK) = 41. */
+    public static byte oreId(OreType o, OrePart p) {
+        int start = switch (p) {
+            case ORE   -> ORE_START;
+            case BLOCK -> ORE_BLOCK_START;
+        };
+        return (byte) (start + o.index());
+    }
+
+    // Atalho, se o TerrainGenerator precisar de o usar
+    public static final byte COAL_ORE_ID = oreId(OreType.COAL, OrePart.ORE);
 
     // ---------- Madeiras (50–79) ----------
     public static final byte WOOD_ID = 59; // bloco "wood" antigo
@@ -171,17 +165,8 @@ public class VoxelPalette {
         p.register(WATER_ID, new WaterBlockType());
         p.register(LAVA_ID,  new LavaBlockType());
 
-        // Minérios e Blocos relacionados
-        p.register(COAL_ORE_ID,      new CoalOreBlockType());
-        p.register(COAL_BLOCK_ID,    new CoalBlockBlockType());
-        p.register(IRON_ORE_ID,      new IronOreBlockType());
-        p.register(IRON_BLOCK_ID,    new IronBlockBlockType());
-        p.register(GOLD_ORE_ID,      new GoldOreBlockType());
-        p.register(GOLD_BLOCK_ID,    new GoldBlockBlockType());
-        p.register(DIAMOND_ORE_ID,   new DiamondOreBlockType());
-        p.register(DIAMOND_BLOCK_ID, new DiamondBlockBlockType());
-        p.register(EMERALD_ORE_ID,   new EmeraldOreBlockType());
-        p.register(EMERALD_BLOCK_ID, new EmeraldBlockBlockType());
+        // Minérios: minério e bloco de recurso de cada tipo
+        p.registerFamily(OreType.values(), OrePart.values());
 
         // Madeiras: log, planks e folhas de cada tipo
         p.registerFamily(WoodType.values(), WoodPart.values());
