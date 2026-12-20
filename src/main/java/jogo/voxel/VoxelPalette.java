@@ -3,13 +3,22 @@ package jogo.voxel;
 import jogo.voxel.blocks.AirBlockType;
 import jogo.voxel.blocks.CactusBlockType;
 import jogo.voxel.blocks.ChestBlockType;
+import jogo.voxel.blocks.CoalBlockBlockType;
 import jogo.voxel.blocks.CoalOreBlockType;
 import jogo.voxel.blocks.CraftingTableBlockType;
+import jogo.voxel.blocks.DiamondBlockBlockType;
+import jogo.voxel.blocks.DiamondOreBlockType;
 import jogo.voxel.blocks.DirtBlockType;
+import jogo.voxel.blocks.EmeraldBlockBlockType;
+import jogo.voxel.blocks.EmeraldOreBlockType;
 import jogo.voxel.blocks.FamilyBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
+import jogo.voxel.blocks.GoldBlockBlockType;
+import jogo.voxel.blocks.GoldOreBlockType;
 import jogo.voxel.blocks.GrassBlockType;
 import jogo.voxel.blocks.GravelBlockType;
+import jogo.voxel.blocks.IronBlockBlockType;
+import jogo.voxel.blocks.IronOreBlockType;
 import jogo.voxel.blocks.LavaBlockType;
 import jogo.voxel.blocks.SandBlockType;
 import jogo.voxel.blocks.WaterBlockType;
@@ -162,8 +171,17 @@ public class VoxelPalette {
         p.register(WATER_ID, new WaterBlockType());
         p.register(LAVA_ID,  new LavaBlockType());
 
-        // Minérios
-        p.register(COAL_ORE_ID, new CoalOreBlockType());
+        // Minérios e Blocos relacionados
+        p.register(COAL_ORE_ID,      new CoalOreBlockType());
+        p.register(COAL_BLOCK_ID,    new CoalBlockBlockType());
+        p.register(IRON_ORE_ID,      new IronOreBlockType());
+        p.register(IRON_BLOCK_ID,    new IronBlockBlockType());
+        p.register(GOLD_ORE_ID,      new GoldOreBlockType());
+        p.register(GOLD_BLOCK_ID,    new GoldBlockBlockType());
+        p.register(DIAMOND_ORE_ID,   new DiamondOreBlockType());
+        p.register(DIAMOND_BLOCK_ID, new DiamondBlockBlockType());
+        p.register(EMERALD_ORE_ID,   new EmeraldOreBlockType());
+        p.register(EMERALD_BLOCK_ID, new EmeraldBlockBlockType());
 
         // Madeiras: log, planks e folhas de cada tipo
         p.registerFamily(WoodType.values(), WoodPart.values());
