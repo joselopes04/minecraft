@@ -23,6 +23,7 @@ import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.framework.math.Vec3;
 import jogo.gameobject.GameObject;
+import jogo.gameobject.character.BabyZombie;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Player;
@@ -188,6 +189,8 @@ public class RenderAppState extends BaseAppState {
             return g;
         } else if (obj instanceof Dog) {
             return loadModelWithFallback(obj, "Models/wolf.gltf");
+        }else if (obj instanceof BabyZombie) {
+            return loadModelWithFallback(obj, "Models/babyZombie.gltf"); 
         } else if (obj instanceof Zombie) {
             return loadModelWithFallback(obj, "Models/zombie.gltf");
         } else if (obj instanceof Item) {
@@ -218,7 +221,8 @@ public class RenderAppState extends BaseAppState {
 
     // Converte o model para usar iluminação, preservando texturas e cores
     private void convertToLighting(Spatial model) {
-        // Percorre a árvore de cena e substitui os materiais por materiais de iluminação
+        // Percorre a árvore de cena e substitui os materiais por materiais de
+        // iluminação
         model.depthFirstTraversal(new SceneGraphVisitorAdapter() {
             @Override
             public void visit(Geometry g) {

@@ -120,27 +120,14 @@ public abstract class Npc extends Character {
         hit(damage, dirX, dirZ, 8f, 4.5f);
     }
 
-    public void hit(int damage, float dirX, float dirZ, float horizontalForce, float verticalForce) {
-        takeDamage(damage);
-        if (!isAlive()) {
-            return;
-        }
-        onHit();
-        applyKnockback(dirX, dirZ, horizontalForce, verticalForce);
-    }
-
-    protected void onHit() {}
-
-    public void applyKnockback(float dirX, float dirZ, float horizontalForce, float verticalForce) {
-        float len = (float) Math.sqrt(dirX * dirX + dirZ * dirZ);
-        if (len > 0.0001f) {
-            this.knockbackVelX = (dirX / len) * horizontalForce;
-            this.knockbackVelZ = (dirZ / len) * horizontalForce;
-        }
-        this.knockbackVelY = verticalForce;
-    }
-
     protected boolean updateKnockback(float tpf, WorldQuery world) {
+        // Novo pedido de knockback (guardado em Character): converte em velocidades
+        if (consumeKnockback()) {
+            knockbackVelX = getKnockbackDirX() * getKnockbackHorizontal();
+            knockbackVelZ = getKnockbackDirZ() * getKnockbackHorizontal();
+            knockbackVelY = getKnockbackVertical();
+        }
+
         boolean hasHoriz = Math.abs(knockbackVelX) > 0.05f || Math.abs(knockbackVelZ) > 0.05f;
         boolean hasVert = knockbackVelY != 0f;
 

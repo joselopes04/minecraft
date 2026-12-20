@@ -4,6 +4,7 @@ import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
 import jogo.engine.GameRegistry;
 import jogo.framework.world.WorldQuery;
+import jogo.gameobject.character.BabyZombie;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Zombie;
@@ -45,10 +46,13 @@ public class NpcAppState extends BaseAppState {
         var spawn = worldState.getRecommendedSpawnPosition();
         Dog dog = new Dog();
         Zombie zombie = new Zombie();
+        BabyZombie babyZombie = new BabyZombie();
+        babyZombie.setPosition((float) (spawn.x + Math.random() * 4f - 2f), spawn.y, (float) spawn.z);
         dog.setPosition((float) (spawn.x + Math.random() * 4f - 2f), spawn.y, (float) spawn.z);
         zombie.setPosition((float) (spawn.x + Math.random() * 4f - 2f), spawn.y, (float) spawn.z);
         addNpc(dog);
         addNpc(zombie);
+        addNpc(babyZombie);
     }
 
     // Adiciona um NPC à lista de NPCs ativos e registra no GameRegistry
