@@ -20,7 +20,7 @@ public class PlayerAppState extends BaseAppState {
     private final Node rootNode;
     private final AssetManager assetManager;
     private final Camera cam;
-    private final InputAppState input;
+    private final InputAppState input;  
     private final PhysicsSpace physicsSpace;
     private final WorldAppState world;
     private Node playerNode;
@@ -32,8 +32,8 @@ public class PlayerAppState extends BaseAppState {
     private float pitch = 0f;
 
     // tuning
-    private float moveSpeed = 8.0f; // m/s
-    private float sprintMultiplier = 1.7f;
+    private float moveSpeed = 4.5f; // m/s
+    private float sprintMultiplier = 1.3f;
     private float mouseSensitivity = 30f; // degrees per mouse analog unit
     private float eyeHeight = 1.7f;
 
@@ -45,6 +45,11 @@ public class PlayerAppState extends BaseAppState {
     private static final Vector3f GRAVITY_GROUND = new Vector3f(0, -28f, 0); // ADICIONADO: gravidade em terra estilo Minecraft (~1.25 blocos de salto, ~0.6s no ar)
     private static final Vector3f GRAVITY_WATER = new Vector3f(0, -12f, 0); // ADICIONADO: gravidade na água (mesmo valor que já era usado)
     private static final float JUMP_FORCE = 670f; // ADICIONADO: impulso do salto em terra (8.4 m/s * 80 kg), antes era 540
+
+    private static final float PLAYER_MASS = 80f;          // massa do PlayerCharacterControl
+    private static final float KNOCKBACK_DURATION = 0.25f; // segundos
+    private float knockbackTimer = 0f;
+    private final Vector3f knockbackVel = new Vector3f();
 
     private Vector3f spawnPosition = new Vector3f(25.5f, 12f, 25.5f);
     private PointLight playerLight;
@@ -81,7 +86,7 @@ public class PlayerAppState extends BaseAppState {
         rootNode.attachChild(playerNode);
 
         // BetterCharacterControl(radius, height, mass)
-        characterControl = new PlayerCharacterControl(0.3f, 1.8f, 80f); // ALTERADO: caixa 0.6 x 1.8 x 0.6 (como o Minecraft) em vez da cápsula de raio 0.42
+        characterControl = new PlayerCharacterControl(0.3f, 1.8f, PLAYER_MASS); // ALTERADO: caixa 0.6 x 1.8 x 0.6 (como o Minecraft) em vez da cápsula de raio 0.42
         characterControl.setJumpForce(new Vector3f(0, JUMP_FORCE, 0)); // ALTERADO: usa a constante JUMP_FORCE em vez de 540
         characterControl.getRigidBody().setFriction(0f); // ADICIONADO: sem atrito, o jogador não fica colado às paredes dos blocos
         playerNode.addControl(characterControl);
@@ -102,6 +107,14 @@ public class PlayerAppState extends BaseAppState {
 
     @Override
     public void update(float tpf) {
+        // Morreu: faz respawn (resetHealth volta a pô-lo vivo, por isso só acontece uma vez)
+        if (player != null && player.isDead()) {
+            if (world != null) spawnPosition = world.getRecommendedSpawnPosition();
+            respawn();
+            player.resetHealth();
+            System.out.println("[Player] Respawn | Vida: " + player.getHealth());
+        }
+
         if (input.consumeRespawnRequested()) {
             if (world != null) spawnPosition = world.getRecommendedSpawnPosition();
             respawn();
@@ -163,6 +176,22 @@ public class PlayerAppState extends BaseAppState {
         }
         float speed = inWater ? (moveSpeed * 0.65f) : (moveSpeed * (input.isSprinting() ? sprintMultiplier : 1f));
         characterControl.setWalkDirection(dir.mult(speed));
+
+        // Knockback: começa quando o inimigo acerta
+        if (player.consumeKnockback()) {
+            knockbackVel.set(player.getKnockbackDirX(), 0f, player.getKnockbackDirZ()).multLocal(player.getKnockbackHorizontal());
+            knockbackTimer = KNOCKBACK_DURATION;
+            if (characterControl.isOnGround()) {
+                // impulso = massa * velocidade vertical
+                characterControl.setJumpForce(new Vector3f(0, player.getKnockbackVertical() * PLAYER_MASS, 0));
+                characterControl.jump();
+            }
+        }
+        // Enquanto dura, substitui o movimento do jogador
+        if (knockbackTimer > 0f) {
+            knockbackTimer -= tpf;
+            characterControl.setWalkDirection(knockbackVel);
+        }
 
         // 4. Salto / Nadar
         updateJump(tpf, inWater);
