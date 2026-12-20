@@ -1,5 +1,6 @@
 package jogo.appstate;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,7 +21,11 @@ import com.jme3.renderer.Camera;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.shape.Quad;
+import com.jme3.texture.Image;
 import com.jme3.texture.Texture;
+import com.jme3.texture.Texture2D;
+import com.jme3.texture.image.ColorSpace;
+import com.jme3.util.BufferUtils;
 
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.CraftingManager;
@@ -29,12 +34,6 @@ import jogo.gameobject.item.SmeltingManager;
 import jogo.inventory.Container;
 import jogo.voxel.blocks.CraftingTableBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
-
-import java.nio.ByteBuffer;
-
-import com.jme3.texture.Image;
-import com.jme3.texture.Texture2D;
-import com.jme3.util.BufferUtils;
 
 /**
  * AppState da interface visual (HUD).
@@ -324,10 +323,9 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
-     * Trata cliques com o botão esquerdo/direito sobre os slots do contentor aberto ou da hotbar,
      * Trata cliques com o botão esquerdo/direito sobre os slots do contentor aberto
-     * ou da hotbar,
-     * permitindo pegar, largar, dividir e empilhar itens ao estilo Minecraft.
+     * ou da hotbar, permitindo pegar, largar, dividir e empilhar itens ao estilo
+     * Minecraft.
      */
     private void handleInventoryClick(Container openContainer, boolean isLeftClick) {
         if (getApplication() == null)
@@ -519,11 +517,6 @@ public class HudAppState extends BaseAppState {
         boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(container.getTitle()) && size == 32;
         boolean isFurnace = FurnaceBlockType.CONTAINER_TITLE.equals(container.getTitle()) && size == FurnaceBlockType.SIZE;
         int displaySize = isPersonalInventory ? Player.INV_SIZE : size;
-
-        // Disposição em grelha: 3x3 + slot de resultado para a Mesa de Crafting, ou até
-        // 9 colunas por linha
-        int cols = isCraftingTable ? 3 : (displaySize <= 9 ? displaySize : 9);
-        int rows = isCraftingTable ? 3 : (int) Math.ceil((double) displaySize / cols);
 
         float slotSize = 44f;
         float slotPadding = 8f;
@@ -1061,7 +1054,7 @@ public class HudAppState extends BaseAppState {
         }
         buf.flip();
 
-        Texture2D tex = new Texture2D(new Image(Image.Format.RGBA8, size, size, buf));
+        Texture2D tex = new Texture2D(new Image(Image.Format.RGBA8, size, size, buf, ColorSpace.Linear));
         tex.setMagFilter(Texture.MagFilter.Nearest);
         tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
 
