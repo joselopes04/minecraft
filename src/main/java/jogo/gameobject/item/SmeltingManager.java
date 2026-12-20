@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import jogo.voxel.OrePart;
+import jogo.voxel.OreType;
 import jogo.voxel.StonePart;
 import jogo.voxel.StoneType;
 import jogo.voxel.WoodPart;
@@ -39,13 +41,13 @@ public class SmeltingManager {
         ));
 
         RECIPES.add(new SmeltRecipe(
-            item -> "iron_ore".equals(item.getName()),
-            () -> new IronIngotItem()
+            item -> item instanceof FamilyItem<?> f && f.getFamily() == OreType.IRON && f.getPart() == OrePart.ORE,
+            IronIngotItem::new
         ));
 
         RECIPES.add(new SmeltRecipe(
-            item -> "gold_ore".equals(item.getName()),
-            () -> new GoldIngotItem()
+            item -> item instanceof FamilyItem<?> f && f.getFamily() == OreType.GOLD && f.getPart() == OrePart.ORE,
+            GoldIngotItem::new
         ));
 
         
