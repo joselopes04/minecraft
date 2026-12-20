@@ -76,10 +76,31 @@ public class PlayerAppState extends BaseAppState {
         return player;
     }
 
+    private Vector3f loadedPosition; // posição vinda do save (null = usar spawn)
+
+    /** Chamar antes de anexar o estado, para começar onde o jogador estava no save. */
+    public void setLoadedState(Vector3f pos, float yaw, float pitch) {
+        this.loadedPosition = pos;
+        this.yaw = yaw;
+        this.pitch = pitch;
+    }
+
+    public Vector3f getPosition() {
+        return playerNode != null ? playerNode.getWorldTranslation().clone() : spawnPosition.clone();
+    }
+
+    public float getYaw() { return yaw; }
+    public float getPitch() { return pitch; }
+
     @Override
     protected void initialize(Application app) {
         if (world != null) {
-            spawnPosition = world.getRecommendedSpawnPosition();
+            if (loadedPosition != null) {
+                // O mundo é infinito: carrega o terreno à volta da posição guardada para não cair no vazio
+                world.preloadAround(loadedPosition);
+            } else {
+                spawnPosition = world.getRecommendedSpawnPosition();
+            }
         }
 
         playerNode = new Node("Player");
@@ -98,7 +119,13 @@ public class PlayerAppState extends BaseAppState {
         playerLight.setRadius(12f);
         //rootNode.addLight(playerLight);
 
-        respawn();
+        if (loadedPosition != null) {
+            characterControl.warp(loadedPosition);
+            playerNode.setLocalTranslation(loadedPosition); // a câmara usa já esta posição neste frame
+            loadedPosition = null;
+        } else {
+            respawn();
+        }
 
         cam.setFrustumPerspective(60f, (float) cam.getWidth() / cam.getHeight(), 0.05f,
                 WorldConfig.Terrain.RENDER_DISTANCE * 16f + 16f);
