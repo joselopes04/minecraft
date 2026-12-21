@@ -4,7 +4,9 @@ package jogo.voxel;
  * Minérios e respetivos blocos de recurso.
  * Os ids seguem o mesmo esquema das pedras e madeiras:
  *   30 + index() -> minério (ex. 30 = coal_ore, 31 = iron_ore)
+ *   35 + index() -> minério de deepslate (ex. 35 = deepslate_coal_ore, 36 = deepslate_iron_ore)
  *   40 + index() -> bloco de recurso (ex. 40 = coal_block, 41 = iron_block)
+ * Como o deepslate começa no 35, só cabem 5 tipos de minério (index 0–4).
  */
 public enum OreType implements BlockFamily<OrePart> {
     COAL(0),
@@ -22,9 +24,14 @@ public enum OreType implements BlockFamily<OrePart> {
     @Override
     public String id() { return name().toLowerCase(); }
 
-    /** Ex. IRON + ORE -> "iron_ore", IRON + BLOCK -> "iron_block". */
+    /** Ex. IRON + ORE -> "iron_ore", IRON + DEEPSLATE_ORE -> "deepslate_iron_ore", IRON + BLOCK -> "iron_block". */
     @Override
-    public String blockName(OrePart part) { return id() + "_" + part.suffix(); }
+    public String blockName(OrePart part) {
+        return switch (part) {
+            case DEEPSLATE_ORE -> "deepslate_" + id() + "_ore";
+            default            -> id() + "_" + part.suffix();
+        };
+    }
 
     @Override
     public byte blockId(OrePart part) { return VoxelPalette.oreId(this, part); }
