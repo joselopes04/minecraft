@@ -23,7 +23,8 @@ import jogo.voxel.blocks.WoodBlockType;
  *   1–9      terreno natural (solo)
  *   10–19    pedras naturais   -> 10 + StoneType.index()
  *   20–29    líquidos
- *   30–39    minérios           -> 30 + OreType.index()
+ *   30–34    minérios           -> 30 + OreType.index()
+ *   35–39    minérios deepslate -> 35 + OreType.index()
  *   40–49    blocos de recurso  -> 40 + OreType.index()
  *   50–59    troncos (logs)    -> 50 + WoodType.index()
  *   60–69    tábuas (planks)   -> 60 + WoodType.index()
@@ -153,20 +154,38 @@ public class VoxelPalette {
     public static final byte WATER_ID = 20;
     public static final byte LAVA_ID  = 21;
 
-    // ---------- Minérios (30–39) e blocos de recurso (40–49) ----------
-    public static final int ORE_BLOCK_START = 40;
+    // ---------- Minérios (30–34), minérios de deepslate (35–39) e blocos de recurso (40–49) ----------
+    public static final int ORE_DEEPSLATE_START = 35;
+    public static final int ORE_BLOCK_START     = 40;
 
-    /** Id do bloco de um minério e parte, ex. oreId(IRON, BLOCK) = 41. */
+    /** Id do bloco de um minério e parte, ex. oreId(IRON, DEEPSLATE_ORE) = 36, oreId(IRON, BLOCK) = 41. */
     public static byte oreId(OreType o, OrePart p) {
         int start = switch (p) {
-            case ORE   -> ORE_START;
-            case BLOCK -> ORE_BLOCK_START;
+            case ORE           -> ORE_START;
+            case DEEPSLATE_ORE -> ORE_DEEPSLATE_START;
+            case BLOCK         -> ORE_BLOCK_START;
         };
         return (byte) (start + o.index());
     }
 
-    // Atalho, se o TerrainGenerator precisar de o usar
-    public static final byte COAL_ORE_ID = oreId(OreType.COAL, OrePart.ORE);
+    // Atalhos com nome para cada minério (o valor vem sempre de oreId, não mudar à mão)
+    public static final byte COAL_ORE_ID              = oreId(OreType.COAL,    OrePart.ORE);           // 30
+    public static final byte IRON_ORE_ID              = oreId(OreType.IRON,    OrePart.ORE);           // 31
+    public static final byte GOLD_ORE_ID              = oreId(OreType.GOLD,    OrePart.ORE);           // 32
+    public static final byte DIAMOND_ORE_ID           = oreId(OreType.DIAMOND, OrePart.ORE);           // 33
+    public static final byte EMERALD_ORE_ID           = oreId(OreType.EMERALD, OrePart.ORE);           // 34
+
+    public static final byte DEEPSLATE_COAL_ORE_ID    = oreId(OreType.COAL,    OrePart.DEEPSLATE_ORE); // 35
+    public static final byte DEEPSLATE_IRON_ORE_ID    = oreId(OreType.IRON,    OrePart.DEEPSLATE_ORE); // 36
+    public static final byte DEEPSLATE_GOLD_ORE_ID    = oreId(OreType.GOLD,    OrePart.DEEPSLATE_ORE); // 37
+    public static final byte DEEPSLATE_DIAMOND_ORE_ID = oreId(OreType.DIAMOND, OrePart.DEEPSLATE_ORE); // 38
+    public static final byte DEEPSLATE_EMERALD_ORE_ID = oreId(OreType.EMERALD, OrePart.DEEPSLATE_ORE); // 39
+
+    public static final byte COAL_BLOCK_ID            = oreId(OreType.COAL,    OrePart.BLOCK);         // 40
+    public static final byte IRON_BLOCK_ID            = oreId(OreType.IRON,    OrePart.BLOCK);         // 41
+    public static final byte GOLD_BLOCK_ID            = oreId(OreType.GOLD,    OrePart.BLOCK);         // 42
+    public static final byte DIAMOND_BLOCK_ID         = oreId(OreType.DIAMOND, OrePart.BLOCK);         // 43
+    public static final byte EMERALD_BLOCK_ID         = oreId(OreType.EMERALD, OrePart.BLOCK);         // 44
 
     // ---------- Madeiras (50–79) ----------
     public static final byte WOOD_ID = 59; // bloco "wood" antigo
