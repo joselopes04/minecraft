@@ -1,0 +1,54 @@
+package jogo.voxel;
+
+import jogo.gameobject.item.DirtItem;
+import jogo.gameobject.item.Item;
+
+/**
+ * Tipos de relva, um por bioma. Cada relva tem um índice FIXO que define o id do bloco:
+ *   120 + index -> relva (ex. 122 = savanna_grass)
+ * Exceção: PLAINS é a relva original ("grass", id 3), para não estragar saves nem texturas antigas.
+ * Para acrescentar uma relva: uma linha aqui (com o próximo índice livre, máx. 7) + as texturas
+ * Textures/Blocos/<nome>_top.png, _side.png, _bottom.png e Textures/Items/<nome>.png.
+ */
+public enum GrassType implements BlockFamily<GrassPart> {
+    SAVANNA(2),
+    PLAINS(0),
+    FOREST(3),
+    JUNGLE(4),
+    SWAMP(5),
+    SNOW(6);
+
+    private final int index;
+
+    GrassType(int index) { this.index = index; }
+
+    /** Índice fixo (não depende da ordem das constantes no enum). */
+    public int index() { return index; }
+
+    /** Ex. SWAMP -> "swamp". */
+    @Override
+    public String id() { return name().toLowerCase(); }
+
+    /** PLAINS -> "grass" (relva original), os outros -> "<tipo>_grass", ex. "snow_grass". */
+    @Override
+    public String blockName(GrassPart part) {
+        return this == PLAINS ? part.suffix() : id() + "_" + part.suffix();
+    }
+
+    @Override
+    public byte blockId(GrassPart part) { return VoxelPalette.grassId(this); }
+
+    @Override
+    public boolean hasPart(GrassPart part) { return true; }
+
+    /** A relva tem _top, _side e _bottom. */
+    @Override
+    public boolean isMultiTexture(GrassPart part) { return true; }
+
+    @Override
+    public boolean isOpaque(GrassPart part) { return true; }
+
+    /** Ao partir qualquer relva, o jogador recebe terra. */
+    @Override
+    public Item createDrop(GrassPart part) { return new DirtItem(); }
+}

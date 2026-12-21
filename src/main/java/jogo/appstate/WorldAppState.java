@@ -287,6 +287,9 @@ public class WorldAppState extends BaseAppState {
      * Retorna -1 se o item/picareta for insuficiente (o bloco não parte).
      */
     private int requiredClicksToBreak(VoxelBlockType type, Item held) {
+        if (!type.isBreakable()) {
+            return -1; // bloco inquebrável (ex. bedrock): nenhuma ferramenta o parte
+        }
         String name = type.getName().toLowerCase();
         ToolItem tool = (held instanceof ToolItem t) ? t : null;
         boolean isPickaxe = tool != null && tool.getType() == ToolType.PICKAXE;
