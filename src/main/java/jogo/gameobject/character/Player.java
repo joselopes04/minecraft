@@ -1,5 +1,6 @@
 package jogo.gameobject.character;
 
+import jogo.gameobject.item.BedrockItem;
 import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
@@ -8,8 +9,12 @@ import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.GravelItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.IceItem;
 import jogo.gameobject.item.SandItem;
+import jogo.gameobject.item.SnowItem;
 import jogo.inventory.Container;
+import jogo.voxel.GrassPart;
+import jogo.voxel.GrassType;
 import jogo.voxel.StonePart;
 import jogo.voxel.StoneType;
 import jogo.voxel.WoodPart;
@@ -90,6 +95,13 @@ public class Player extends Character {
                 continue;
             personalInventory.addItem(new FamilyItem<>(s, StonePart.RAW, 64));
         }
+        // Relvas de todos os biomas (ao partir dão terra, por isso só se obtêm aqui)
+        for (GrassType g : GrassType.values()) {
+            personalInventory.addItem(new FamilyItem<>(g, GrassPart.BLOCK, 64));
+        }
+        personalInventory.addItem(new SnowItem(64));
+        personalInventory.addItem(new IceItem(64));
+        personalInventory.addItem(new BedrockItem(64));
         // ===== FIM TESTE =====
     }
 
