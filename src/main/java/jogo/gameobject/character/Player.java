@@ -3,11 +3,11 @@ package jogo.gameobject.character;
 import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
+import jogo.gameobject.item.DiamondItem;
 import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.GravelItem;
 import jogo.gameobject.item.Item;
-import jogo.gameobject.item.LavaItem;
 import jogo.gameobject.item.SandItem;
 import jogo.inventory.Container;
 import jogo.voxel.StonePart;
@@ -64,6 +64,7 @@ public class Player extends Character {
         hotbar.addItem(new FurnaceItem(4));
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
         hotbar.addItem(new SandItem(64));
+        hotbar.addItem(new DiamondItem(64));
 
         // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar
         // árvores/minérios) =====
@@ -73,7 +74,6 @@ public class Player extends Character {
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LEAVES, 64));
         hotbar.addItem(new CactusItem(64));
 
-        personalInventory.addItem(new LavaItem(64));
         personalInventory.addItem(new CactusItem(64));
         // Tronco, tábuas e folhas de todas as madeiras exceto carvalho (que já está na
         // hotbar)
