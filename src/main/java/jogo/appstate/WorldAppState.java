@@ -175,7 +175,7 @@ public class WorldAppState extends BaseAppState {
                 if (results.size() > 0 && results.getClosestCollision().getDistance() <= maxEntityDist) {
                     Spatial hitSpatial = results.getClosestCollision().getGeometry();
                     GameObject obj = findRegistered(hitSpatial);
-                    if (obj instanceof Npc npc && !(npc instanceof Ally)) {
+                    if (obj instanceof Npc npc) {
                         Vector3f camDir = cam.getDirection();
                         npc.hit(damage, camDir.x, camDir.z);
                         hitEntity = true;
