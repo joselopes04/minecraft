@@ -3,7 +3,7 @@ package jogo;
 // Este ficheiro contém constantes de vários parâmetros do jogo
 public class WorldConfig {
     public static final class DayNight {
-        public static final float CYCLE_SECONDS = 50f; // Duração do ciclo dia e noite 5min
+        public static final float CYCLE_SECONDS = 300f; // Duração do ciclo dia e noite 5min
         public static final float MIN_BRIGHTNESS = 0.05f; // luminosidade mínima
         public static final float NIGHT_THRESHOLD = 0.25f; // abaixo disto é noite
     }
