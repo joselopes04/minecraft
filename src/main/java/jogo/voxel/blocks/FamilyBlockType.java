@@ -1,6 +1,5 @@
 package jogo.voxel.blocks;
 
-import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.Item;
 import jogo.voxel.BlockFamily;
 import jogo.voxel.BlockPart;
@@ -24,7 +23,7 @@ public class FamilyBlockType<P extends BlockPart> extends VoxelBlockType {
     @Override
     public boolean isOpaque() { return family.isOpaque(part); }
 
-    /** Factory Method: o bloco cria o item que dá ao ser partido. */
+    /** Factory Method: pergunta à família que item dá ao ser partido. */
     @Override
-    public Item createDrop() { return new FamilyItem<>(family, part); }
+    public Item createDrop() { return family.createDrop(part); }
 }

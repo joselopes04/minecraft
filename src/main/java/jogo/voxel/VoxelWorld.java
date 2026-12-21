@@ -241,6 +241,7 @@ public class VoxelWorld {
 
     public boolean breakAt(int x, int y, int z) {
         if (!inBounds(x,y,z)) return false;
+        if (!getBlockType(x, y, z).isBreakable()) return false; // ex. bedrock
         setBlock(x, y, z, VoxelPalette.AIR_ID);
         // Quando um bloco é destruído, liberta o contentor/inventário associado a essa posição
         removeContainer(new BlockPos(x, y, z));

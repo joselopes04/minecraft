@@ -41,6 +41,9 @@ public abstract class VoxelBlockType {
     /** Se true, o bloco cai quando a célula de baixo está livre (ar/líquido). */
     public boolean hasGravity() { return false; }
 
+    /** Se false, o bloco não pode ser partido (ex. bedrock). */
+    public boolean isBreakable() { return true; }
+
     /**
      * Se false, o bloco tem partes transparentes (folhas, cacto, vidro) e os blocos
      * vizinhos continuam a desenhar a face que está encostada a ele.
