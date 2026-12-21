@@ -33,7 +33,7 @@ public class PlayerAppState extends BaseAppState {
     private float pitch = 0f;
 
     // tuning
-    private float moveSpeed = 4.5f; // m/s
+    private float moveSpeed = 30f; // m/s
     private float sprintMultiplier = 1.5f;
     private float mouseSensitivity = 30f; // degrees per mouse analog unit
     private float eyeHeight = 1.7f;
@@ -45,7 +45,7 @@ public class PlayerAppState extends BaseAppState {
 
     private static final Vector3f GRAVITY_GROUND = new Vector3f(0, -28f, 0); // ADICIONADO: gravidade em terra estilo Minecraft (~1.25 blocos de salto, ~0.6s no ar)
     private static final Vector3f GRAVITY_WATER = new Vector3f(0, -12f, 0); // ADICIONADO: gravidade na água (mesmo valor que já era usado)
-    private static final float JUMP_FORCE = 670f; // ADICIONADO: impulso do salto em terra (8.4 m/s * 80 kg), antes era 540
+    private static final float JUMP_FORCE = 1670f; // ADICIONADO: impulso do salto em terra (8.4 m/s * 80 kg), antes era 540
 
     private static final float PLAYER_MASS = 80f;          // massa do PlayerCharacterControl
     private static final float KNOCKBACK_DURATION = 0.25f; // segundos

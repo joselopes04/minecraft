@@ -18,7 +18,7 @@ public class WorldConfig {
     }
 
     public static final class Terrain {
-        public static final long SEED = 666666666; // seed para geração do terreno
+        public static final long SEED = 99; // seed para geração do terreno
         public static final int HEIGHT = 256; // altura máxima do terreno em blocos
         public static final int SPAWN_LEVEL = 80; // Altura z onde o jogador vai nascer
         public static final int RENDER_DISTANCE = 18; // Distância de renderização 

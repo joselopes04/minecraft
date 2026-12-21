@@ -31,9 +31,14 @@ public class ChunkColumn {
             for (int z = 0; z < Chunk.SIZE; z++) {
                 int surfaceHeight = gen.generateTerrainHeight(baseX + x, baseZ + z);
                 Biome biome = gen.getBiome(baseX + x, baseZ + z);
+                TerrainGenerator.LavaLake lake = gen.getLavaLake(baseX + x, baseZ + z);
                 int maxBlockY = Math.min(gen.getHighestBlockY(surfaceHeight), sizeY - 1);
                 for (int y = 0; y <= maxBlockY; y++) {
                     byte blockId = gen.chooseBlockId(y, surfaceHeight, biome);
+                    if (lake != null && y > lake.bottom()) {
+                        if (y <= lake.level()) blockId = VoxelPalette.LAVA_ID;               // Enche a bacia de lava
+                        else if (y <= surfaceHeight) blockId = VoxelPalette.AIR_ID;          // Escava o terreno acima da lava
+                    }
                     if (blockId != VoxelPalette.AIR_ID) {
                         chunks[y / Chunk.SIZE].set(x, y % Chunk.SIZE, z, blockId);
                     }

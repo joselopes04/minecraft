@@ -48,9 +48,9 @@ public class NpcAppState extends BaseAppState {
         };
 
         var spawn = worldState.getRecommendedSpawnPosition();
-        Dog dog = new Dog();
-        dog.setPosition((float) (spawn.x + Math.random() * 4f - 2f), spawn.y, (float) spawn.z);
-        addNpc(dog);
+        // Dog dog = new Dog();
+        // dog.setPosition((float) (spawn.x + Math.random() * 4f - 2f), spawn.y, (float) spawn.z);
+        // addNpc(dog);
         // Os zombies passam a nascer ao longo do tempo (ver trySpawnZombie)
     }
 
