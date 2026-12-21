@@ -88,8 +88,7 @@ public class WorldAppState extends BaseAppState {
         worldNode.addLight(ambient);
 
         sun = new DirectionalLight();
-        sun.setDirection(new Vector3f(-0.35f, -1.3f, -0.25f).normalizeLocal()); // more top-down to reduce harsh
-                                                                                // contrast
+        sun.setDirection(new Vector3f(-0.35f, -1.3f, -0.25f).normalizeLocal()); // more top-down to reduce harsh contrast
         sun.setColor(ColorRGBA.White.mult(0.25f)); // slightly dimmer sun
         worldNode.addLight(sun);
 
@@ -111,6 +110,8 @@ public class WorldAppState extends BaseAppState {
     public void setBrightness(float b) {
         if (ambient != null) ambient.setColor(ColorRGBA.White.mult(0.75f * b));
         if (sun != null) sun.setColor(ColorRGBA.White.mult(0.25f * b));
+    }
+
     /** Carrega já as colunas à volta de pos (usado para pôr o jogador onde estava no save). */
     public void preloadAround(Vector3f pos) {
         voxelWorld.loadAround(pos, 2, physicsSpace);
