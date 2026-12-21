@@ -1,16 +1,18 @@
 package jogo.voxel;
 
 import jogo.voxel.blocks.AirBlockType;
+import jogo.voxel.blocks.BedrockBlockType;
 import jogo.voxel.blocks.CactusBlockType;
 import jogo.voxel.blocks.ChestBlockType;
 import jogo.voxel.blocks.CraftingTableBlockType;
 import jogo.voxel.blocks.DirtBlockType;
 import jogo.voxel.blocks.FamilyBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
-import jogo.voxel.blocks.GrassBlockType;
 import jogo.voxel.blocks.GravelBlockType;
+import jogo.voxel.blocks.IceBlockType;
 import jogo.voxel.blocks.LavaBlockType;
 import jogo.voxel.blocks.SandBlockType;
+import jogo.voxel.blocks.SnowBlockType;
 import jogo.voxel.blocks.WaterBlockType;
 import jogo.voxel.blocks.WoodBlockType;
 
@@ -30,7 +32,7 @@ import jogo.voxel.blocks.WoodBlockType;
  *   90–99    blocos interativos
  *   100–109  pedras polidas    -> 100 + StoneType.index()
  *   110–119  tijolos de pedra  -> 110 + StoneType.index()
- *   120–127  construção (reservado)
+ *   120–127  relvas            -> 120 + GrassType.index() (exceto PLAINS, que fica no id 3)
  *   128–140  crafts (reservado)
  */
 public class VoxelPalette {
@@ -76,9 +78,10 @@ public class VoxelPalette {
     public static final int LEAVES_START      = 70,  LEAVES_END      = 79;
     public static final int PLANT_START       = 80,  PLANT_END       = 89;
     public static final int INTERACTIVE_START = 90,  INTERACTIVE_END = 99;
-    public static final int BUILDING_START    = 100, BUILDING_END    = 127;
+    public static final int BUILDING_START    = 100, BUILDING_END    = 119;
     public static final int POLISHED_STONE_START = 100, POLISHED_STONE_END = 109;
     public static final int STONE_BRICKS_START   = 110, STONE_BRICKS_END   = 119;
+    public static final int GRASS_START       = 120, GRASS_END       = 127;
 
     // ---------- Ar ----------
     public static final byte AIR_ID = 0;
@@ -88,6 +91,27 @@ public class VoxelPalette {
     public static final byte GRASS_ID  = 3;
     public static final byte SAND_ID   = 4;
     public static final byte GRAVEL_ID = 5;
+    public static final byte SNOW_ID   = 6;
+    public static final byte ICE_ID    = 7;
+    public static final byte BEDROCK_ID = 8;
+
+    // ---------- Relvas (3 = planícies, 120–127 restantes) ----------
+    /**
+     * Id do bloco de uma relva, ex. grassId(SNOW) = 126.
+     * A relva das planícies é a relva original e mantém o id 3 (saves antigos continuam válidos).
+     */
+    public static byte grassId(GrassType g) {
+        if (g == GrassType.PLAINS) return GRASS_ID;
+        return (byte) (GRASS_START + g.index());
+    }
+
+    // Atalhos com nome para cada relva (o valor vem sempre de grassId, não mudar à mão)
+    public static final byte PLAINS_GRASS_ID  = grassId(GrassType.PLAINS);  // 3
+    public static final byte SAVANNA_GRASS_ID = grassId(GrassType.SAVANNA); // 122
+    public static final byte FOREST_GRASS_ID  = grassId(GrassType.FOREST);  // 123
+    public static final byte JUNGLE_GRASS_ID  = grassId(GrassType.JUNGLE);  // 124
+    public static final byte SWAMP_GRASS_ID   = grassId(GrassType.SWAMP);   // 125
+    public static final byte SNOW_GRASS_ID    = grassId(GrassType.SNOW);    // 126
 
     // ---------- Pedras (10–19 naturais, 100–109 polidas, 110–119 tijolos) ----------
     public static byte stoneId(StoneType s) { return stoneId(s, StonePart.RAW); }
@@ -199,9 +223,14 @@ public class VoxelPalette {
 
         // Terreno
         p.register(DIRT_ID,   new DirtBlockType());
-        p.register(GRASS_ID,  new GrassBlockType());
         p.register(SAND_ID,   new SandBlockType());
         p.register(GRAVEL_ID, new GravelBlockType());
+        p.register(SNOW_ID,   new SnowBlockType());
+        p.register(ICE_ID,    new IceBlockType());
+        p.register(BEDROCK_ID, new BedrockBlockType());
+
+        // Relvas: uma por bioma (a das planícies fica no id 3)
+        p.registerFamily(GrassType.values(), GrassPart.values());
 
         // Pedras: um bloco por cada variante que a pedra tem (natural, polida, tijolos)
         p.registerFamily(StoneType.values(), StonePart.values());
