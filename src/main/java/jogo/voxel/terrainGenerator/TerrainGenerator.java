@@ -33,8 +33,8 @@ public class TerrainGenerator {
     private static final int DEEPSLATE_LEVEL = 20; // Abaixo desta altura a pedra (e os minérios) passam a deepslate
 
     // Parâmetros dos lagos de lava
-    private static final int LAVA_CELL = 64;              // O mundo é dividido em células de 128x128; cada uma tem no máximo 1 lago
-    private static final double LAVA_LAKE_CHANCE = 1;   // Probabilidade de uma célula ter lago (~1 em cada 12)
+    private static final int LAVA_CELL = 64;              // O mundo é dividido em células de 64x64; cada uma tem no máximo 1 lago
+    private static final double LAVA_LAKE_CHANCE = 0.5;   // Probabilidade de uma célula ter lago 1 em 2
     private static final int LAVA_MIN_RADIUS = 4;
     private static final int LAVA_MAX_RADIUS = 8;
     private static final int LAVA_MIN_DEPTH = 2;
