@@ -49,6 +49,8 @@ public class WorldAppState extends BaseAppState {
     private Node worldNode;
     private VoxelWorld voxelWorld;
     private com.jme3.math.Vector3f spawnPosition;
+    private AmbientLight ambient;
+    private DirectionalLight sun;
 
     private final int saveSlot;
     private SaveGame save; // null = mundo novo
@@ -81,13 +83,12 @@ public class WorldAppState extends BaseAppState {
         rootNode.attachChild(worldNode);
 
         // Lighting
-        AmbientLight ambient = new AmbientLight();
+        ambient = new AmbientLight();
         ambient.setColor(ColorRGBA.White.mult(0.75f));
         worldNode.addLight(ambient);
 
-        DirectionalLight sun = new DirectionalLight();
-        sun.setDirection(new Vector3f(-0.35f, -1.3f, -0.25f).normalizeLocal()); // more top-down to reduce harsh
-                                                                                // contrast
+        sun = new DirectionalLight();
+        sun.setDirection(new Vector3f(-0.35f, -1.3f, -0.25f).normalizeLocal()); // more top-down to reduce harsh contrast
         sun.setColor(ColorRGBA.White.mult(0.25f)); // slightly dimmer sun
         worldNode.addLight(sun);
 
@@ -103,6 +104,12 @@ public class WorldAppState extends BaseAppState {
             save = null; // liberta a memória dos blocos
         }
         worldNode.attachChild(voxelWorld.getNode());
+    }
+
+    // Ajusta as luzes do mundo à luminosidade do ciclo dia/noite (1 = dia)
+    public void setBrightness(float b) {
+        if (ambient != null) ambient.setColor(ColorRGBA.White.mult(0.75f * b));
+        if (sun != null) sun.setColor(ColorRGBA.White.mult(0.25f * b));
     }
 
     /** Carrega já as colunas à volta de pos (usado para pôr o jogador onde estava no save). */

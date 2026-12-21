@@ -10,6 +10,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.system.AppSettings;
 
+import jogo.appstate.DayNightAppState;
 import jogo.appstate.HudAppState;
 import jogo.appstate.InputAppState;
 import jogo.appstate.InteractionAppState;
@@ -47,7 +48,8 @@ public class Jogo extends SimpleApplication {
         settings.setTitle("Test");
         settings.setWidth(1280);
         settings.setHeight(720);
-        settings.setGammaCorrection(true); // enable sRGB gamma-correct rendering
+        settings.setGammaCorrection(false); // enable sRGB gamma-correct rendering
+        settings.setVSync(false);
         app.setSettings(settings);
         app.start();
     }
@@ -87,6 +89,7 @@ public class Jogo extends SimpleApplication {
         RenderIndex renderIndex = new RenderIndex();
         world.setRenderIndex(renderIndex);
         stateManager.attach(new RenderAppState(rootNode, assetManager, registry, renderIndex));
+        stateManager.attach(new DayNightAppState()); // Ciclo dia e noite
 
         // Shared Player instance for decoupling and consistency across systems
         // A mesma instância da entidade lógica Player é partilhada entre os AppStates:

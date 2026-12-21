@@ -88,6 +88,7 @@ public abstract class VoxelBlockType {
         if (m == null) {
             m = loadBlockMaterial(assetManager, texturePath); // Cutout/Liquid continuam a personalizar aqui
             materialCache.put(texturePath, m);
+            BlockLighting.register(m); // dia/noite: o material passa a seguir a luminosidade global
         }
         return m;
     }
