@@ -1,6 +1,5 @@
 package jogo.gameobject.character;
 
-import jogo.gameobject.item.BedrockItem;
 import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
@@ -101,7 +100,6 @@ public class Player extends Character {
         }
         personalInventory.addItem(new SnowItem(64));
         personalInventory.addItem(new IceItem(64));
-        personalInventory.addItem(new BedrockItem(64));
         // ===== FIM TESTE =====
     }
 
