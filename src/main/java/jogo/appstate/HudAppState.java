@@ -28,9 +28,12 @@ import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
 
 import jogo.gameobject.character.Player;
+import jogo.gameobject.item.ArmorItem;
+import jogo.gameobject.item.ArmorType;
 import jogo.gameobject.item.CraftingManager;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.SmeltingManager;
+import jogo.gameobject.item.ToolItem;
 import jogo.inventory.Container;
 import jogo.voxel.blocks.CraftingTableBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
@@ -384,6 +387,15 @@ public class HudAppState extends BaseAppState {
             return; // Impede colocar itens manualmente no slot de resultado do inventário
         }
 
+        // Só permite colocar a peça de armadura correspondente nos slots 32..35
+        if (isPersonalInventory && targetContainer == openContainer
+                && slotIdx >= Player.ARMOR_SLOT_START && slotIdx <= Player.BOOTS_SLOT
+                && heldItem != null) {
+            if (!(heldItem instanceof ArmorItem armor) || !isMatchingArmorSlot(armor, slotIdx)) {
+                return;
+            }
+        }
+
         if (isFurnace && targetContainer == openContainer && slotIdx == FurnaceBlockType.RESULT_SLOT) {
             if (slotItem != null) {
                 if (heldItem == null) {
@@ -483,6 +495,16 @@ public class HudAppState extends BaseAppState {
         rebuildHeldItemUI();
     }
 
+    private boolean isMatchingArmorSlot(ArmorItem armor, int slotIdx) {
+        return switch (slotIdx) {
+            case Player.HELMET_SLOT -> armor.getType() == ArmorType.HELMET;
+            case Player.CHESTPLATE_SLOT -> armor.getType() == ArmorType.CHESTPLATE;
+            case Player.LEGGINGS_SLOT -> armor.getType() == ArmorType.LEGGINGS;
+            case Player.BOOTS_SLOT -> armor.getType() == ArmorType.BOOTS;
+            default -> false;
+        };
+    }
+
     private SlotHitbox findHitboxAt(float px, float py) {
         for (SlotHitbox box : containerHitboxes) {
             if (box.contains(px, py))
@@ -514,7 +536,8 @@ public class HudAppState extends BaseAppState {
 
         int size = container.getSize();
         boolean isCraftingTable = CraftingTableBlockType.CONTAINER_TITLE.equals(container.getTitle()) && size == 10;
-        boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(container.getTitle()) && size == 32;
+        boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(container.getTitle())
+                && size == Player.PERSONAL_INV_TOTAL_SIZE;
         boolean isFurnace = FurnaceBlockType.CONTAINER_TITLE.equals(container.getTitle()) && size == FurnaceBlockType.SIZE;
         int displaySize = isPersonalInventory ? Player.INV_SIZE : size;
 
@@ -678,6 +701,37 @@ public class HudAppState extends BaseAppState {
         }
 
         if (isPersonalInventory) {
+            // 0. Slots de Armadura (slots 32, 33, 34, 35) em linha no topo esquerdo
+            float armorStartX = panelX + panelPadding;
+            float armorY = panelY + panelH - 46f - slotSize - (slotSize + slotPadding) / 2f;
+            String[] armorLabels = { "C", "P", "L", "B" }; // Capacete, Peitoral, Calças (Leggings), Botas
+
+            for (int i = 0; i < 4; i++) {
+                int slotIdx = Player.ARMOR_SLOT_START + i;
+                float sx = armorStartX + i * (slotSize + slotPadding);
+
+                Geometry slotGeom = new Geometry("ArmorSlot_" + i, new Quad(slotSize, slotSize));
+                slotGeom.setMaterial(slotMat);
+                slotGeom.setLocalTranslation(sx, armorY, 1);
+                containerNode.attachChild(slotGeom);
+
+                containerHitboxes.add(new SlotHitbox(container, slotIdx, sx, armorY, slotSize));
+
+                Item armorItem = container.getItem(slotIdx);
+                if (armorItem != null) {
+                    attachItemVisual(containerNode, armorItem, sx, armorY, slotSize, 2);
+                } else {
+                    BitmapText label = new BitmapText(font);
+                    label.setSize(font.getCharSet().getRenderedSize() * 0.9f);
+                    label.setColor(new ColorRGBA(0.6f, 0.6f, 0.65f, 0.6f));
+                    label.setText(armorLabels[i]);
+                    float lx = sx + (slotSize - label.getLineWidth()) / 2f;
+                    float ly = armorY + (slotSize + label.getLineHeight()) / 2f;
+                    label.setLocalTranslation(lx, ly, 2);
+                    containerNode.attachChild(label);
+                }
+            }
+
             // 1. Grelha 2x2 (slots 27, 28, 29, 30) no topo direito
             float craftStartX = panelX + panelW - panelPadding - (3 * slotSize + 2 * slotPadding + 24f);
             float craftStartY = panelY + panelH - 46f - slotSize;
@@ -912,8 +966,8 @@ public class HudAppState extends BaseAppState {
 
     /**
      * Desenha o ícone texturizado do item (ex: Textures/Blocos/stone.png) e a
-     * respetiva quantidade
-     * no canto inferior direito do slot.
+     * respetiva quantidade no canto inferior direito do slot.
+     * Se for uma ferramenta ou armadura desgastada, desenha também a barra de durabilidade.
      */
     private void attachItemVisual(Node parent, Item item, float sx, float sy, float slotSize, int zBase) {
         Material iconMat = getItemIconMaterial(item.getTexturePath());
@@ -949,6 +1003,43 @@ public class HudAppState extends BaseAppState {
             float qy = sy + 14f;
             qtyText.setLocalTranslation(qx, qy, zBase + 1);
             parent.attachChild(qtyText);
+        }
+
+        // Barra de durabilidade para ferramentas e armaduras (só aparece quando já têm desgaste)
+        float durabilityRatio = 1f;
+        if (item instanceof ToolItem tool) {
+            durabilityRatio = tool.getDurabilityRatio();
+        } else if (item instanceof ArmorItem armor) {
+            durabilityRatio = armor.getDurabilityRatio();
+        }
+
+        if (durabilityRatio < 1f) {
+            float barW = slotSize - 8f;
+            float barH = 4f;
+            float bx = sx + 4f;
+            float by = sy + 3f;
+
+            // Fundo escuro da barra
+            Geometry bgBar = new Geometry("DurabilityBG", new Quad(barW, barH));
+            Material bgBarMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+            bgBarMat.setColor("Color", new ColorRGBA(0.05f, 0.05f, 0.05f, 0.9f));
+            bgBarMat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
+            bgBar.setMaterial(bgBarMat);
+            bgBar.setLocalTranslation(bx, by, zBase + 2);
+            parent.attachChild(bgBar);
+
+            // Preenchimento colorido (verde > 50%, amarelo > 25%, vermelho <= 25%)
+            float fillW = Math.max(1f, barW * Math.max(0f, durabilityRatio));
+            ColorRGBA barColor = durabilityRatio > 0.5f
+                    ? ColorRGBA.Green
+                    : (durabilityRatio > 0.25f ? ColorRGBA.Yellow : ColorRGBA.Red);
+
+            Geometry fillBar = new Geometry("DurabilityFill", new Quad(fillW, barH));
+            Material fillBarMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+            fillBarMat.setColor("Color", barColor);
+            fillBar.setMaterial(fillBarMat);
+            fillBar.setLocalTranslation(bx, by, zBase + 3);
+            parent.attachChild(fillBar);
         }
     }
 

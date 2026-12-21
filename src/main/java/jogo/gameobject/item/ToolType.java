@@ -28,6 +28,26 @@ public enum ToolType {
                 s, null, null
             );
         }
+    },
+    SHOVEL("shovel", 1.5f) {
+        @Override
+        public List<Predicate<Item>> pattern(Predicate<Item> m, Predicate<Item> s) {
+            return Arrays.asList(
+                m, null, null,
+                s, null, null,
+                s, null, null
+            );
+        }
+    },
+    AXE("axe", 3f) {
+        @Override
+        public List<Predicate<Item>> pattern(Predicate<Item> m, Predicate<Item> s) {
+            return Arrays.asList(
+                m, m, null,
+                m, s, null,
+                null, s, null
+            );
+        }
     };
 
     private final String suffix;

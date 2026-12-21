@@ -1,5 +1,6 @@
 package jogo.gameobject.character;
 
+import jogo.gameobject.item.ArmorItem;
 import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
@@ -49,12 +50,18 @@ public class Player extends Character {
     public static final int INV_SIZE = 27; // Slots 0..26
     public static final int CRAFT_GRID_START = 27; // Slots 27, 28, 29, 30 (grelha 2x2)
     public static final int CRAFT_RESULT_SLOT = 31; // Slot 31 (resultado)
+    public static final int ARMOR_SLOT_START = 32; // Slots 32..35 (armadura)
+    public static final int HELMET_SLOT = 32;
+    public static final int CHESTPLATE_SLOT = 33;
+    public static final int LEGGINGS_SLOT = 34;
+    public static final int BOOTS_SLOT = 35;
+    public static final int PERSONAL_INV_TOTAL_SIZE = 36;
 
     /**
      * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais + grelha
-     * 2x2 de crafting e o resultado).
+     * 2x2 de crafting, o resultado e 4 slots de armadura).
      */
-    private final Container personalInventory = new Container(INVENTORY_TITLE, 32);
+    private final Container personalInventory = new Container(INVENTORY_TITLE, PERSONAL_INV_TOTAL_SIZE);
 
     public Player() {
         super("Player", 100);
@@ -148,6 +155,36 @@ public class Player extends Character {
     }
 
     /**
+     * Calcula a redução total de dano somando todas as peças de armadura equipadas.
+     */
+    public float getTotalArmorDefense() {
+        float total = 0f;
+        for (int i = ARMOR_SLOT_START; i <= BOOTS_SLOT; i++) {
+            if (personalInventory.getItem(i) instanceof ArmorItem armor) {
+                total += armor.getDamageReduction();
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Gasta durabilidade em todas as peças de armadura equipadas.
+     * Remove automaticamente qualquer peça cuja durabilidade chegue a 0.
+     */
+    private void damageEquippedArmor(int amount) {
+        if (amount <= 0)
+            return;
+        for (int i = ARMOR_SLOT_START; i <= BOOTS_SLOT; i++) {
+            if (personalInventory.getItem(i) instanceof ArmorItem armor) {
+                if (armor.consumeDurability(amount)) {
+                    personalInventory.setItem(i, null);
+                    System.out.println("[Player] A tua peça de armadura partiu: " + armor.getName());
+                }
+            }
+        }
+    }
+
+    /**
      * Retorna o inventário pessoal (próprio) do jogador.
      */
     public Container getPersonalInventory() {
@@ -198,8 +235,15 @@ public class Player extends Character {
 
     @Override
     public void takeDamage(int amount) {
-        super.takeDamage(amount);
-        System.out.println("[Player] Dano: -" + amount + " | Vida: " + getHealth() + "/" + getMaxHealth());
+        if (amount <= 0)
+            return;
+        float defense = getTotalArmorDefense();
+        // Aplica a redução de dano da armadura, garantindo pelo menos 1 de dano se recebeu ataque
+        int reducedDamage = Math.max(1, Math.round(amount - defense));
+        damageEquippedArmor(1);
+        super.takeDamage(reducedDamage);
+        System.out.println("[Player] Dano recebido: -" + reducedDamage + " (bruto: " + amount + ", defesa: " + defense
+                + ") | Vida: " + getHealth() + "/" + getMaxHealth());
     }
 
     @Override
