@@ -3,6 +3,7 @@ package jogo.voxel;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.scene.Node;
 
+import jogo.voxel.terrainGenerator.Biome;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 
 /** Uma coluna vertical de chunks (toda a altura do mundo) na posição (cx, cz). */
@@ -28,10 +29,11 @@ public class ChunkColumn {
         int baseX = pos.x() * Chunk.SIZE, baseZ = pos.z() * Chunk.SIZE;
         for (int x = 0; x < Chunk.SIZE; x++) {
             for (int z = 0; z < Chunk.SIZE; z++) {
-                int surfaceHeight = gen.getSurfaceHeight(baseX + x, baseZ + z);
+                int surfaceHeight = gen.generateTerrainHeight(baseX + x, baseZ + z);
+                Biome biome = gen.getBiome(baseX + x, baseZ + z);
                 int maxBlockY = Math.min(gen.getHighestBlockY(surfaceHeight), sizeY - 1);
                 for (int y = 0; y <= maxBlockY; y++) {
-                    byte blockId = gen.getBlockIdAt(y, surfaceHeight);
+                    byte blockId = gen.chooseBlockId(y, surfaceHeight, biome);
                     if (blockId != VoxelPalette.AIR_ID) {
                         chunks[y / Chunk.SIZE].set(x, y % Chunk.SIZE, z, blockId);
                     }
