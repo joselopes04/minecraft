@@ -25,6 +25,7 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
     private volatile boolean toggleShadingRequested;
     private volatile boolean respawnRequested;
     private volatile boolean interactRequested;
+    private volatile boolean saveRequested;
     private volatile int requestedHotbarSlot = -1;
     private volatile int hotbarScrollDelta = 0;
     private float mouseDX, mouseDY;
@@ -56,6 +57,8 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         im.addMapping("Respawn", new KeyTrigger(KeyInput.KEY_R));
         // Interact (E)
         im.addMapping("Interact", new KeyTrigger(KeyInput.KEY_E));
+        // Guardar mundo (F5)
+        im.addMapping("SaveWorld", new KeyTrigger(KeyInput.KEY_F5));
         // Hotbar slots (1-9) e scroll do rato
         im.addMapping("Hotbar1", new KeyTrigger(KeyInput.KEY_1));
         im.addMapping("Hotbar2", new KeyTrigger(KeyInput.KEY_2));
@@ -69,7 +72,7 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         im.addMapping("HotbarScrollUp", new MouseAxisTrigger(MouseInput.AXIS_WHEEL, false));
         im.addMapping("HotbarScrollDown", new MouseAxisTrigger(MouseInput.AXIS_WHEEL, true));
 
-        im.addListener(this, "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Jump", "Sprint", "ToggleMouse", "Break", "Place", "ToggleShading", "Respawn", "Interact",
+        im.addListener(this, "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Jump", "Sprint", "ToggleMouse", "Break", "Place", "ToggleShading", "Respawn", "Interact", "SaveWorld",
                 "Hotbar1", "Hotbar2", "Hotbar3", "Hotbar4", "Hotbar5", "Hotbar6", "Hotbar7", "Hotbar8", "Hotbar9");
         im.addListener(this, "MouseX+", "MouseX-", "MouseY+", "MouseY-", "HotbarScrollUp", "HotbarScrollDown");
     }
@@ -93,6 +96,7 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         im.deleteMapping("ToggleShading");
         im.deleteMapping("Respawn");
         im.deleteMapping("Interact");
+        im.deleteMapping("SaveWorld");
         for (int i = 1; i <= 9; i++) {
             im.deleteMapping("Hotbar" + i);
         }
@@ -150,6 +154,9 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
                 // Permite acionar a interação mesmo se o cursor estiver livre (mouseCaptured == false),
                 // possibilitando ao jogador pressionar 'E' para fechar janelas de inventário abertas.
                 if (isPressed) interactRequested = true;
+            }
+            case "SaveWorld" -> {
+                if (isPressed) saveRequested = true;
             }
             // Seleção direta dos 9 slots da hotbar (teclas 1-9) apenas durante o jogo ativo
             case "Hotbar1" -> { if (isPressed && mouseCaptured) requestedHotbarSlot = 0; }
@@ -234,6 +241,13 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
     public boolean consumeRespawnRequested() {
         boolean r = respawnRequested;
         respawnRequested = false;
+        return r;
+    }
+
+    /** Consome o pedido de guardar o mundo (F5). */
+    public boolean consumeSaveRequested() {
+        boolean r = saveRequested;
+        saveRequested = false;
         return r;
     }
 

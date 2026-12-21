@@ -268,6 +268,40 @@ public class VoxelWorld {
         containers.remove(pos);
     }
 
+    /** Os inventários dos baús/fornalhas, para gravar e carregar. */
+    public Map<BlockPos, Container> getContainers() {
+        return containers;
+    }
+
+    // ---------- Gravar / carregar ----------
+
+    /**
+     * Blocos de todas as colunas que o jogador alterou (carregadas ou já descarregadas).
+     * As outras não precisam de ser guardadas: voltam a ser geradas iguais pela seed.
+     */
+    public HashMap<ChunkPos, byte[]> exportModifiedColumns() {
+        HashMap<ChunkPos, byte[]> out = new HashMap<>();
+        for (ChunkColumn col : savedColumns.values()) out.put(col.getPos(), col.exportBlocks());
+        for (ChunkColumn col : columns.values()) {
+            if (col.isModified()) out.put(col.getPos(), col.exportBlocks());
+        }
+        return out;
+    }
+
+    /**
+     * Repõe as colunas guardadas. Ficam em savedColumns, por isso são usadas em vez do
+     * gerador quando o jogador se aproximar (ver ensureGenerated).
+     */
+    public void importColumns(Map<ChunkPos, byte[]> data) {
+        int expected = chunkCountY * chunkSize * chunkSize * chunkSize;
+        for (Map.Entry<ChunkPos, byte[]> e : data.entrySet()) {
+            if (e.getValue().length != expected) continue; // altura do mundo mudou: gera-se de novo
+            ChunkColumn col = new ChunkColumn(e.getKey(), chunkCountY);
+            col.importBlocks(e.getValue());
+            savedColumns.put(e.getKey(), col);
+        }
+    }
+
     /**
      * Retorna o VoxelBlockType presente nas coordenadas inteiras fornecidas,
      * convertendo o ID do bloco através da paleta do mundo.
