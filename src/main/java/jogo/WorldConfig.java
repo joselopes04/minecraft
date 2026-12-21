@@ -1,12 +1,27 @@
 package jogo;
 
+// Este ficheiro contém constantes de vários parâmetros do jogo
 public class WorldConfig {
+    public static final class DayNight {
+        public static final float CYCLE_SECONDS = 300f; // Duração do ciclo dia e noite 5min
+        public static final float MIN_BRIGHTNESS = 0.05f; // luminosidade mínima
+        public static final float NIGHT_THRESHOLD = 0.25f; // abaixo disto é noite
+    }
+    public static final class Spawning {
+        public static final float INTERVAL = 7f; // segundos entre spawns na primeira noite
+        public static final float DIFFICULTY_FACTOR = 0.85f; // intervalo × 0.85 por cada dia que passa
+        public static final float MIN_INTERVAL = 1.5f; // intervalo mínimo
+        public static final float BABY_CHANCE = 0.1f; //taxa de spawn dos BabyZombies
+        public static final float MIN_DIST = 24f; // distância mínima ao jogador
+        public static final float MAX_DIST = 100f; // distância máxima ao jogador
+        public static final int ATTEMPTS = 6; // tentativas para encontrar chão válido
+    }
 
     public static final class Terrain {
         public static final long SEED = 1; // seed para geração do terreno
         public static final int HEIGHT = 256; // altura máxima do terreno em blocos
-        public static final int SPAWN_LEVEL = 80; // nível de spawn recomendado
-        public static final int RENDER_DISTANCE = 14; // raio de colunas visíveis à volta do jogador (8 × 16 = 128 blocos)
+        public static final int SPAWN_LEVEL = 80; // Altura z onde o jogador vai nascer
+        public static final int RENDER_DISTANCE = 14; // Distância de renderização 
         public static final int COLUMNS_PER_FRAME = 2; // colunas geradas / construídas por frame (evita engasgos)
     }
 }

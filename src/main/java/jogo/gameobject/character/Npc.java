@@ -116,6 +116,30 @@ public abstract class Npc extends Character {
         return false;
     }
 
+    // Raio (no plano XZ) usado nas colisões entre NPCs
+    public float getCollisionRadius() {
+        return 0.4f;
+    }
+
+    // Empurra o NPC (colisões entre NPCs) sem mudar a direção para onde está virado.
+    // Não empurra para dentro de paredes nem para terreno não carregado.
+    public boolean pushBy(float dx, float dz, WorldQuery world) {
+        float nx = position.x + dx;
+        float nz = position.z + dz;
+        int ground = world.getGroundHeight((int) Math.floor(nx), (int) Math.floor(nz));
+
+        if (ground >= 0 && ground + 1 - position.y <= DEFAULT_MAX_JUMP) {
+            position.x = nx;
+            position.z = nz;
+            // Só ajusta a altura se não estiver a meio de um knockback (no ar)
+            if (knockbackVelY == 0f) {
+                position.y = ground + 1;
+            }
+            return true;
+        }
+        return false;
+    }
+
     public void hit(int damage, float dirX, float dirZ) {
         hit(damage, dirX, dirZ, 8f, 4.5f);
     }
