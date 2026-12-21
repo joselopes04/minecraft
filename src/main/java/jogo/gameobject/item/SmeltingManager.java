@@ -41,7 +41,7 @@ public class SmeltingManager {
             () -> new FamilyItem<>(StoneType.STONE, StonePart.POLISHED)
         ));
 
-        // Minérios (OrePart.ORE) -> quantidade aleatória do recurso quando fundido
+        // Minérios (OrePart.ORE e DEEPSLATE_ORE) -> quantidade aleatória do recurso quando fundido
         addOreRecipe(OreType.COAL, CoalItem::new, 2, 8);
         addOreRecipe(OreType.IRON, IronIngotItem::new, 2, 6);
         addOreRecipe(OreType.GOLD, GoldIngotItem::new, 1, 6);
@@ -71,7 +71,8 @@ public class SmeltingManager {
 
     private static void addOreRecipe(OreType ore, Supplier<Item> factory, int min, int max) {
         RECIPES.add(new SmeltRecipe(
-            item -> item instanceof FamilyItem<?> f && f.getFamily() == ore && f.getPart() == OrePart.ORE,
+            item -> item instanceof FamilyItem<?> f && f.getFamily() == ore
+                    && (f.getPart() == OrePart.ORE || f.getPart() == OrePart.DEEPSLATE_ORE),
             () -> {
                 Item result = factory.get();
                 result.setQuantity(ThreadLocalRandom.current().nextInt(min, max + 1));
