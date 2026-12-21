@@ -149,7 +149,8 @@ public class WorldAppState extends BaseAppState {
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
             Item held = (playerAppState != null) ? playerAppState.getPlayer().getSelectedItem() : null;
-            int damage = (held instanceof ToolItem tool) ? Math.round(tool.get()) : 5;
+            int handDamage = 5;
+            int damage = handDamage + ((held instanceof ToolItem tool) ? Math.round(tool.get()) : 0);
             boolean isSword = (held instanceof ToolItem tool && tool.getType() == ToolType.SWORD);
 
             boolean hitEntity = false;
