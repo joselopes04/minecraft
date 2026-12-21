@@ -46,12 +46,6 @@ public class NpcAppState extends BaseAppState {
                 return voxelWorld.getTopSolidY(x, z);
             }
         };
-
-        var spawn = worldState.getRecommendedSpawnPosition();
-        Dog dog = new Dog();
-        dog.setPosition((float) (spawn.x + Math.random() * 4f - 2f), spawn.y, (float) spawn.z);
-        addNpc(dog);
-        // Os zombies passam a nascer ao longo do tempo (ver trySpawnZombie)
     }
 
     // Adiciona um NPC à lista de NPCs ativos e registra no GameRegistry
