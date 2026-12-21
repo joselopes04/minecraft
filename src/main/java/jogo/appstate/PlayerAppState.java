@@ -6,6 +6,7 @@ import com.jme3.asset.AssetManager;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.bullet.control.BetterCharacterControl;
 import com.jme3.light.PointLight;
+import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
@@ -20,7 +21,7 @@ public class PlayerAppState extends BaseAppState {
     private final Node rootNode;
     private final AssetManager assetManager;
     private final Camera cam;
-    private final InputAppState input;  
+    private final InputAppState input;
     private final PhysicsSpace physicsSpace;
     private final WorldAppState world;
     private Node playerNode;
@@ -33,7 +34,7 @@ public class PlayerAppState extends BaseAppState {
 
     // tuning
     private float moveSpeed = 4.5f; // m/s
-    private float sprintMultiplier = 1.3f;
+    private float sprintMultiplier = 1.5f;
     private float mouseSensitivity = 30f; // degrees per mouse analog unit
     private float eyeHeight = 1.7f;
 
@@ -103,6 +104,9 @@ public class PlayerAppState extends BaseAppState {
             }
         }
 
+        // Repõe a cor do céu depois de as colunas iniciais do mundo estarem carregadas
+        app.getViewPort().setBackgroundColor(new ColorRGBA(0.5f, 0.7f, 1.0f, 1f));
+
         playerNode = new Node("Player");
         rootNode.attachChild(playerNode);
 
@@ -115,7 +119,7 @@ public class PlayerAppState extends BaseAppState {
         characterControl.setGravity(GRAVITY_GROUND); // ALTERADO: usa GRAVITY_GROUND (-28) em vez de -20, para ser igual à gravidade ao sair da água
 
         playerLight = new PointLight();
-        playerLight.setColor(new com.jme3.math.ColorRGBA(0.6f, 0.55f, 0.5f, 1f));
+        playerLight.setColor(new ColorRGBA(0.6f, 0.55f, 0.5f, 1f));
         playerLight.setRadius(12f);
         //rootNode.addLight(playerLight);
 
@@ -259,6 +263,10 @@ public class PlayerAppState extends BaseAppState {
     private void respawn() {
         characterControl.setWalkDirection(Vector3f.ZERO);
         characterControl.warp(spawnPosition);
+        if (characterControl.getRigidBody() != null) {
+            // zera a velocidade para não continuar a cair se renascer do void
+            characterControl.getRigidBody().setLinearVelocity(Vector3f.ZERO);
+        }
         this.yaw = 0f;
         this.pitch = -1.4f;
         applyViewToCamera();

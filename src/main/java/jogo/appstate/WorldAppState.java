@@ -21,9 +21,14 @@ import com.jme3.scene.Spatial;
 import jogo.WorldConfig;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.GameObject;
+import jogo.gameobject.character.Ally;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolItem;
+import jogo.gameobject.item.ToolMaterial;
+import jogo.gameobject.item.ToolType;
+import jogo.interaction.BlockPos;
 import jogo.save.SaveGame;
 import jogo.voxel.Chunk;
 import jogo.voxel.VoxelBlockType;
@@ -48,6 +53,8 @@ public class WorldAppState extends BaseAppState {
     private final int saveSlot;
     private SaveGame save; // null = mundo novo
     private long seed;
+    private BlockPos miningTarget;
+    private int miningClicks;
 
     public WorldAppState(Node rootNode, AssetManager assetManager, PhysicsSpace physicsSpace, Camera cam,
             InputAppState input, int saveSlot, SaveGame save) {
@@ -141,6 +148,10 @@ public class WorldAppState extends BaseAppState {
 
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
+            Item held = (playerAppState != null) ? playerAppState.getPlayer().getSelectedItem() : null;
+            int damage = (held instanceof ToolItem tool) ? Math.round(tool.get()) : 5;
+            boolean isSword = (held instanceof ToolItem tool && tool.getType() == ToolType.SWORD);
+
             boolean hitEntity = false;
             var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
             float maxEntityDist = hit
@@ -156,10 +167,23 @@ public class WorldAppState extends BaseAppState {
                 if (results.size() > 0 && results.getClosestCollision().getDistance() <= maxEntityDist) {
                     Spatial hitSpatial = results.getClosestCollision().getGeometry();
                     GameObject obj = findRegistered(hitSpatial);
-                    if (obj instanceof Npc npc) {
+                    if (obj instanceof Npc npc && !(npc instanceof Ally)) {
                         Vector3f camDir = cam.getDirection();
-                        npc.hit(20, camDir.x, camDir.z);
+                        npc.hit(damage, camDir.x, camDir.z);
                         hitEntity = true;
+
+                        // Ataque em área da espada: acerta outros mobs próximos, exceto Ally
+                        if (isSword && gameObjects instanceof Node goNode) {
+                            Vector3f hitPoint = results.getClosestCollision().getContactPoint();
+                            for (Spatial child : goNode.getChildren()) {
+                                GameObject other = findRegistered(child);
+                                if (other instanceof Npc otherNpc && !(otherNpc instanceof Ally) && otherNpc != npc) {
+                                    if (child.getWorldTranslation().distance(hitPoint) <= 3.0f) {
+                                        otherNpc.hit(damage, camDir.x, camDir.z);
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -167,6 +191,24 @@ public class WorldAppState extends BaseAppState {
             if (!hitEntity) {
                 hit.ifPresent(cell -> {
                     VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
+                    int required = requiredClicksToBreak(brokenType, held);
+                    if (required < 0) {
+                        miningTarget = null;
+                        miningClicks = 0;
+                        return; // ferramenta insuficiente: não parte o bloco
+                    }
+                    BlockPos pos = new BlockPos(cell.x(), cell.y(), cell.z());
+                    if (!pos.equals(miningTarget)) {
+                        miningTarget = pos;
+                        miningClicks = 0;
+                    }
+                    miningClicks++;
+                    if (miningClicks < required) {
+                        return;
+                    }
+                    miningTarget = null;
+                    miningClicks = 0;
+
                     if (voxelWorld.breakAt(cell.x(), cell.y(), cell.z())) {
                         voxelWorld.applyGravity(cell.x(), cell.y() + 1, cell.z());
                         voxelWorld.rebuildDirtyChunks(physicsSpace);
@@ -230,6 +272,43 @@ public class WorldAppState extends BaseAppState {
         return pMaxX > bx && pMinX < (bx + 1f)
                 && pMaxY > by && pMinY < (by + 1f)
                 && pMaxZ > bz && pMinZ < (bz + 1f);
+    }
+
+    /**
+     * Número de cliques necessários para partir o bloco com o item na mão.
+     * Retorna -1 se o item/picareta for insuficiente (o bloco não parte).
+     */
+    private int requiredClicksToBreak(VoxelBlockType type, Item held) {
+        String name = type.getName().toLowerCase();
+        ToolItem tool = (held instanceof ToolItem t) ? t : null;
+        boolean isPickaxe = tool != null && tool.getType() == ToolType.PICKAXE;
+        if (tool != null && tool.getType() == ToolType.SWORD) {
+            return -1; // com a espada na mão não parte nenhum bloco
+        }
+
+        // Minérios e blocos de minério: exigem picareta do tier adequado
+        if (name.contains("diamond") || name.contains("emerald") || name.contains("gold")) {
+            if (!isPickaxe) return -1;
+            ToolMaterial mat = tool.getMaterial();
+            return (mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND) ? 1 : -1;
+        }
+        if (name.contains("iron")) {
+            if (!isPickaxe) return -1;
+            ToolMaterial mat = tool.getMaterial();
+            return (mat == ToolMaterial.STONE || mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND) ? 1 : -1;
+        }
+        if (name.contains("stone") || name.contains("coal") || name.contains("furnace")) {
+            return isPickaxe ? 1 : -1; // pedra e carvão exigem qualquer picareta
+        }
+
+        // Madeira: 2 cliques (tanto à mão como com espada)
+        if (name.contains("wood") || name.contains("log") || name.contains("plank")
+                || name.contains("chest") || name.contains("crafting_table")) {
+            return 2;
+        }
+
+        // Blocos moles (terra, relva, areia, etc.): 1 clique
+        return 1;
     }
 
     private GameObject findRegistered(Spatial s) {

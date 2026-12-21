@@ -4,11 +4,11 @@ import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.DiamondItem;
+import jogo.gameobject.item.EmeraldItem;
 import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.GravelItem;
 import jogo.gameobject.item.Item;
-import jogo.gameobject.item.SandItem;
 import jogo.inventory.Container;
 import jogo.voxel.StonePart;
 import jogo.voxel.StoneType;
@@ -63,8 +63,8 @@ public class Player extends Character {
         hotbar.addItem(new CraftingTableItem(4));
         hotbar.addItem(new FurnaceItem(4));
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
-        hotbar.addItem(new SandItem(64));
         hotbar.addItem(new DiamondItem(64));
+        hotbar.addItem(new EmeraldItem(64));
 
         // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar
         // árvores/minérios) =====
@@ -77,13 +77,13 @@ public class Player extends Character {
         personalInventory.addItem(new CactusItem(64));
         // Tronco, tábuas e folhas de todas as madeiras exceto carvalho (que já está na
         // hotbar)
-        for (WoodType w : WoodType.values()) {
-            if (w == WoodType.OAK)
-                continue;
-            for (WoodPart p : WoodPart.values()) {
-                personalInventory.addItem(new FamilyItem<>(w, p, 64));
-            }
-        }
+        // for (WoodType w : WoodType.values()) {
+        //     if (w == WoodType.OAK)
+        //         continue;
+        //     for (WoodPart p : WoodPart.values()) {
+        //         personalInventory.addItem(new FamilyItem<>(w, p, 64));
+        //     }
+        // }
         // Pedras naturais exceto a normal (que se obtém a partir do terreno)
         for (StoneType s : StoneType.values()) {
             if (s == StoneType.STONE)
@@ -107,12 +107,7 @@ public class Player extends Character {
         return selectedSlot;
     }
 
-    /**
-     * Define o slot selecionado na hotbar, garantindo que o índice permanece dentro
-     * dos limites válidos (0 a 8).
-     *
-     * @param slot Novo índice do slot.
-     */
+    // Garante que o índice fica sempre entre 0 e 8
     public void setSelectedSlot(int slot) {
         int size = hotbar.getSize();
         if (size <= 0)
@@ -128,16 +123,7 @@ public class Player extends Character {
         return hotbar.getItem(selectedSlot);
     }
 
-    /**
-     * Recolhe um item e guarda-o no inventário do jogador.
-     * Tal como no Minecraft, tenta inserir primeiro na hotbar; se esta estiver
-     * cheia,
-     * tenta armazenar no inventário pessoal.
-     *
-     * @param item Item a recolher.
-     * @return true se o item foi guardado com sucesso; false se ambos os
-     *         inventários estiverem cheios.
-     */
+    // Tenta guardar na hotbar primeiro; se estiver cheia, passa para o inventário
     public boolean collectItem(Item item) {
         if (item == null)
             return false;
@@ -161,37 +147,18 @@ public class Player extends Character {
         openContainer(personalInventory);
     }
 
-    /**
-     * Define o contentor ativo para o jogador, sinalizando à interface gráfica para
-     * abrir a janela.
-     * 
-     * @param container Contentor aberto.
-     */
     public void openContainer(Container container) {
         this.openContainer = container;
     }
 
-    /**
-     * Fecha o contentor atualmente aberto pelo jogador.
-     */
     public void closeContainer() {
         this.openContainer = null;
     }
 
-    /**
-     * Retorna o contentor que o jogador tem aberto de momento.
-     * 
-     * @return O Container atual ou null se nenhum estiver aberto.
-     */
     public Container getOpenContainer() {
         return openContainer;
     }
 
-    /**
-     * Verifica se o jogador tem algum contentor aberto.
-     * 
-     * @return true se tiver um contentor aberto, false em caso contrário.
-     */
     public boolean hasOpenContainer() {
         return openContainer != null;
     }
