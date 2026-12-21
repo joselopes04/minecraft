@@ -2,12 +2,15 @@ package jogo.appstate;
 
 import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
+import jogo.WorldConfig;
 import jogo.engine.GameRegistry;
+import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
 import jogo.gameobject.character.BabyZombie;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Zombie;
+import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
 import java.util.ArrayList;
@@ -22,6 +25,7 @@ public class NpcAppState extends BaseAppState {
     private final WorldAppState worldState;
     private final List<Npc> npcs = new ArrayList<>(); // Lista de NPCs ativos no jogo
     private WorldQuery groundHeightProvider; // Interface para consulta de informações do mundo
+    private float spawnTimer = WorldConfig.Spawning.INTERVAL; // tempo até ao próximo spawn de zombie
 
     // Construtor
     public NpcAppState(GameRegistry registry, PlayerAppState playerState, WorldAppState worldState) {
@@ -45,14 +49,9 @@ public class NpcAppState extends BaseAppState {
 
         var spawn = worldState.getRecommendedSpawnPosition();
         Dog dog = new Dog();
-        Zombie zombie = new Zombie();
-        BabyZombie babyZombie = new BabyZombie();
-        babyZombie.setPosition((float) (spawn.x + Math.random() * 4f - 2f), spawn.y, (float) spawn.z);
         dog.setPosition((float) (spawn.x + Math.random() * 4f - 2f), spawn.y, (float) spawn.z);
-        zombie.setPosition((float) (spawn.x + Math.random() * 4f - 2f), spawn.y, (float) spawn.z);
         addNpc(dog);
-        addNpc(zombie);
-        addNpc(babyZombie);
+        // Os zombies passam a nascer ao longo do tempo (ver trySpawnZombie)
     }
 
     // Adiciona um NPC à lista de NPCs ativos e registra no GameRegistry
@@ -68,7 +67,7 @@ public class NpcAppState extends BaseAppState {
         // Se o jogador não estiver presente, não atualiza os NPCs
         if (playerState.getPlayer() == null)
             return;
-        // Atualiza os npcs
+        // Remover NPCs mortos e atualizar os restantes
         Iterator<Npc> it = npcs.iterator();
         while (it.hasNext()) {
             Npc npc = it.next();
@@ -79,9 +78,95 @@ public class NpcAppState extends BaseAppState {
             }
             npc.updateAI(tpf, playerState.getPlayer(), groundHeightProvider);
         }
+
+        // Impede que os NPCs se sobreponham
+        resolveNpcCollisions();
+
+        // Spawn de zombies: o intervalo depende do dia/noite e do número do dia
+        DayNightAppState dayNight = getState(DayNightAppState.class);
+        if (dayNight != null && dayNight.isNight()) {
+            spawnTimer -= tpf;
+            if (spawnTimer <= 0f) {
+                trySpawnZombie();
+                spawnTimer = dayNight.getSpawnInterval();
+            }
+        }
     }
 
-    // Remove um NPC da lista de NPCs ativos e do GameRegistry
+    // Colisões entre NPCs: se dois estiverem mais próximos (no plano XZ) do que a
+    // soma dos raios, cada um é afastado metade da sobreposição.
+    private void resolveNpcCollisions() {
+        for (int i = 0; i < npcs.size(); i++) {
+            Npc a = npcs.get(i);
+            if (a.isDead()) continue;
+            for (int j = i + 1; j < npcs.size(); j++) {
+                Npc b = npcs.get(j);
+                if (b.isDead()) continue;
+
+                float dy = Math.abs(b.getPosition().y - a.getPosition().y);
+                if (dy > 1.5f) continue; // alturas diferentes: não colidem
+
+                float dx = b.getPosition().x - a.getPosition().x;
+                float dz = b.getPosition().z - a.getPosition().z;
+                float minDist = a.getCollisionRadius() + b.getCollisionRadius();
+                float distSq = dx * dx + dz * dz;
+                if (distSq >= minDist * minDist) continue;
+
+                float dist = (float) Math.sqrt(distSq);
+                float nx, nz;
+                if (dist < 1e-4f) {
+                    // Exatamente no mesmo sítio: escolhe uma direção aleatória
+                    double ang = Math.random() * Math.PI * 2;
+                    nx = (float) Math.cos(ang);
+                    nz = (float) Math.sin(ang);
+                } else {
+                    nx = dx / dist;
+                    nz = dz / dist;
+                }
+                float push = (minDist - dist) * 0.5f;
+                a.pushBy(-nx * push, -nz * push, groundHeightProvider);
+                b.pushBy(nx * push, nz * push, groundHeightProvider);
+            }
+        }
+    }
+
+    // Tenta criar um zombie à volta do jogador, em chão firme e fora de água
+    private void trySpawnZombie() {
+        Vec3 p = playerState.getPlayer().getPosition();
+        for (int i = 0; i < WorldConfig.Spawning.ATTEMPTS; i++) {
+            double ang = Math.random() * Math.PI * 2;
+            double dist = WorldConfig.Spawning.MIN_DIST
+                    + Math.random() * (WorldConfig.Spawning.MAX_DIST - WorldConfig.Spawning.MIN_DIST);
+            int x = (int) Math.floor(p.x + Math.cos(ang) * dist);
+            int z = (int) Math.floor(p.z + Math.sin(ang) * dist);
+
+            int y = groundHeightProvider.getGroundHeight(x, z);
+            if (y < 0) continue; // coluna ainda não carregada
+            if (worldState.getBlockAt(x, y + 1, z) == VoxelPalette.WATER_ID) continue; // não nasce na água
+
+            boolean baby = Math.random() < WorldConfig.Spawning.BABY_CHANCE;
+            Zombie zombie = baby ? new BabyZombie() : new Zombie();
+            zombie.setPosition(x + 0.5f, y + 1f, z + 0.5f);
+            addNpc(zombie);
+            System.out.println("[Spawn] " + (baby ? "BabyZombie" : "Zombie") + " em (" + x + ", " + (y + 1) + ", " + z + ")");
+            return;
+        }
+    }
+
+    // Remove todos os zombies (usado quando o jogador morre)
+    public void resetEnemies() {
+        Iterator<Npc> it = npcs.iterator();
+        while (it.hasNext()) {
+            Npc npc = it.next();
+            if (npc instanceof Zombie) { // inclui BabyZombie
+                registry.remove(npc);
+                it.remove();
+            }
+        }
+        spawnTimer = WorldConfig.Spawning.INTERVAL;
+    }
+
+    // Remove todos os NPCs da lista de NPCs ativos e do GameRegistry
     @Override
     protected void cleanup(Application app) {
         npcs.forEach(registry::remove);

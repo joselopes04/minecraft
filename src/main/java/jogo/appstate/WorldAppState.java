@@ -40,6 +40,8 @@ public class WorldAppState extends BaseAppState {
     private Node worldNode;
     private VoxelWorld voxelWorld;
     private com.jme3.math.Vector3f spawnPosition;
+    private AmbientLight ambient;
+    private DirectionalLight sun;
 
     public WorldAppState(Node rootNode, AssetManager assetManager, PhysicsSpace physicsSpace, Camera cam,
             InputAppState input) {
@@ -64,11 +66,11 @@ public class WorldAppState extends BaseAppState {
         rootNode.attachChild(worldNode);
 
         // Lighting
-        AmbientLight ambient = new AmbientLight();
+        ambient = new AmbientLight();
         ambient.setColor(ColorRGBA.White.mult(0.75f));
         worldNode.addLight(ambient);
 
-        DirectionalLight sun = new DirectionalLight();
+        sun = new DirectionalLight();
         sun.setDirection(new Vector3f(-0.35f, -1.3f, -0.25f).normalizeLocal()); // more top-down to reduce harsh
                                                                                 // contrast
         sun.setColor(ColorRGBA.White.mult(0.25f)); // slightly dimmer sun
@@ -79,6 +81,12 @@ public class WorldAppState extends BaseAppState {
         TerrainGenerator generator = new TerrainGenerator(WorldConfig.Terrain.SEED);
         voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.HEIGHT, generator);
         worldNode.attachChild(voxelWorld.getNode());
+    }
+
+    // Ajusta as luzes do mundo à luminosidade do ciclo dia/noite (1 = dia)
+    public void setBrightness(float b) {
+        if (ambient != null) ambient.setColor(ColorRGBA.White.mult(0.75f * b));
+        if (sun != null) sun.setColor(ColorRGBA.White.mult(0.25f * b));
     }
 
     public com.jme3.math.Vector3f getRecommendedSpawnPosition() {
