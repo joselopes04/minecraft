@@ -155,9 +155,11 @@ public class WorldAppState extends BaseAppState {
 
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
-            Item held = (playerAppState != null) ? playerAppState.getPlayer().getSelectedItem() : null;
+            Item held = (playerAppState != null && playerAppState.getPlayer() != null)
+                    ? playerAppState.getPlayer().getSelectedItem()
+                    : null;
             int handDamage = 5;
-            int damage = handDamage + ((held instanceof ToolItem tool) ? Math.round(tool.get()) : 0);
+            int damage = handDamage + ((held instanceof ToolItem tool) ? Math.round(tool.getDamage()) : 0);
             boolean isSword = (held instanceof ToolItem tool && tool.getType() == ToolType.SWORD);
 
             boolean hitEntity = false;
@@ -192,6 +194,9 @@ public class WorldAppState extends BaseAppState {
                                 }
                             }
                         }
+
+                        // Gasta durabilidade da ferramenta ao atacar
+                        damageHeldTool(held);
                     }
                 }
             }
@@ -220,6 +225,8 @@ public class WorldAppState extends BaseAppState {
                     if (voxelWorld.breakAt(cell.x(), cell.y(), cell.z())) {
                         voxelWorld.applyGravity(cell.x(), cell.y() + 1, cell.z());
                         voxelWorld.rebuildDirtyChunks(physicsSpace);
+                        // Gasta durabilidade da ferramenta ao partir o bloco
+                        damageHeldTool(held);
                         if (playerAppState != null) {
                             playerAppState.refreshPhysics();
                             Item drop = brokenType.createDrop();
@@ -232,44 +239,52 @@ public class WorldAppState extends BaseAppState {
             }
         }
 
-    // Colocação de blocos com o botão direito do rato (estilo Minecraft)
-    if(input!=null&&input.isMouseCaptured()&&input.consumePlaceRequested())
-
-    {
-        if (playerAppState != null && playerAppState.getPlayer() != null) {
-            Player player = playerAppState.getPlayer();
-            Item selected = player.getSelectedItem();
-            if (selected != null && selected.getBlockId() >= 0 && selected.getQuantity() > 0) {
-                var target = voxelWorld.pickPlaceTarget(cam, 6f);
-                target.ifPresent(cell -> {
-                    if (!overlapsPlayer(cell.x(), cell.y(), cell.z())
-                            && voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), selected.getBlockId())) {
-                        selected.addQuantity(-1);
-                        voxelWorld.applyGravity(cell.x(), cell.y(), cell.z()); // areia colocada no ar cai
-                        // Remove a referência do slot quando a pilha chega a 0 para libertar o
-                        // compartimento
-                        if (selected.getQuantity() <= 0) {
-                            player.getHotbar().setItem(player.getSelectedSlot(), null);
+        // Colocação de blocos com o botão direito do rato (estilo Minecraft)
+        if (input != null && input.isMouseCaptured() && input.consumePlaceRequested()) {
+            if (playerAppState != null && playerAppState.getPlayer() != null) {
+                Player player = playerAppState.getPlayer();
+                Item selected = player.getSelectedItem();
+                if (selected != null && selected.getBlockId() >= 0 && selected.getQuantity() > 0) {
+                    var target = voxelWorld.pickPlaceTarget(cam, 6f);
+                    target.ifPresent(cell -> {
+                        if (!overlapsPlayer(cell.x(), cell.y(), cell.z())
+                                && voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), selected.getBlockId())) {
+                            selected.addQuantity(-1);
+                            voxelWorld.applyGravity(cell.x(), cell.y(), cell.z()); // areia colocada no ar cai
+                            // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
+                            if (selected.getQuantity() <= 0) {
+                                player.getHotbar().setItem(player.getSelectedSlot(), null);
+                            }
+                            voxelWorld.rebuildDirtyChunks(physicsSpace);
+                            playerAppState.refreshPhysics();
                         }
-                        voxelWorld.rebuildDirtyChunks(physicsSpace);
-                        playerAppState.refreshPhysics();
-                    }
-                });
+                    });
+                }
+            }
+        }
+
+        if (input != null && input.consumeToggleShadingRequested()) {
+            voxelWorld.toggleRenderDebug();
+        }
+    }
+
+    /**
+     * Gasta 1 de durabilidade da ferramenta equipada.
+     * Se a durabilidade chegar a 0, remove a ferramenta do slot da hotbar.
+     */
+    private void damageHeldTool(Item held) {
+        if (held instanceof ToolItem tool && playerAppState != null && playerAppState.getPlayer() != null) {
+            if (tool.consumeDurability(1)) {
+                Player player = playerAppState.getPlayer();
+                player.getHotbar().setItem(player.getSelectedSlot(), null);
             }
         }
     }
 
-    if(input!=null&&input.consumeToggleShadingRequested())
-    {
-        voxelWorld.toggleRenderDebug();
-    }
-    }
-
     /**
      * Impede que o jogador coloque um bloco exatamente dentro do próprio
-     * corpo/cabeça,
-     * comparando a caixa AABB do bloco [bx..bx+1] com o volume aproximado do
-     * jogador.
+     * corpo/cabeça, comparando a caixa AABB do bloco [bx..bx+1] com o volume
+     * aproximado do jogador.
      */
     private boolean overlapsPlayer(int bx, int by, int bz) {
         Vector3f eye = cam.getLocation();
@@ -309,7 +324,7 @@ public class WorldAppState extends BaseAppState {
             return isPickaxe ? 1 : -1; // pedra e carvão exigem qualquer picareta
         }
 
-        // Madeira: 2 cliques (tanto à mão como com espada)
+        // Madeira: 2 cliques
         if (name.contains("wood") || name.contains("log") || name.contains("plank")
                 || name.contains("chest") || name.contains("crafting_table")) {
             return 2;
