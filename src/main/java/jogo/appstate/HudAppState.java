@@ -1,5 +1,6 @@
 package jogo.appstate;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,19 +21,19 @@ import com.jme3.renderer.Camera;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.shape.Quad;
+import com.jme3.texture.Image;
 import com.jme3.texture.Texture;
+import com.jme3.texture.Texture2D;
+import com.jme3.texture.image.ColorSpace;
+import com.jme3.util.BufferUtils;
 
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.CraftingManager;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SmeltingManager;
 import jogo.inventory.Container;
 import jogo.voxel.blocks.CraftingTableBlockType;
-
-import java.nio.ByteBuffer;
-
-import com.jme3.texture.Image;
-import com.jme3.texture.Texture2D;
-import com.jme3.util.BufferUtils;
+import jogo.voxel.blocks.FurnaceBlockType;
 
 /**
  * AppState da interface visual (HUD).
@@ -64,6 +65,12 @@ public class HudAppState extends BaseAppState {
     private Container lastRenderedContainer = null;
     private Node containerNode;
 
+    // Estado de progresso da fornalha (combustível e fundição)
+    private float furnaceBurnRemaining = 0f;
+    private float furnaceMaxBurn = 0f;
+    private float furnaceSmeltProgress = 0f;
+    private Geometry furnaceFlameFill;
+    private Geometry furnaceArrowFill;
     // Barra de vida (corações estilo Minecraft)
     private static final int HEART_COUNT = 10;
     private static final float HEART_SIZE = 18f;
@@ -160,9 +167,15 @@ public class HudAppState extends BaseAppState {
                 if (current == null && heldItem != null) {
                     boolean collectedAll = player.collectItem(heldItem);
                     if (!collectedAll && previous != null && previous != player.getPersonalInventory()) {
-                        collectedAll = previous.getSize() == 10
-                                ? previous.addItem(heldItem, 9)
-                                : previous.addItem(heldItem);
+                        if (previous.getSize() == 10) {
+                            collectedAll = previous.addItem(heldItem, 9);
+                        } else if (FurnaceBlockType.CONTAINER_TITLE.equals(previous.getTitle())
+                                && previous.getSize() == FurnaceBlockType.SIZE) {
+                            // Na fornalha, não deixa devolver o item agarrado para o slot de resultado (índice 2)
+                            collectedAll = previous.addItem(heldItem, 2);
+                        } else {
+                            collectedAll = previous.addItem(heldItem);
+                        }
                     }
                     if (!collectedAll) {
                         // Sem espaço no inventário nem no contentor: mantém o contentor aberto com o
@@ -214,6 +227,9 @@ public class HudAppState extends BaseAppState {
                 input.consumeUiRightClickRequested();
             }
 
+            // Atualiza a combustão e a fundição quando a fornalha está aberta
+            updateFurnace(tpf, current);
+
             // Atualiza a posição do ícone do item agarrado pelo cursor
             updateHeldItemPosition();
 
@@ -226,9 +242,90 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
+     * Atualiza o tempo de combustão e o progresso da fundição da fornalha aberta.
+     */
+    private void updateFurnace(float tpf, Container openContainer) {
+        boolean isFurnaceOpen = openContainer != null
+                && FurnaceBlockType.CONTAINER_TITLE.equals(openContainer.getTitle())
+                && openContainer.getSize() == FurnaceBlockType.SIZE;
+
+        if (!isFurnaceOpen) return;
+
+        boolean changed = false;
+
+        if (furnaceBurnRemaining > 0f) {
+            furnaceBurnRemaining = Math.max(0f, furnaceBurnRemaining - tpf);
+        }
+
+        Item inputItem = openContainer.getItem(FurnaceBlockType.INPUT_SLOT);
+        Item fuelItem = openContainer.getItem(FurnaceBlockType.FUEL_SLOT);
+        Item resultItem = openContainer.getItem(FurnaceBlockType.RESULT_SLOT);
+
+        Item expectedResult = SmeltingManager.findSmeltResult(inputItem);
+        boolean canOutput = expectedResult != null && (
+                resultItem == null
+                || (resultItem.canStackWith(expectedResult)
+                    && resultItem.getQuantity() + expectedResult.getQuantity() <= resultItem.getMaxStackSize())
+        );
+
+        // Acende novo combustível se houver algo válido para fundir
+        if (canOutput && furnaceBurnRemaining <= 0f && fuelItem != null) {
+            float duration = SmeltingManager.getFuelDuration(fuelItem);
+            if (duration > 0f) {
+                furnaceBurnRemaining = duration;
+                furnaceMaxBurn = duration;
+                fuelItem.addQuantity(-1);
+                if (fuelItem.getQuantity() <= 0) {
+                    openContainer.setItem(FurnaceBlockType.FUEL_SLOT, null);
+                }
+                changed = true;
+            }
+        }
+
+        // Atualiza o progresso da fundição
+        if (canOutput && furnaceBurnRemaining > 0f) {
+            furnaceSmeltProgress += tpf;
+            if (furnaceSmeltProgress >= SmeltingManager.SMELT_TIME_SECONDS) {
+                furnaceSmeltProgress = 0f;
+
+                inputItem.addQuantity(-1);
+                if (inputItem.getQuantity() <= 0) {
+                    openContainer.setItem(FurnaceBlockType.INPUT_SLOT, null);
+                }
+
+                if (resultItem == null) {
+                    openContainer.setItem(FurnaceBlockType.RESULT_SLOT, expectedResult);
+                } else {
+                    resultItem.addQuantity(expectedResult.getQuantity());
+                }
+                changed = true;
+            }
+        } else {
+            furnaceSmeltProgress = 0f;
+        }
+
+        if (changed) {
+            showContainerUI(openContainer);
+        } else {
+            updateFurnaceBars();
+        }
+    }
+
+    private void updateFurnaceBars() {
+        if (furnaceFlameFill != null) {
+            float flameRatio = furnaceMaxBurn > 0f ? (furnaceBurnRemaining / furnaceMaxBurn) : 0f;
+            furnaceFlameFill.setLocalScale(1f, Math.max(0.01f, Math.min(1f, flameRatio)), 1f);
+        }
+        if (furnaceArrowFill != null) {
+            float smeltRatio = furnaceSmeltProgress / SmeltingManager.SMELT_TIME_SECONDS;
+            furnaceArrowFill.setLocalScale(Math.max(0.01f, Math.min(1f, smeltRatio)), 1f, 1f);
+        }
+    }
+
+    /**
      * Trata cliques com o botão esquerdo/direito sobre os slots do contentor aberto
-     * ou da hotbar,
-     * permitindo pegar, largar, dividir e empilhar itens ao estilo Minecraft.
+     * ou da hotbar, permitindo pegar, largar, dividir e empilhar itens ao estilo
+     * Minecraft.
      */
     private void handleInventoryClick(Container openContainer, boolean isLeftClick) {
         if (getApplication() == null)
@@ -245,6 +342,8 @@ public class HudAppState extends BaseAppState {
 
         boolean isCraftingTable = CraftingTableBlockType.CONTAINER_TITLE.equals(openContainer.getTitle());
         boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(openContainer.getTitle());
+        boolean isFurnace = FurnaceBlockType.CONTAINER_TITLE.equals(openContainer.getTitle())
+                && openContainer.getSize() == FurnaceBlockType.SIZE;
 
         if (isCraftingTable && targetContainer == openContainer && slotIdx == CraftingTableBlockType.RESULT_SLOT) {
             if (slotItem != null) {
@@ -283,6 +382,34 @@ public class HudAppState extends BaseAppState {
                 rebuildHeldItemUI();
             }
             return; // Impede colocar itens manualmente no slot de resultado do inventário
+        }
+
+        if (isFurnace && targetContainer == openContainer && slotIdx == FurnaceBlockType.RESULT_SLOT) {
+            if (slotItem != null) {
+                if (heldItem == null) {
+                    heldItem = slotItem;
+                    openContainer.setItem(FurnaceBlockType.RESULT_SLOT, null);
+                } else if (heldItem.canStackWith(slotItem)) {
+                    int space = heldItem.getMaxStackSize() - heldItem.getQuantity();
+                    int toMove = Math.min(space, slotItem.getQuantity());
+                    if (toMove > 0) {
+                        heldItem.addQuantity(toMove);
+                        slotItem.addQuantity(-toMove);
+                        if (slotItem.getQuantity() <= 0) {
+                            openContainer.setItem(FurnaceBlockType.RESULT_SLOT, null);
+                        }
+                    }
+                }
+                showContainerUI(openContainer);
+                forceRebuildHotbar();
+                rebuildHeldItemUI();
+            }
+            return; // Impede colocar itens manualmente no slot de resultado da fornalha
+        }
+
+        if (isFurnace && targetContainer == openContainer && slotIdx == FurnaceBlockType.FUEL_SLOT
+                && heldItem != null && !SmeltingManager.isFuel(heldItem)) {
+            return; // Só permite colocar combustíveis válidos no slot de combustível
         }
 
         if (isLeftClick) {
@@ -388,12 +515,8 @@ public class HudAppState extends BaseAppState {
         int size = container.getSize();
         boolean isCraftingTable = CraftingTableBlockType.CONTAINER_TITLE.equals(container.getTitle()) && size == 10;
         boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(container.getTitle()) && size == 32;
+        boolean isFurnace = FurnaceBlockType.CONTAINER_TITLE.equals(container.getTitle()) && size == FurnaceBlockType.SIZE;
         int displaySize = isPersonalInventory ? Player.INV_SIZE : size;
-
-        // Disposição em grelha: 3x3 + slot de resultado para a Mesa de Crafting, ou até
-        // 9 colunas por linha
-        int cols = isCraftingTable ? 3 : (displaySize <= 9 ? displaySize : 9);
-        int rows = isCraftingTable ? 3 : (int) Math.ceil((double) displaySize / cols);
 
         float slotSize = 44f;
         float slotPadding = 8f;
@@ -401,11 +524,32 @@ public class HudAppState extends BaseAppState {
         float resultGap = 28f;
         float craftAreaH = isPersonalInventory ? (2 * slotSize + slotPadding + 16f) : 0f;
 
-        float gridW = cols * slotSize + (cols - 1) * slotPadding + (isCraftingTable ? resultGap + slotSize : 0f);
-        float gridH = rows * slotSize + (rows - 1) * slotPadding;
+        // Disposição em grelha: 3x3 + resultado (Mesa), layout vertical com chama/seta (Fornalha), ou até 9 colunas
+        int cols = isCraftingTable ? 3 : (displaySize <= 9 ? displaySize : 9);
+        int rows = isCraftingTable ? 3 : (int) Math.ceil((double) displaySize / cols);
 
-        float panelW = Math.max(gridW + panelPadding * 2, 320f);
-        float panelH = gridH + craftAreaH + panelPadding * 2 + 76f; // Espaço extra para cabeçalho e rodapé
+        float flameAreaH = 28f;
+        float arrowGap = 68f;
+        float gridW;
+        float gridH;
+        if (isFurnace) {
+            gridW = slotSize + arrowGap + slotSize;
+            gridH = slotSize + flameAreaH + slotSize;
+        } else {
+            gridW = cols * slotSize + (cols - 1) * slotPadding + (isCraftingTable ? resultGap + slotSize : 0f);
+            gridH = rows * slotSize + (rows - 1) * slotPadding;
+        }
+
+        // Espaço extra por baixo para desenhar o inventário pessoal (27 slots: 3x9) quando se abre um contentor externo
+        boolean showPlayerInv = !isPersonalInventory && player != null && player.getPersonalInventory() != null;
+        int invCols = 9;
+        int invRows = showPlayerInv ? (int) Math.ceil((double) Player.INV_SIZE / invCols) : 0;
+        float invGap = 18f;
+        float invGridW = showPlayerInv ? (invCols * slotSize + (invCols - 1) * slotPadding) : 0f;
+        float invAreaH = showPlayerInv ? (invGap + invRows * slotSize + (invRows - 1) * slotPadding) : 0f;
+
+        float panelW = Math.max(Math.max(gridW, invGridW) + panelPadding * 2, 320f);
+        float panelH = gridH + craftAreaH + invAreaH + panelPadding * 2 + 76f; // Espaço extra para cabeçalho e rodapé
 
         float panelX = (screenW - panelW) / 2f;
         float panelY = (screenH - panelH) / 2f + 24f; // Ligeiramente acima da hotbar
@@ -436,30 +580,100 @@ public class HudAppState extends BaseAppState {
         float startGridX = panelX + (panelW - gridW) / 2f;
         float startGridY = panelY + panelH - 46f - craftAreaH - slotSize;
 
-        for (int i = 0; i < displaySize; i++) {
-            float sx;
-            float sy;
-            if (isCraftingTable && i == CraftingTableBlockType.RESULT_SLOT) {
-                sx = startGridX + 3 * (slotSize + slotPadding) - slotPadding + resultGap;
-                sy = startGridY - (slotSize + slotPadding);
-            } else {
-                int col = i % cols;
-                int row = i / cols;
-                sx = startGridX + col * (slotSize + slotPadding);
-                sy = startGridY - row * (slotSize + slotPadding);
+        if (isFurnace) {
+            float inputX = startGridX;
+            float inputY = startGridY;
+            float fuelX = startGridX;
+            float fuelY = startGridY - slotSize - flameAreaH;
+            float resultX = startGridX + slotSize + arrowGap;
+            float resultY = startGridY - (slotSize + flameAreaH) / 2f;
+
+            // Slots da Fornalha: 0 (input), 1 (combustível), 2 (resultado)
+            float[][] coords = {
+                { inputX, inputY },
+                { fuelX, fuelY },
+                { resultX, resultY }
+            };
+            for (int i = 0; i < FurnaceBlockType.SIZE; i++) {
+                float sx = coords[i][0];
+                float sy = coords[i][1];
+
+                Geometry slotGeom = new Geometry("FurnaceSlot_" + i, new Quad(slotSize, slotSize));
+                slotGeom.setMaterial(slotMat);
+                slotGeom.setLocalTranslation(sx, sy, 1);
+                containerNode.attachChild(slotGeom);
+
+                containerHitboxes.add(new SlotHitbox(container, i, sx, sy, slotSize));
+
+                Item item = container.getItem(i);
+                if (item != null) {
+                    attachItemVisual(containerNode, item, sx, sy, slotSize, 2);
+                }
             }
 
-            Quad slotQuad = new Quad(slotSize, slotSize);
-            Geometry slotGeom = new Geometry("Slot_" + i, slotQuad);
-            slotGeom.setMaterial(slotMat);
-            slotGeom.setLocalTranslation(sx, sy, 1);
-            containerNode.attachChild(slotGeom);
+            // Indicador de chama (fundo + preenchimento laranja animado na vertical)
+            float flameW = 16f;
+            float flameH = 20f;
+            float flameX = fuelX + (slotSize - flameW) / 2f;
+            float flameY = fuelY + slotSize + (flameAreaH - flameH) / 2f;
 
-            containerHitboxes.add(new SlotHitbox(container, i, sx, sy, slotSize));
+            Geometry flameBg = new Geometry("FurnaceFlameBG", new Quad(flameW, flameH));
+            flameBg.setMaterial(slotMat);
+            flameBg.setLocalTranslation(flameX, flameY, 1);
+            containerNode.attachChild(flameBg);
 
-            Item item = container.getItem(i);
-            if (item != null) {
-                attachItemVisual(containerNode, item, sx, sy, slotSize, 2);
+            furnaceFlameFill = new Geometry("FurnaceFlameFill", new Quad(flameW, flameH));
+            Material flameMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+            flameMat.setColor("Color", ColorRGBA.Orange);
+            furnaceFlameFill.setMaterial(flameMat);
+            furnaceFlameFill.setLocalTranslation(flameX, flameY, 2);
+            containerNode.attachChild(furnaceFlameFill);
+
+            // Indicador de progresso/seta (fundo + preenchimento branco animado na horizontal)
+            float arrowW = 44f;
+            float arrowH = 12f;
+            float arrowX = startGridX + slotSize + (arrowGap - arrowW) / 2f;
+            float arrowY = resultY + (slotSize - arrowH) / 2f;
+
+            Geometry arrowBg = new Geometry("FurnaceArrowBG", new Quad(arrowW, arrowH));
+            arrowBg.setMaterial(slotMat);
+            arrowBg.setLocalTranslation(arrowX, arrowY, 1);
+            containerNode.attachChild(arrowBg);
+
+            furnaceArrowFill = new Geometry("FurnaceArrowFill", new Quad(arrowW, arrowH));
+            Material arrowMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+            arrowMat.setColor("Color", ColorRGBA.White);
+            furnaceArrowFill.setMaterial(arrowMat);
+            furnaceArrowFill.setLocalTranslation(arrowX, arrowY, 2);
+            containerNode.attachChild(furnaceArrowFill);
+
+            updateFurnaceBars();
+        } else {
+            for (int i = 0; i < displaySize; i++) {
+                float sx;
+                float sy;
+                if (isCraftingTable && i == CraftingTableBlockType.RESULT_SLOT) {
+                    sx = startGridX + 3 * (slotSize + slotPadding) - slotPadding + resultGap;
+                    sy = startGridY - (slotSize + slotPadding);
+                } else {
+                    int col = i % cols;
+                    int row = i / cols;
+                    sx = startGridX + col * (slotSize + slotPadding);
+                    sy = startGridY - row * (slotSize + slotPadding);
+                }
+
+                Quad slotQuad = new Quad(slotSize, slotSize);
+                Geometry slotGeom = new Geometry("Slot_" + i, slotQuad);
+                slotGeom.setMaterial(slotMat);
+                slotGeom.setLocalTranslation(sx, sy, 1);
+                containerNode.attachChild(slotGeom);
+
+                containerHitboxes.add(new SlotHitbox(container, i, sx, sy, slotSize));
+
+                Item item = container.getItem(i);
+                if (item != null) {
+                    attachItemVisual(containerNode, item, sx, sy, slotSize, 2);
+                }
             }
         }
 
@@ -503,6 +717,30 @@ public class HudAppState extends BaseAppState {
             if (resItem != null) {
                 attachItemVisual(containerNode, resItem, resX, resY, slotSize, 2);
             }
+        } else if (showPlayerInv) {
+            // Desenha os 27 slots do inventário pessoal por baixo do contentor externo (ex.: Crafting Table, Baú ou Fornalha)
+            Container personalInv = player.getPersonalInventory();
+            float invStartX = panelX + (panelW - invGridW) / 2f;
+            float invStartY = startGridY - gridH - invGap;
+
+            for (int i = 0; i < Player.INV_SIZE; i++) {
+                int col = i % invCols;
+                int row = i / invCols;
+                float sx = invStartX + col * (slotSize + slotPadding);
+                float sy = invStartY - row * (slotSize + slotPadding);
+
+                Geometry slotGeom = new Geometry("PlayerInvSlot_" + i, new Quad(slotSize, slotSize));
+                slotGeom.setMaterial(slotMat);
+                slotGeom.setLocalTranslation(sx, sy, 1);
+                containerNode.attachChild(slotGeom);
+
+                containerHitboxes.add(new SlotHitbox(personalInv, i, sx, sy, slotSize));
+
+                Item item = personalInv.getItem(i);
+                if (item != null) {
+                    attachItemVisual(containerNode, item, sx, sy, slotSize, 2);
+                }
+            }
         }
 
         // 4. Rodapé com instruções
@@ -523,6 +761,8 @@ public class HudAppState extends BaseAppState {
      */
     private void hideContainerUI() {
         containerHitboxes.clear();
+        furnaceFlameFill = null;
+        furnaceArrowFill = null;
         if (containerNode != null) {
             containerNode.removeFromParent();
             containerNode = null;
@@ -814,7 +1054,7 @@ public class HudAppState extends BaseAppState {
         }
         buf.flip();
 
-        Texture2D tex = new Texture2D(new Image(Image.Format.RGBA8, size, size, buf));
+        Texture2D tex = new Texture2D(new Image(Image.Format.RGBA8, size, size, buf, ColorSpace.Linear));
         tex.setMagFilter(Texture.MagFilter.Nearest);
         tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
 

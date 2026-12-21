@@ -1,0 +1,40 @@
+package jogo.voxel;
+
+/**
+ * Minérios e respetivos blocos de recurso.
+ * Os ids seguem o mesmo esquema das pedras e madeiras:
+ *   30 + index() -> minério (ex. 30 = coal_ore, 31 = iron_ore)
+ *   40 + index() -> bloco de recurso (ex. 40 = coal_block, 41 = iron_block)
+ */
+public enum OreType implements BlockFamily<OrePart> {
+    COAL(0),
+    IRON(1),
+    GOLD(2),
+    DIAMOND(3),
+    EMERALD(4);
+
+    private final int index;
+
+    OreType(int index) { this.index = index; }
+
+    public int index() { return index; }
+
+    @Override
+    public String id() { return name().toLowerCase(); }
+
+    /** Ex. IRON + ORE -> "iron_ore", IRON + BLOCK -> "iron_block". */
+    @Override
+    public String blockName(OrePart part) { return id() + "_" + part.suffix(); }
+
+    @Override
+    public byte blockId(OrePart part) { return VoxelPalette.oreId(this, part); }
+
+    @Override
+    public boolean hasPart(OrePart part) { return true; }
+
+    @Override
+    public boolean isMultiTexture(OrePart part) { return false; }
+
+    @Override
+    public boolean isOpaque(OrePart part) { return true; }
+}

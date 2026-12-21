@@ -1,6 +1,8 @@
 package jogo.framework.math;
 
-public class Vec3 {
+public class Vec3 implements java.io.Serializable {
+    private static final long serialVersionUID = 1L;
+
     public float x, y, z;
 
     public Vec3() { this(0,0,0); }

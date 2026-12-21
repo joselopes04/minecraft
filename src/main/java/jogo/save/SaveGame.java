@@ -1,0 +1,73 @@
+package jogo.save;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.Serializable;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.HashMap;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
+
+import jogo.interaction.BlockPos;
+import jogo.inventory.Container;
+import jogo.voxel.ChunkPos;
+
+/**
+ * Tudo o que é guardado de um mundo. A Java escreve/lê o objeto inteiro de uma vez
+ * (serialização), comprimido com GZIP, em saves/mundoN.dat.
+ *
+ * O mundo é infinito e gerado a partir da seed, por isso só se guardam as colunas
+ * que o jogador alterou; as outras voltam a ser geradas iguais ao carregar.
+ */
+public record SaveGame(
+        long seed,                                  // seed do gerador de terreno
+        HashMap<ChunkPos, byte[]> columns,          // blocos das colunas alteradas pelo jogador
+        HashMap<BlockPos, Container> containers,    // conteúdo dos baús, fornalhas, ...
+        Container hotbar,
+        Container inventory,
+        int selectedSlot,
+        float x, float y, float z, float yaw, float pitch // posição e direção do jogador
+) implements Serializable {
+
+    // 2: formato por colunas (o 1 era o mundo fixo inteiro num array); saves antigos dão erro em vez de crash
+    private static final long serialVersionUID = 2L;
+
+    public static Path pathFor(int slot) {
+        return Paths.get("saves", "mundo" + slot + ".dat");
+    }
+
+    public static boolean exists(int slot) {
+        return Files.exists(pathFor(slot));
+    }
+
+    public static void delete(int slot) throws IOException {
+        Files.deleteIfExists(pathFor(slot));
+    }
+
+    public void save(int slot) throws IOException {
+        Path file = pathFor(slot);
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.createDirectories(file.getParent());
+        // escreve primeiro num ficheiro temporário: se o jogo fechar a meio, o save antigo fica intacto
+        try (ObjectOutputStream out = new ObjectOutputStream(
+                new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(tmp))))) {
+            out.writeObject(this);
+        }
+        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    public static SaveGame load(int slot) throws IOException {
+        try (ObjectInputStream in = new ObjectInputStream(
+                new BufferedInputStream(new GZIPInputStream(Files.newInputStream(pathFor(slot)))))) {
+            return (SaveGame) in.readObject();
+        } catch (ClassNotFoundException | ClassCastException e) {
+            throw new IOException("save inválido", e);
+        }
+    }
+}
