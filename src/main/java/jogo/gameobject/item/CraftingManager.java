@@ -106,6 +106,17 @@ public class CraftingManager {
             }
         }
 
+        // Armaduras (Capacete, Peitoral, Calças, Botas) geradas automaticamente para cada combinação material x tipo
+        for (ArmorMaterial mat : ArmorMaterial.values()) {
+            for (ArmorType type : ArmorType.values()) {
+                RECIPES.add(new CraftingRecipe(
+                    type.pattern(mat.ingredient()),
+                    () -> new ArmorItem(mat, type),
+                    1
+                ));
+            }
+        }
+
         // Variantes de pedra: 2x2 de natural -> 4 polidas; 2x2 de polida (ou natural, se não houver polida) -> 4 tijolos
         for (StoneType s : StoneType.values()) {
             if (s.hasPart(StonePart.POLISHED)) {
