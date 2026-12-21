@@ -2,6 +2,7 @@ package jogo.gameobject.item;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -40,15 +41,12 @@ public class SmeltingManager {
             () -> new FamilyItem<>(StoneType.STONE, StonePart.POLISHED)
         ));
 
-        RECIPES.add(new SmeltRecipe(
-            item -> item instanceof FamilyItem<?> f && f.getFamily() == OreType.IRON && f.getPart() == OrePart.ORE,
-            IronIngotItem::new
-        ));
-
-        RECIPES.add(new SmeltRecipe(
-            item -> item instanceof FamilyItem<?> f && f.getFamily() == OreType.GOLD && f.getPart() == OrePart.ORE,
-            GoldIngotItem::new
-        ));
+        // Minérios (OrePart.ORE) -> quantidade aleatória do recurso quando fundido
+        addOreRecipe(OreType.COAL, CoalItem::new, 2, 8);
+        addOreRecipe(OreType.IRON, IronIngotItem::new, 2, 6);
+        addOreRecipe(OreType.GOLD, GoldIngotItem::new, 1, 6);
+        addOreRecipe(OreType.EMERALD, EmeraldItem::new, 1, 4);
+        addOreRecipe(OreType.DIAMOND, DiamondItem::new, 1, 3);
 
         
 
@@ -69,6 +67,17 @@ public class SmeltingManager {
     item -> "coal".equals(item.getName()) || "charcoal".equals(item.getName()),
     SMELT_TIME_SECONDS * 8.0f
 ));
+    }
+
+    private static void addOreRecipe(OreType ore, Supplier<Item> factory, int min, int max) {
+        RECIPES.add(new SmeltRecipe(
+            item -> item instanceof FamilyItem<?> f && f.getFamily() == ore && f.getPart() == OrePart.ORE,
+            () -> {
+                Item result = factory.get();
+                result.setQuantity(ThreadLocalRandom.current().nextInt(min, max + 1));
+                return result;
+            }
+        ));
     }
 
     /** Devolve o resultado correspondente ao item no INPUT_SLOT, ou null se não for fundível. */

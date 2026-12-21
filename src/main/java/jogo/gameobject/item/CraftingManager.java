@@ -7,6 +7,8 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import jogo.inventory.Container;
+import jogo.voxel.OrePart;
+import jogo.voxel.OreType;
 import jogo.voxel.StonePart;
 import jogo.voxel.StoneType;
 import jogo.voxel.WoodPart;
@@ -57,6 +59,13 @@ public class CraftingManager {
             FurnaceItem::new,
             1
         ));
+
+        // Blocos de minérios (9 recursos -> 1 bloco)
+        addOreBlockRecipes("diamond", OreType.DIAMOND, DiamondItem::new);
+        addOreBlockRecipes("iron_ingot", OreType.IRON, IronIngotItem::new);
+        addOreBlockRecipes("emerald", OreType.EMERALD, EmeraldItem::new);
+        addOreBlockRecipes("gold_ingot", OreType.GOLD, GoldIngotItem::new);
+        addOreBlockRecipes("coal", OreType.COAL, CoalItem::new);
 
         // Receita 4: 1 Tronco de Madeira -> 4 Tábuas de Madeira (da mesma madeira)
         // Percorre todos os WoodType para gerar automaticamente uma receita única por tipo de tronco.
@@ -145,6 +154,30 @@ public class CraftingManager {
 
         consumeRange(grid, 0, 8);
         return result;
+    }
+
+    /** Adiciona as receitas para blocos de minérios (9 recursos -> 1 bloco) e inversa (1 bloco -> 9 recursos). */
+    private static void addOreBlockRecipes(String itemName, OreType ore, Supplier<Item> singleItemFactory) {
+        RECIPES.add(new CraftingRecipe(
+            new String[] {
+                itemName, itemName, itemName,
+                itemName, itemName, itemName,
+                itemName, itemName, itemName
+            },
+            () -> new FamilyItem<>(ore, OrePart.BLOCK),
+            1
+        ));
+        Predicate<Item> blockPred = item -> item instanceof FamilyItem<?> f && f.getFamily() == ore && f.getPart() == OrePart.BLOCK;
+        RECIPES.add(new CraftingRecipe(
+            Arrays.asList(
+                blockPred, null, null,
+                null,      null, null,
+                null,      null, null
+            ),
+            singleItemFactory,
+            9,
+            true
+        ));
     }
 
     /** Converte os 4 slots da grelha 2x2 do inventário para o formato 3x3 (canto superior esquerdo). */
