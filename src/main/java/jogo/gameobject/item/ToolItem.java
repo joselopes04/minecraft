@@ -7,6 +7,8 @@ package jogo.gameobject.item;
  */
 public class ToolItem extends Item {
 
+    private static final long serialVersionUID = 1L;
+
     private final ToolMaterial material;
     private final ToolType type;
     private final int maxDurability;

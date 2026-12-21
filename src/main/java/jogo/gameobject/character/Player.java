@@ -233,17 +233,22 @@ public class Player extends Character {
         return openContainer != null;
     }
 
+    /** Percentagem máxima de dano que a armadura pode absorver. */
+    private static final float MAX_ARMOR_REDUCTION = 0.8f;
+    /** Defesa total que corresponde à redução máxima (ex.: conjunto completo de diamante). */
+    private static final float FULL_ARMOR_DEFENSE = 40f;
+
     @Override
     public void takeDamage(int amount) {
         if (amount <= 0)
             return;
         float defense = getTotalArmorDefense();
-        // Aplica a redução de dano da armadura, garantindo pelo menos 1 de dano se recebeu ataque
-        int reducedDamage = Math.max(1, Math.round(amount - defense));
+        float reduction = Math.min(MAX_ARMOR_REDUCTION, defense / FULL_ARMOR_DEFENSE * MAX_ARMOR_REDUCTION);
+        int reducedDamage = Math.max(1, Math.round(amount * (1f - reduction)));
         damageEquippedArmor(1);
         super.takeDamage(reducedDamage);
         System.out.println("[Player] Dano recebido: -" + reducedDamage + " (bruto: " + amount + ", defesa: " + defense
-                + ") | Vida: " + getHealth() + "/" + getMaxHealth());
+                + ", redução: " + Math.round(reduction * 100) + "%) | Vida: " + getHealth() + "/" + getMaxHealth());
     }
 
     @Override
