@@ -43,6 +43,7 @@ public class RenderAppState extends BaseAppState {
     private final RenderIndex renderIndex;
 
     private Node gameNode;
+    private AmbientLight npcLight; // luz dos NPCs (varia com o dia/noite)
     private final Map<GameObject, Spatial> instances = new HashMap<>();
     private final Map<GameObject, Map<String, AudioNode>> entitySounds = new HashMap<>();
 
@@ -56,8 +57,14 @@ public class RenderAppState extends BaseAppState {
     @Override
     protected void initialize(Application app) {
         gameNode = new Node("GameObjects");
-        gameNode.addLight(new AmbientLight(ColorRGBA.White.mult(1.2f))); // Luz para iluminar os npcs
+        npcLight = new AmbientLight(ColorRGBA.White.mult(1.2f)); // Luz para iluminar os npcs
+        gameNode.addLight(npcLight);
         rootNode.attachChild(gameNode);
+    }
+
+    // Ajusta a luz dos NPCs à luminosidade do ciclo dia/noite (1 = dia)
+    public void setBrightness(float b) {
+        if (npcLight != null) npcLight.setColor(ColorRGBA.White.mult(1.2f * b));
     }
 
     @Override

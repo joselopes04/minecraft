@@ -19,6 +19,11 @@ public class BabyZombie extends Zombie {
     }
 
     @Override
+    public float getCollisionRadius() {
+        return 0.25f;
+    }
+
+    @Override
     public String getModelPath() {
         return "Models/babyZombie.gltf";
     }
