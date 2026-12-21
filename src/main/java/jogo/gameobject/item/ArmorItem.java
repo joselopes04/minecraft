@@ -6,6 +6,8 @@ package jogo.gameobject.item;
  */
 public class ArmorItem extends Item {
 
+    private static final long serialVersionUID = 1L;
+
     private final ArmorMaterial material;
     private final ArmorType type;
     private final int maxDurability;

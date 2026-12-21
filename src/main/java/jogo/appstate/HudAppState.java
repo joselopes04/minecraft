@@ -103,6 +103,15 @@ public class HudAppState extends BaseAppState {
     private int lastSelectedSlot = -1;
     private final Item[] lastHotbarItems = new Item[Player.HOTBAR_SIZE];
     private final int[] lastHotbarQuantities = new int[Player.HOTBAR_SIZE];
+    private final int[] lastHotbarDurability = new int[Player.HOTBAR_SIZE];
+
+    private static int durabilityOf(Item item) {
+        if (item instanceof ToolItem t)
+            return t.getDurability();
+        if (item instanceof ArmorItem a)
+            return a.getDurability();
+        return -1;
+    }
     private int lastScreenW = -1;
     private int lastScreenH = -1;
 
@@ -846,7 +855,8 @@ public class HudAppState extends BaseAppState {
             for (int i = 0; i < Player.HOTBAR_SIZE; i++) {
                 Item item = hotbar.getItem(i);
                 int qty = item != null ? item.getQuantity() : 0;
-                if (item != lastHotbarItems[i] || qty != lastHotbarQuantities[i]) {
+                if (item != lastHotbarItems[i] || qty != lastHotbarQuantities[i]
+                        || durabilityOf(item) != lastHotbarDurability[i]) {
                     changed = true;
                     break;
                 }
@@ -861,6 +871,7 @@ public class HudAppState extends BaseAppState {
                 Item item = hotbar.getItem(i);
                 lastHotbarItems[i] = item;
                 lastHotbarQuantities[i] = item != null ? item.getQuantity() : 0;
+                lastHotbarDurability[i] = durabilityOf(item);
             }
             rebuildHotbarUI(screenW, screenH, hotbar, selected);
         }
@@ -882,6 +893,7 @@ public class HudAppState extends BaseAppState {
             Item item = hotbar.getItem(i);
             lastHotbarItems[i] = item;
             lastHotbarQuantities[i] = item != null ? item.getQuantity() : 0;
+            lastHotbarDurability[i] = durabilityOf(item);
         }
         rebuildHotbarUI(screenW, screenH, hotbar, selected);
     }
