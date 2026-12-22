@@ -1,6 +1,7 @@
 package jogo.appstate; // ADICIONADO: mesmo package do PlayerAppState
 
 import com.jme3.bullet.PhysicsSpace;
+import com.jme3.bullet.collision.PhysicsRayTestResult;
 import com.jme3.bullet.collision.shapes.BoxCollisionShape; // ADICIONADO: forma de caixa do Bullet
 import com.jme3.bullet.collision.shapes.CollisionShape; // ADICIONADO: tipo base das formas de colisão
 import com.jme3.bullet.collision.shapes.CompoundCollisionShape; // ADICIONADO: permite deslocar a caixa para cima
@@ -36,9 +37,66 @@ public class PlayerCharacterControl extends BetterCharacterControl { // ADICIONA
         floating = false;
     }
 
+    // ---------- Deteção de chão nos cantos da caixa ----------
+    // O BetterCharacterControl deteta o chão com uma esfera a descer do centro, pensada para a cápsula.
+    // Com a caixa, na beira de um bloco o canto está apoiado mas a esfera não toca em nada,
+    // e o jogador não conseguia saltar. Aqui lançam-se 5 raios (centro + 4 cantos) para baixo.
+    private static final float GROUND_RAY_UP = 0.1f;    // os raios começam um pouco acima dos pés (dentro da caixa)
+    private static final float GROUND_RAY_DOWN = 0.1f;  // e acabam um pouco abaixo dos pés
+    private static final float CORNER_INSET = 0.02f;    // cantos ligeiramente para dentro, para não apanhar paredes encostadas
+
+    private volatile boolean cornerSupported = false; // algum dos 5 raios tocou no chão
+    private volatile boolean jumpRequested = false;
+    private final Vector3f feet = new Vector3f();
+    private final Vector3f rayFrom = new Vector3f();
+    private final Vector3f rayTo = new Vector3f();
+    private final Vector3f tmpImpulse = new Vector3f();
+
+    /** No chão se a esfera original ou qualquer canto da caixa estiver apoiado. */
+    @Override
+    public boolean isOnGround() {
+        return super.isOnGround() || cornerSupported;
+    }
+
+    @Override
+    public void jump() {
+        jumpRequested = true;
+        super.jump();
+    }
+
+    // Lança um raio vertical em (x, z) junto aos pés; true se tocar em algo que não seja o próprio jogador
+    private boolean rayHitsGround(PhysicsSpace space, float x, float z) {
+        rayFrom.set(x, feet.y + GROUND_RAY_UP, z);
+        rayTo.set(x, feet.y - GROUND_RAY_DOWN, z);
+        for (PhysicsRayTestResult r : space.rayTest(rayFrom, rayTo)) {
+            if (r.getCollisionObject() != getRigidBody()) return true;
+        }
+        return false;
+    }
+
+    private boolean checkCornersOnGround(PhysicsSpace space) {
+        getRigidBody().getPhysicsLocation(feet); // a posição do corpo é a dos pés (a caixa está deslocada para cima)
+        float h = getFinalRadius() - CORNER_INSET;
+        return rayHitsGround(space, feet.x, feet.z)
+                || rayHitsGround(space, feet.x + h, feet.z + h)
+                || rayHitsGround(space, feet.x + h, feet.z - h)
+                || rayHitsGround(space, feet.x - h, feet.z + h)
+                || rayHitsGround(space, feet.x - h, feet.z - h);
+    }
+
     @Override
     public void prePhysicsTick(PhysicsSpace space, float timeStep) {
-        super.prePhysicsTick(space, timeStep);
+        cornerSupported = checkCornersOnGround(space);
+        boolean wantJump = jumpRequested;
+        jumpRequested = false;
+
+        super.prePhysicsTick(space, timeStep); // salta sozinho se a esfera original detetar chão
+
+        // Na beira de um bloco só os cantos estão apoiados: o super não salta, por isso aplica-se aqui o impulso
+        if (wantJump && cornerSupported && !super.isOnGround() && getRigidBody().isDynamic()) {
+            getRigidBody().applyCentralImpulse(getJumpForce(tmpImpulse));
+        }
+
         if (!floating) return;
         // Tem de ser depois do super: ao andar, ele repõe a velocidade do passo anterior
         getRigidBody().getLinearVelocity(tmpVelocity);

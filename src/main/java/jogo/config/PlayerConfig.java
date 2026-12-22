@@ -16,6 +16,7 @@ public final class PlayerConfig {
         public static final float JUMP_COOLDOWN_TIME = 0.20f; // Evitar o double jump
         public static final float MAX_VERTICAL_SPEED_TO_JUMP = 2.4f; // Velocidade vertical para o jogador poder saltar
         public static final float JUMP_FORCE = 670f; // impulso do salto em terra (8.4 m/s * 80 kg), antes era 540
+        public static final float WATER_JUMP_FORCE = 500f; // impulso de cada braçada para cima na água
 
         // Flutuar em líquidos (manter espaço)
         public static final float FLOAT_DEPTH = 1.3f;      // profundidade dos pés a flutuar: a cabeça fica de fora
@@ -29,6 +30,8 @@ public final class PlayerConfig {
         public static final Vector3f GRAVITY_GROUND = new Vector3f(0, -28f, 0); // gravidade em terra estilo Minecraft (~1.25 blocos de salto, ~0.6s no ar)
         public static final Vector3f GRAVITY_WATER = new Vector3f(0, -12f, 0); // gravidade na água
         public static final float PLAYER_MASS = 80f;          // massa do PlayerCharacterControl
+        public static final float PLAYER_HALF_WIDTH = 0.3f;   // metade da largura da caixa (0.6 x 1.8 x 0.6)
+        public static final float PLAYER_HEIGHT = 1.8f;       // altura total da caixa de colisão
         public static final float KNOCKBACK_DURATION = 0.25f; // segundos
     }
 

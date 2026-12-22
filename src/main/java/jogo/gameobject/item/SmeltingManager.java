@@ -31,17 +31,21 @@ public class SmeltingManager {
 
     static {
         // --- RECEITAS---
-        // Exemplo 1: Qualquer tronco de madeira (LOG) -> 1 carvão vegetal (CharcoalItem)
+        // Qualquer tronco de madeira (LOG) -> 1 carvão vegetal (CharcoalItem)
         RECIPES.add(new SmeltRecipe(
             item -> item instanceof FamilyItem<?> f && f.getPart() == WoodPart.LOG,
             () -> new CharcoalItem()
         ));
 
-        // Exemplo 2: Pedra natural -> pedra polida (ajusta/adiciona minérios e areia conforme os teus Items)
-        RECIPES.add(new SmeltRecipe(
-            item -> item instanceof FamilyItem<?> f && f.getPart() == StonePart.RAW,
-            () -> new FamilyItem<>(StoneType.STONE, StonePart.POLISHED)
-        ));
+        // Pedra natural -> versão polida da mesma pedra (ex. granito -> granito polido).
+        // Pedras sem versão polida (tufo, calcite) não se fundem.
+        for (StoneType stone : StoneType.values()) {
+            if (!stone.hasPart(StonePart.POLISHED)) continue;
+            RECIPES.add(new SmeltRecipe(
+                item -> item instanceof FamilyItem<?> f && f.getFamily() == stone && f.getPart() == StonePart.RAW,
+                () -> new FamilyItem<>(stone, StonePart.POLISHED)
+            ));
+        }
 
         // Minérios (OrePart.ORE e DEEPSLATE_ORE) -> quantidade aleatória do recurso quando fundido
         addOreRecipe(OreType.COAL, CoalItem::new, OreType.COAL_DROP_MIN, OreType.COAL_DROP_MAX);
@@ -82,7 +86,7 @@ public class SmeltingManager {
     private static void addOreRecipe(OreType ore, Supplier<Item> factory, int min, int max) {
         RECIPES.add(new SmeltRecipe(
             item -> item instanceof FamilyItem<?> f && f.getFamily() == ore
-                    && (f.getPart() == OrePart.ORE || f.getPart() == OrePart.DEEPSLATE_ORE),
+                    && f.getPart() instanceof OrePart p && p.isRawOre(),
             () -> {
                 Item result = factory.get();
                 result.setQuantity(ThreadLocalRandom.current().nextInt(min, max + 1));

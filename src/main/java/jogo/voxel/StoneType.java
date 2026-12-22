@@ -8,6 +8,7 @@ import static jogo.voxel.StonePart.POLISHED;
 import static jogo.voxel.StonePart.RAW;
 
 import jogo.config.BlockConfig;
+import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
 
 /**
@@ -89,5 +90,5 @@ public enum StoneType implements BlockFamily<StonePart> {
 
     /** Qualquer picareta serve. */
     @Override
-    public int getRequiredTier(StonePart part) { return 0; }
+    public int getRequiredTier(StonePart part) { return ToolMaterial.WOOD.miningTier(); }
 }

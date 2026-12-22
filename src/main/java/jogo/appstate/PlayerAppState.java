@@ -21,6 +21,10 @@ import jogo.voxel.VoxelWorld;
 
 public class PlayerAppState extends BaseAppState {
 
+    // Impulsos do salto, criados uma só vez (o setJumpForce copia os valores, não guarda a referência)
+    private static final Vector3f JUMP_IMPULSE_GROUND = new Vector3f(0, JUMP_FORCE, 0);
+    private static final Vector3f JUMP_IMPULSE_WATER = new Vector3f(0, WATER_JUMP_FORCE, 0);
+
     private final Node rootNode;
     private final AssetManager assetManager;
     private final Camera cam;
@@ -88,6 +92,15 @@ public class PlayerAppState extends BaseAppState {
     public float getYaw() { return yaw; }
     public float getPitch() { return pitch; }
 
+    /** True se o bloco [bx..bx+1]x[by..by+1]x[bz..bz+1] interseta a caixa de colisão do jogador. */
+    public boolean overlapsBlock(int bx, int by, int bz) {
+        Vector3f feet = getPosition();
+        float e = 0.001f; // tocar numa face não conta como sobreposição
+        return feet.x + PLAYER_HALF_WIDTH - e > bx && feet.x - PLAYER_HALF_WIDTH + e < bx + 1f
+            && feet.y + PLAYER_HEIGHT     - e > by && feet.y                     + e < by + 1f
+            && feet.z + PLAYER_HALF_WIDTH - e > bz && feet.z - PLAYER_HALF_WIDTH + e < bz + 1f;
+    }
+
     @Override
     protected void initialize(Application app) {
         if (world != null) {
@@ -103,8 +116,8 @@ public class PlayerAppState extends BaseAppState {
         rootNode.attachChild(playerNode);
 
         // BetterCharacterControl(radius, height, mass)
-        characterControl = new PlayerCharacterControl(0.3f, 1.8f, PLAYER_MASS); // ALTERADO: caixa 0.6 x 1.8 x 0.6 (como o Minecraft) em vez da cápsula de raio 0.42
-        characterControl.setJumpForce(new Vector3f(0, JUMP_FORCE, 0)); // ALTERADO: usa a constante JUMP_FORCE em vez de 540
+        characterControl = new PlayerCharacterControl(PLAYER_HALF_WIDTH, PLAYER_HEIGHT, PLAYER_MASS); // caixa 0.6 x 1.8 x 0.6 (como o Minecraft)
+        characterControl.setJumpForce(JUMP_IMPULSE_GROUND);
         characterControl.getRigidBody().setFriction(0f); // ADICIONADO: sem atrito, o jogador não fica colado às paredes dos blocos
         playerNode.addControl(characterControl);
         physicsSpace.add(characterControl);
@@ -292,7 +305,7 @@ public class PlayerAppState extends BaseAppState {
             if (jumpCooldownTimer <= 0f
                     && (input.consumeJumpRequested() || input.isJumpHeld())
                     && velocidadeTmp.y <= MAX_VERTICAL_SPEED_TO_JUMP) {
-                characterControl.setJumpForce(new Vector3f(0, 500f, 0));
+                characterControl.setJumpForce(JUMP_IMPULSE_WATER);
                 characterControl.jump();
                 jumpCooldownTimer = 0.25f; // Cooldown entre impulsos na água
             }
@@ -303,7 +316,7 @@ public class PlayerAppState extends BaseAppState {
                     && velocidadeTmp.y <= MAX_VERTICAL_SPEED_TO_JUMP;
 
             if (canJump && (input.consumeJumpRequested() || input.isJumpHeld())) {
-                characterControl.setJumpForce(new Vector3f(0, JUMP_FORCE, 0)); // ALTERADO: usa a constante JUMP_FORCE em vez de 540
+                characterControl.setJumpForce(JUMP_IMPULSE_GROUND);
                 characterControl.jump();
                 jumpCooldownTimer = JUMP_COOLDOWN_TIME;
             }

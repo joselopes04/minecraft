@@ -1,5 +1,7 @@
 package jogo.gameobject.item;
 
+import java.util.Objects;
+
 import jogo.voxel.BlockFamily;
 import jogo.voxel.BlockPart;
 
@@ -13,9 +15,23 @@ public class FamilyItem<P extends BlockPart> extends Item {
     }
 
     public FamilyItem(BlockFamily<P> family, P part, int quantity) {
-        super(family.blockName(part), DEFAULT_MAX_STACK, quantity);
+        super(validName(family, part), DEFAULT_MAX_STACK, quantity);
         this.family = family;
         this.part = part;
+    }
+
+    /**
+     * Recusa combinações que não existem (ex. GRANITE + BRICKS): o id não estaria registado
+     * no VoxelPalette e o bloco colocado passava a ser ar sem aviso.
+     * @throws IllegalArgumentException se a família não tiver esta variante
+     */
+    private static <P extends BlockPart> String validName(BlockFamily<P> family, P part) {
+        Objects.requireNonNull(family, "family");
+        Objects.requireNonNull(part, "part");
+        if (!family.hasPart(part)) {
+            throw new IllegalArgumentException(family.id() + " não tem a variante " + part.suffix());
+        }
+        return family.blockName(part);
     }
 
     public BlockFamily<P> getFamily() { return family; }
