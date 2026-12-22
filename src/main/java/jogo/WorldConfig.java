@@ -15,6 +15,8 @@ public class WorldConfig {
         public static final float MIN_DIST = 24f; // distância mínima ao jogador
         public static final float MAX_DIST = 100f; // distância máxima ao jogador
         public static final int ATTEMPTS = 6; // tentativas para encontrar chão válido
+        public static final float ALLY_INTERVAL = 25f; // segundos entre spawns de villagers (e de cães) durante o dia
+        public static final int VILLAGER_HEAL = 10; // vida curada ao interagir com um villager
     }
 
     public static final class Terrain {
