@@ -12,7 +12,6 @@ import jogo.voxel.StonePart;
 import jogo.voxel.StoneType;
 import jogo.voxel.WoodPart;
 
-
 /**
  * Gere as receitas de fusão (Input -> Result) e a duração dos combustíveis da Fornalha.
  * Reutiliza a mesma lógica de Predicate<Item> usada em CraftingRecipe.
@@ -64,9 +63,13 @@ public class SmeltingManager {
             SMELT_TIME_SECONDS * 1.5f
         ));
         FUELS.add(new FuelEntry(
-    item -> "coal".equals(item.getName()) || "charcoal".equals(item.getName()),
-    SMELT_TIME_SECONDS * 8.0f
+            item -> "coal".equals(item.getName()) || "charcoal".equals(item.getName()),
+            SMELT_TIME_SECONDS * 8.0f
 ));
+        FUELS.add(new FuelEntry(
+            item -> "coal_block".equals(item.getName()) || "charcoal_block".equals(item.getName()),
+            SMELT_TIME_SECONDS * 32.0f
+        ));
     }
 
     private static void addOreRecipe(OreType ore, Supplier<Item> factory, int min, int max) {

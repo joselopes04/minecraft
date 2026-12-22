@@ -425,6 +425,32 @@ public class VoxelWorld {
     }
 
     /**
+     * Procura o primeiro bloco líquido (ex.: água ou lava) ao longo da linha de visão da câmara.
+     * Se encontrar um bloco sólido antes do líquido, devolve Optional.empty().
+     */
+    public Optional<BlockPos> pickFirstLiquid(Camera cam, float maxDistance) {
+        Vector3f origin = cam.getLocation();
+        Vector3f dir = cam.getDirection().normalize();
+
+        float step = 0.05f;
+        for (float t = 0f; t <= maxDistance; t += step) {
+            int x = (int) Math.floor(origin.x + dir.x * t);
+            int y = (int) Math.floor(origin.y + dir.y * t);
+            int z = (int) Math.floor(origin.z + dir.z * t);
+
+            if (!inBounds(x, y, z)) continue;
+            VoxelBlockType type = getBlockType(x, y, z);
+            if (type.isLiquid()) {
+                return Optional.of(new BlockPos(x, y, z));
+            }
+            if (type.isSolid()) {
+                return Optional.empty();
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
      * Determina a célula de ar imediatamente adjacente à face do bloco sólido que o jogador está a olhar,
      * para permitir colocar um novo bloco nessa posição.
      * Utiliza a mesma travessia DDA de {@link #pickFirstSolid(Camera, float)}, guardando a última

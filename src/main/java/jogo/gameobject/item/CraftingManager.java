@@ -95,6 +95,18 @@ public class CraftingManager {
             4
         ));
 
+        // Receita 7: Balde (3 barras de ferro em V -> 1 balde vazio)
+        RECIPES.add(new CraftingRecipe(
+            new String[] {
+                "iron_ingot", null,         "iron_ingot",
+                null,         "iron_ingot", null,
+                null,         null,         null
+            },
+            () -> new BucketItem(BucketItem.Content.EMPTY),
+            1
+        ));
+
+
         // Ferramentas (Picareta, Espada, etc.) geradas automaticamente para cada combinação material x tipo
         for (ToolMaterial mat : ToolMaterial.values()) {
             for (ToolType type : ToolType.values()) {
@@ -116,6 +128,7 @@ public class CraftingManager {
                 ));
             }
         }
+
 
         // Variantes de pedra: 2x2 de natural -> 4 polidas; 2x2 de polida (ou natural, se não houver polida) -> 4 tijolos
         for (StoneType s : StoneType.values()) {

@@ -1,24 +1,20 @@
 package jogo.gameobject.character;
 
 import jogo.gameobject.item.ArmorItem;
-import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.DiamondItem;
 import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.GravelItem;
+import jogo.gameobject.item.IronIngotItem;
 import jogo.gameobject.item.Item;
-import jogo.gameobject.item.IceItem;
 import jogo.gameobject.item.SandItem;
-import jogo.gameobject.item.SnowItem;
 import jogo.inventory.Container;
-import jogo.voxel.GrassPart;
-import jogo.voxel.GrassType;
-import jogo.voxel.StonePart;
-import jogo.voxel.StoneType;
 import jogo.voxel.WoodPart;
 import jogo.voxel.WoodType;
+import jogo.voxel.OrePart;
+import jogo.voxel.OreType;
 
 /**
  * Entidade lógica do jogador.
@@ -83,9 +79,11 @@ public class Player extends Character {
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS, 64));
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LEAVES, 64));
-        hotbar.addItem(new CactusItem(64));
+        personalInventory.addItem(new IronIngotItem(64));
+        // personalInventory.addItem(OreType.IRON, OrePart, 64);
+        // hotbar.addItem(new CactusItem(64));
 
-        personalInventory.addItem(new CactusItem(64));
+        // personalInventory.addItem(new CactusItem(64));
         // Tronco, tábuas e folhas de todas as madeiras exceto carvalho (que já está na
         // hotbar)
         for (WoodType w : WoodType.values()) {
@@ -95,18 +93,25 @@ public class Player extends Character {
                 personalInventory.addItem(new FamilyItem<>(w, p, 64));
             }
         }
-        // Pedras naturais exceto a normal (que se obtém a partir do terreno)
-        for (StoneType s : StoneType.values()) {
-            if (s == StoneType.STONE)
+        for (OreType o : OreType.values()) {
+            if (o == OreType.IRON)
                 continue;
-            personalInventory.addItem(new FamilyItem<>(s, StonePart.RAW, 64));
+            for (OrePart p : OrePart.values()) {
+                personalInventory.addItem(new FamilyItem<>(o, p, 64));
+            }
         }
+        // Pedras naturais exceto a normal (que se obtém a partir do terreno)
+        // for (StoneType s : StoneType.values()) {
+        //     if (s == StoneType.STONE)
+        //         continue;
+        //     personalInventory.addItem(new FamilyItem<>(s, StonePart.RAW, 64));
+        // }
         // Relvas de todos os biomas (ao partir dão terra, por isso só se obtêm aqui)
-        for (GrassType g : GrassType.values()) {
-            personalInventory.addItem(new FamilyItem<>(g, GrassPart.BLOCK, 64));
-        }
-        personalInventory.addItem(new SnowItem(64));
-        personalInventory.addItem(new IceItem(64));
+        // for (GrassType g : GrassType.values()) {
+        //     personalInventory.addItem(new FamilyItem<>(g, GrassPart.BLOCK, 64));
+        // }
+        // personalInventory.addItem(new SnowItem(64));
+        // personalInventory.addItem(new IceItem(64));
         // ===== FIM TESTE =====
     }
 
