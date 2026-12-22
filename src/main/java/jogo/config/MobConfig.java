@@ -38,6 +38,8 @@ public final class MobConfig {
     public static final class BabyZombie {
         private BabyZombie() {}
         public static final float CHASE_SPEED = 4.5f;
+        public static final int ATTACK_DAMAGE = 5;        // metade do zombie normal
+        public static final float ATTACK_COOLDOWN = 0.8f; // ataca mais depressa
     }
 
     // Aliados (villager, cão...): comportamento de seguir o jogador
