@@ -8,7 +8,7 @@ import jogo.gameobject.item.ToolType;
  *   log    = 50 + index
  *   planks = 60 + index
  *   leaves = 70 + index
- * Para acrescentar uma madeira: uma linha aqui (com o próximo índice livre) + as texturas.
+ * Para acrescentar uma madeira: uma linha aqui (com o próximo índice livre, máx. 8) + as texturas.
  */
 public enum WoodType implements BlockFamily<WoodPart> {
     OAK(0), BIRCH(1), SPRUCE(2), JUNGLE(3), ACACIA(4), DARK_OAK(5);

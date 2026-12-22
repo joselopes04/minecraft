@@ -123,7 +123,7 @@ public class PlayerAppState extends BaseAppState {
         characterControl.getRigidBody().setFriction(0f); // ADICIONADO: sem atrito, o jogador não fica colado às paredes dos blocos
         playerNode.addControl(characterControl);
         physicsSpace.add(characterControl);
-        characterControl.setGravity(gravity(false)); // ALTERADO: usa GRAVITY_GROUND (-28) em vez de -20, para ser igual à gravidade ao sair da água
+        characterControl.setGravity(gravity(false)); // ALTERADO: usa GRAVITY_GROUND_Y (-28) em vez de -20, para ser igual à gravidade ao sair da água
 
         if (loadedPosition != null) {
             characterControl.warp(loadedPosition);
