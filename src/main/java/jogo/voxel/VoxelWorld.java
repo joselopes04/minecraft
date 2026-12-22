@@ -27,7 +27,7 @@ import jogo.inventory.Container;
 import jogo.inventory.FurnaceContainer;
 import jogo.util.ProcTextures;
 import jogo.voxel.blocks.FurnaceBlockType;
-import jogo.voxel.terrainGenerator.TerrainGenerator;
+import jogo.voxel.terrain.TerrainGenerator;
 
 public class VoxelWorld {
     private final AssetManager assetManager;

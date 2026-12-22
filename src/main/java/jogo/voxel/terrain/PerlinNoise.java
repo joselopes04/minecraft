@@ -1,4 +1,4 @@
-package jogo.voxel.terrainGenerator;
+package jogo.voxel.terrain;
 
 import java.util.Random;
 
@@ -105,6 +105,10 @@ public class PerlinNoise {
 
    // Combina as várias oitavas de ruído Perlin para criar um padrão mais complexo e natural. O resultado está em [-1, 1].
     public double fractalBrownianMotion(double x, double y, int octaves, double persistence, double lacunarity) {
+        // Sem oitavas o ciclo não corre e o resultado seria 0.0 / 0.0 = NaN (terreno errado sem aviso)
+        if (octaves <= 0) {
+            throw new IllegalArgumentException("octaves tem de ser > 0 (recebido: " + octaves + ")");
+        }
         double result = 0.0;
         double amplitude = 1.0;
         double frequency = 1.0;
