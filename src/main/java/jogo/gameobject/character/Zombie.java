@@ -35,7 +35,13 @@ public class Zombie extends Enemy {
     }
 
     protected Zombie(String name) {
-        super(name, MAX_HEALTH, ATTACK_DAMAGE, ATTACK_RANGE, ATTACK_COOLDOWN);
+        this(name, ATTACK_DAMAGE, ATTACK_COOLDOWN);
+    }
+
+    // Para subclasses com stats de ataque próprios (ex. BabyZombie).
+    // Os campos static não são polimórficos, por isso os valores têm de vir pelo construtor.
+    protected Zombie(String name, int attackDamage, float attackCooldown) {
+        super(name, MAX_HEALTH, attackDamage, ATTACK_RANGE, attackCooldown);
     }
 
     public State getState() {

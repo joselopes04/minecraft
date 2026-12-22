@@ -21,6 +21,10 @@ import jogo.voxel.VoxelWorld;
 
 public class PlayerAppState extends BaseAppState {
 
+    // Impulsos do salto, criados uma só vez (o setJumpForce copia os valores, não guarda a referência)
+    private static final Vector3f JUMP_IMPULSE_GROUND = new Vector3f(0, JUMP_FORCE, 0);
+    private static final Vector3f JUMP_IMPULSE_WATER = new Vector3f(0, WATER_JUMP_FORCE, 0);
+
     private final Node rootNode;
     private final AssetManager assetManager;
     private final Camera cam;
@@ -114,6 +118,8 @@ public class PlayerAppState extends BaseAppState {
         // BetterCharacterControl(radius, height, mass)
         characterControl = new PlayerCharacterControl(PLAYER_HALF_WIDTH, PLAYER_HEIGHT, PLAYER_MASS); // caixa 0.6 x 1.8 x 0.6 (como o Minecraft)
         characterControl.setJumpForce(new Vector3f(0, JUMP_FORCE, 0)); // ALTERADO: usa a constante JUMP_FORCE em vez de 540
+        characterControl = new PlayerCharacterControl(0.3f, 1.8f, PLAYER_MASS); // ALTERADO: caixa 0.6 x 1.8 x 0.6 (como o Minecraft) em vez da cápsula de raio 0.42
+        characterControl.setJumpForce(JUMP_IMPULSE_GROUND);
         characterControl.getRigidBody().setFriction(0f); // ADICIONADO: sem atrito, o jogador não fica colado às paredes dos blocos
         playerNode.addControl(characterControl);
         physicsSpace.add(characterControl);
@@ -301,7 +307,7 @@ public class PlayerAppState extends BaseAppState {
             if (jumpCooldownTimer <= 0f
                     && (input.consumeJumpRequested() || input.isJumpHeld())
                     && velocidadeTmp.y <= MAX_VERTICAL_SPEED_TO_JUMP) {
-                characterControl.setJumpForce(new Vector3f(0, 500f, 0));
+                characterControl.setJumpForce(JUMP_IMPULSE_WATER);
                 characterControl.jump();
                 jumpCooldownTimer = 0.25f; // Cooldown entre impulsos na água
             }
@@ -312,7 +318,7 @@ public class PlayerAppState extends BaseAppState {
                     && velocidadeTmp.y <= MAX_VERTICAL_SPEED_TO_JUMP;
 
             if (canJump && (input.consumeJumpRequested() || input.isJumpHeld())) {
-                characterControl.setJumpForce(new Vector3f(0, JUMP_FORCE, 0)); // ALTERADO: usa a constante JUMP_FORCE em vez de 540
+                characterControl.setJumpForce(JUMP_IMPULSE_GROUND);
                 characterControl.jump();
                 jumpCooldownTimer = JUMP_COOLDOWN_TIME;
             }

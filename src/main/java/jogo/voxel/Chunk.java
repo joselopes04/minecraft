@@ -122,6 +122,9 @@ public class Chunk {
      */
     public void updatePhysics(PhysicsSpace space) {
         removePhysics(space);
+        if (space == null) {
+            return; // sem física (testes / modo headless): só a malha visual
+        }
         if (solidNode.getQuantity() > 0) {
             if (node.getParent() == null) {
                 // System.out.println("Warning: Chunk node [" + chunkX + "," + chunkY + "," + chunkZ + "] not attached to world node before physics update!");
@@ -143,10 +146,15 @@ public class Chunk {
         }
     }
 
-    /** Remove o corpo físico desta chunk (se existir). */
+    /**
+     * Remove o corpo físico desta chunk (se existir).
+     * Usar o mesmo space com que a física foi criada; com null só limpa a chunk.
+     */
     public void removePhysics(PhysicsSpace space) {
         if (rigidBody != null) {
-            space.remove(rigidBody);
+            if (space != null) {
+                space.remove(rigidBody);
+            }
             node.removeControl(rigidBody);
             rigidBody = null;
         }
