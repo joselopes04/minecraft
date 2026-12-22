@@ -5,6 +5,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import jogo.config.BlockConfig;
 import jogo.gameobject.item.CoalItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
 
 /**
@@ -78,9 +79,9 @@ public enum OreType implements BlockFamily<OrePart> {
     @Override
     public int getRequiredTier(OrePart part) {
         return switch (this) {
-            case COAL -> 0;
-            case IRON -> 1;
-            default   -> 2;
+            case COAL -> ToolMaterial.WOOD.miningTier();
+            case IRON -> ToolMaterial.STONE.miningTier();
+            default   -> ToolMaterial.IRON.miningTier();
         };
     }
 }

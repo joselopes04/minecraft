@@ -56,6 +56,14 @@ dependencies {
     implementation 'com.simsilica:lemur:1.16.0'
     implementation 'com.simsilica:lemur-proto:1.13.0'
     implementation 'com.github.stephengold:Minie:9.0.3'
+
+    // Testes unitários (lógica sem jME a correr)
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
 }
 
 tasks.named('distZip', Zip) {

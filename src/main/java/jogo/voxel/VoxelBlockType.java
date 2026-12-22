@@ -3,6 +3,7 @@ package jogo.voxel;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.asset.AssetNotFoundException;
@@ -30,7 +31,7 @@ public abstract class VoxelBlockType {
     }
 
     protected VoxelBlockType(String name, boolean multiTexture) {
-        this.name = name;
+        this.name = Objects.requireNonNull(name, "name"); // o nome define a textura e o item
         this.multiTexture = multiTexture;
     }
 
@@ -63,23 +64,30 @@ public abstract class VoxelBlockType {
     /** Ferramenta que acelera este bloco (null = nenhuma). */
     public ToolType getPreferredTool() { return null; }
 
-    /** Nível mínimo da ferramenta preferida (NO_TOOL_REQUIRED = parte à mão). */
+    /**
+     * Nível mínimo da ferramenta preferida (NO_TOOL_REQUIRED = parte à mão).
+     * Se não for NO_TOOL_REQUIRED, getPreferredTool() tem de devolver uma ferramenta
+     * (validado em VoxelPalette.register()).
+     */
     public int getRequiredTier() { return NO_TOOL_REQUIRED; }
+
+    /** Valor devolvido por clicksToBreak() quando o bloco não pode ser partido com o item na mão. */
+    public static final int CANNOT_BREAK = -1;
 
     /**
      * Template Method: cliques para partir este bloco com o item na mão.
      * Usa os 3 métodos acima, que cada bloco redefine.
-     * @return número de cliques, ou -1 se não parte
+     * @return número de cliques, ou CANNOT_BREAK se não parte
      */
     public final int clicksToBreak(Item held) {
-        if (!isBreakable()) return -1;                      // ex. bedrock
+        if (!isBreakable()) return CANNOT_BREAK;            // ex. bedrock
         ToolItem tool = (held instanceof ToolItem t) ? t : null;
-        if (tool != null && tool.getType() == ToolType.SWORD) return -1; // a espada não parte blocos
+        if (tool != null && tool.getType() == ToolType.SWORD) return CANNOT_BREAK; // a espada não parte blocos
 
         boolean rightTool = tool != null && tool.getType() == getPreferredTool();
         if (getRequiredTier() != NO_TOOL_REQUIRED
                 && (!rightTool || tool.getMaterial().miningTier() < getRequiredTier())) {
-            return -1;                                      // ferramenta em falta ou fraca demais
+            return CANNOT_BREAK;                            // ferramenta em falta ou fraca demais
         }
         if (rightTool) {
             return Math.max(1, (int) Math.ceil(getHardness() / tool.getMiningSpeed()));
@@ -152,8 +160,6 @@ public abstract class VoxelBlockType {
         Texture tex;
         try {
             tex = assetManager.loadTexture(texturePath);
-            tex.setMagFilter(Texture.MagFilter.Nearest);
-            tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
         } catch (AssetNotFoundException e) {
             tex = getDefaultTexture();
         }
@@ -161,17 +167,10 @@ public abstract class VoxelBlockType {
         if (tex == null) {
             return null;
         }
+        // Pixel art: sem suavização, também na textura de fallback
+        tex.setMagFilter(Texture.MagFilter.Nearest);
+        tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
 
-      /*  Material m = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
-        m.setTexture("DiffuseMap", tex);
-        m.setBoolean("UseMaterialColors", true);
-        m.setColor("Diffuse", ColorRGBA.White);
-        m.setColor("Ambient", ColorRGBA.White);
-        m.setFloat("Shininess", 0f);
-        m.setColor("Specular", ColorRGBA.White.mult(0.02f));
-        return m;
-    }*/
-   
         Material m = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
         m.setTexture("ColorMap", tex);
         m.setBoolean("VertexColor", true);
