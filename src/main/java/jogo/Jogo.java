@@ -61,6 +61,8 @@ public class Jogo extends SimpleApplication {
     public void simpleInitApp() {
         // disable flyCam, we manage camera ourselves
         flyCam.setEnabled(false);
+        setDisplayStatView(false); // esconde o painel de estatísticas do jME
+        setDisplayFps(true);       // mostra a linha "Frames per second" do jME
         viewPort.setBackgroundColor(new ColorRGBA(0.6f, 0.75f, 1f, 1f)); // sky-like
 
         // Physics
@@ -107,7 +109,9 @@ public class Jogo extends SimpleApplication {
             playerAppState.setLoadedState(new Vector3f(save.x(), save.y(), save.z()), save.yaw(), save.pitch());
         }
         stateManager.attach(playerAppState);
-        stateManager.attach(new NpcAppState(registry, playerAppState, world));
+        NpcAppState npcAppState = new NpcAppState(registry, playerAppState, world);
+        if (save != null) npcAppState.setBestZombieKills(save.bestZombieKills()); // repõe o recorde guardado
+        stateManager.attach(npcAppState);
 
         
         InteractionAppState interactionAppState = new InteractionAppState(rootNode, cam, input, renderIndex, world, player);

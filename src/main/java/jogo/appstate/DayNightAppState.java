@@ -25,7 +25,6 @@ public class DayNightAppState extends BaseAppState {
     protected void initialize(Application app) {
         viewPort = app.getViewPort();
         applyLighting(true);
-        System.out.println("[Dia/Noite] Dia " + day + " - Dia");
     }
 
     // Atualiza o ciclo de dia e noite
@@ -41,12 +40,8 @@ public class DayNightAppState extends BaseAppState {
         boolean nowNight = brightness < WorldConfig.DayNight.NIGHT_THRESHOLD;
         if (nowNight != night) {
             night = nowNight; // Atualiza o estado de dia/noite
-            if (night) { 
-                System.out.println("[Dia/Noite] Dia " + day + " - Anoiteceu (intervalo de spawn: "
-                        + fmt(getSpawnInterval()) + "s)");
-            } else {
-                day++; 
-                System.out.println("[Dia/Noite] Dia " + day + " - Amanheceu");
+            if (!night) { 
+                day++;
             }
         }
         applyLighting(false);
@@ -84,11 +79,6 @@ public class DayNightAppState extends BaseAppState {
         night = false;
         brightness = 1f;
         applyLighting(true);
-        System.out.println("[Dia/Noite] Reiniciado - Dia 1");
-    }
-
-    private static String fmt(float v) {
-        return String.format("%.1f", v);
     }
 
     public int getDay() {

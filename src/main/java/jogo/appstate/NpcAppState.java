@@ -30,6 +30,8 @@ public class NpcAppState extends BaseAppState {
     private float spawnTimer = WorldConfig.Spawning.INTERVAL; // tempo até ao próximo spawn de zombie
     private float villagerSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo villager
     private float dogSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo cão
+    private int zombieKills = 0; // zombies mortos desde a última morte do jogador
+    private int bestZombieKills = 0; // recorde de zombies mortos (guardado no save do mundo)
 
     // Construtor
     public NpcAppState(GameRegistry registry, PlayerAppState playerState, WorldAppState worldState) {
@@ -70,6 +72,10 @@ public class NpcAppState extends BaseAppState {
         while (it.hasNext()) {
             Npc npc = it.next();
             if (npc.isDead()) {
+                if (npc instanceof Zombie) { // inclui BabyZombie
+                    zombieKills++;
+                    bestZombieKills = Math.max(bestZombieKills, zombieKills);
+                }
                 registry.remove(npc);
                 it.remove();
                 continue;
@@ -269,6 +275,20 @@ public class NpcAppState extends BaseAppState {
             }
         }
         spawnTimer = WorldConfig.Spawning.INTERVAL;
+        zombieKills = 0; // a morte reinicia o contador (o recorde mantém-se)
+    }
+
+    public int getZombieKills() {
+        return zombieKills;
+    }
+
+    public int getBestZombieKills() {
+        return bestZombieKills;
+    }
+
+    // Repõe o recorde vindo do save do mundo
+    public void setBestZombieKills(int best) {
+        this.bestZombieKills = Math.max(0, best);
     }
 
     // Remove todos os NPCs da lista de NPCs ativos e do GameRegistry

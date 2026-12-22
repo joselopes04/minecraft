@@ -72,6 +72,11 @@ public class HudAppState extends BaseAppState {
     private BitmapText crosshair;
     private Geometry liquidOverlay; // filtro de ecrã dentro de água/lava
     private int lastCamW = -1, lastCamH = -1; // última resolução usada para centrar a mira
+    // Informação no topo do ecrã: zombies mortos e coordenadas (esquerda), dia (direita)
+    private static final float INFO_MARGIN = 10f;
+    private BitmapText killsText;
+    private BitmapText coordsText;
+    private BitmapText dayText;
     private Container lastRenderedContainer = null;
     private Node containerNode;
 
@@ -158,6 +163,52 @@ public class HudAppState extends BaseAppState {
         heartHalfMat = createHeartMaterial(HEART_MASK[0].length() / 2 + 1); // metade esquerda
         heartEmptyMat = createHeartMaterial(0); // vazio
         createLiquidOverlay();
+
+        killsText = createInfoText();
+        coordsText = createInfoText();
+        dayText = createInfoText();
+    }
+
+    private BitmapText createInfoText() {
+        BitmapText text = new BitmapText(font);
+        text.setSize(font.getCharSet().getRenderedSize() * 1.1f);
+        text.setColor(ColorRGBA.White);
+        guiNode.attachChild(text);
+        return text;
+    }
+
+    /**
+     * Atualiza os textos do topo do ecrã: zombies mortos (atual + recorde) e
+     * coordenadas no canto superior esquerdo, e o dia no canto superior direito.
+     */
+    private void updateInfoTexts() {
+        Camera c = getApplication().getCamera();
+        float screenW = c.getWidth();
+        float screenH = c.getHeight();
+
+        NpcAppState npcs = getState(NpcAppState.class);
+        int kills = npcs != null ? npcs.getZombieKills() : 0;
+        int best = npcs != null ? npcs.getBestZombieKills() : 0;
+        setTextIfChanged(killsText, "Zombies mortos: " + kills + "  (Recorde: " + best + ")");
+
+        var pos = player.getPosition();
+        setTextIfChanged(coordsText, "XYZ: " + (int) Math.floor(pos.x) + " / " + (int) Math.floor(pos.y)
+                + " / " + (int) Math.floor(pos.z));
+
+        DayNightAppState dayNight = getState(DayNightAppState.class);
+        if (dayNight != null) {
+            setTextIfChanged(dayText, "Dia " + dayNight.getDay() + (dayNight.isNight() ? " (Noite)" : ""));
+        }
+
+        float top = screenH - INFO_MARGIN;
+        killsText.setLocalTranslation(INFO_MARGIN, top, 5);
+        coordsText.setLocalTranslation(INFO_MARGIN, top - killsText.getLineHeight(), 5);        dayText.setLocalTranslation(screenW - dayText.getLineWidth() - INFO_MARGIN, top, 5);
+    }
+
+    private static void setTextIfChanged(BitmapText text, String value) {
+        if (!value.equals(text.getText())) {
+            text.setText(value);
+        }
     }
 
     /** Cria o filtro de ecrã dos líquidos (escondido), por trás de todo o HUD. */
@@ -289,6 +340,7 @@ public class HudAppState extends BaseAppState {
             // resolução
             updateHotbarIfNeeded();
             updateHealthBarIfNeeded();
+            updateInfoTexts();
 
         }
     }
@@ -1127,6 +1179,10 @@ public class HudAppState extends BaseAppState {
             healthNode.removeFromParent();
             healthNode = null;
         }
+        for (BitmapText text : new BitmapText[] { killsText, coordsText, dayText }) {
+            if (text != null) text.removeFromParent();
+        }
+        killsText = coordsText = dayText = null;
     }
 
     /**
