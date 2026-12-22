@@ -80,7 +80,7 @@ public class InteractionAppState extends BaseAppState {
         if (gameObjects != null) gameObjects.collideWith(ray, results);
         if (results.size() > 0) {
             Spatial hit = results.getClosestCollision().getGeometry();
-            GameObject obj = findRegistered(hit);
+            GameObject obj = renderIndex.lookupHierarchy(hit);
             // Polimorfismo: qualquer GameObject que implemente Interactable é ativado
             if (obj instanceof Interactable interactable) {
                 InteractionResult result = interactable.interact(new InteractionContext(vw, null, player));
@@ -116,16 +116,6 @@ public class InteractionAppState extends BaseAppState {
             player.openPersonalInventory();
             System.out.println("Opened player personal inventory");
         }
-    }
-
-    private GameObject findRegistered(Spatial s) {
-        Spatial cur = s;
-        while (cur != null) {
-            GameObject obj = renderIndex.lookup(cur);
-            if (obj != null) return obj;
-            cur = cur.getParent();
-        }
-        return null;
     }
 
     @Override

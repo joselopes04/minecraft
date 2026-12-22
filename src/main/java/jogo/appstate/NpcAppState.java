@@ -6,10 +6,10 @@ import jogo.config.WorldConfig;
 import jogo.engine.GameRegistry;
 import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
-import jogo.gameobject.character.Ally;
 import jogo.gameobject.character.BabyZombie;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
+import jogo.gameobject.character.NpcQuery;
 import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
 import jogo.gameobject.character.ZombieVillager;
@@ -19,9 +19,10 @@ import jogo.voxel.VoxelWorld;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Predicate;
 
 // Classe que faz a gestão dos NPCs no jogo
-public class NpcAppState extends BaseAppState {
+public class NpcAppState extends BaseAppState implements NpcQuery {
 
     private final GameRegistry registry;
     private final PlayerAppState playerState;
@@ -90,13 +91,7 @@ public class NpcAppState extends BaseAppState {
                 it.remove();
                 continue;
             }
-            if (npc instanceof Dog dog && dog.isTamed()) {
-                dog.setTarget(findZombieTarget(dog));
-            } else if (npc instanceof Villager villager) {
-                villager.setThreat(findThreat(villager));
-            } else if (npc instanceof Zombie zombie) {
-                zombie.setTarget(findAllyTarget(zombie));
-            }
+            npc.chooseTarget(this, playerState.getPlayer()); // polimorfismo: cada NPC escolhe o seu alvo
             npc.updateAI(tpf, playerState.getPlayer(), groundHeightProvider);
             Vec3 feet = npc.getPosition();
             npc.updateLavaDamage(worldState.isInLava(feet.x, feet.y, feet.z), tpf);
@@ -131,67 +126,20 @@ public class NpcAppState extends BaseAppState {
         }
     }
 
-    // Zombie vivo mais próximo do cão, entre os que estão perto do jogador (null se nenhum)
-    private Zombie findZombieTarget(Dog dog) {
-        Vec3 p = playerState.getPlayer().getPosition();
-        float maxDistSq = Dog.getDetectDist() * Dog.getDetectDist();
-        Zombie best = null;
-        float bestDistSq = Float.MAX_VALUE;
+    // Procura genérica usada por todos os NPCs (ver NpcQuery): o NPC vivo mais próximo
+    // de 'from', do tipo pedido, que passe no filtro e esteja abaixo do limite
+    @Override
+    public <T extends Npc> T nearest(Class<T> type, Vec3 from, float maxDistSq, Predicate<T> filter) {
+        T best = null;
+        float bestDistSq = maxDistSq;
         for (Npc npc : npcs) {
-            if (!(npc instanceof Zombie zombie) || zombie.isDead()) continue;
-            float pdx = zombie.getPosition().x - p.x;
-            float pdz = zombie.getPosition().z - p.z;
-            if (pdx * pdx + pdz * pdz > maxDistSq) continue;
-            float ddx = zombie.getPosition().x - dog.getPosition().x;
-            float ddz = zombie.getPosition().z - dog.getPosition().z;
-            float d = ddx * ddx + ddz * ddz;
+            if (!type.isInstance(npc) || npc.isDead()) continue;
+            T candidate = type.cast(npc);
+            if (!filter.test(candidate)) continue;
+            float d = candidate.getPosition().distSqXZ(from);
             if (d < bestDistSq) {
                 bestDistSq = d;
-                best = zombie;
-            }
-        }
-        return best;
-    }
-
-    // Zombie vivo mais próximo do villager, dentro da distância de fuga (null se nenhum)
-    private Zombie findThreat(Villager villager) {
-        Vec3 v = villager.getPosition();
-        float maxDist = Villager.getFleeDist();
-        float bestDistSq = maxDist * maxDist;
-        Zombie best = null;
-        for (Npc npc : npcs) {
-            if (!(npc instanceof Zombie zombie) || zombie.isDead()) continue;
-            float dx = zombie.getPosition().x - v.x;
-            float dz = zombie.getPosition().z - v.z;
-            float d = dx * dx + dz * dz;
-            if (d < bestDistSq) {
-                bestDistSq = d;
-                best = zombie;
-            }
-        }
-        return best;
-    }
-
-    // Aliado vivo mais próximo do zombie (cão domado ou qualquer villager), se estiver
-    // mais perto do que o jogador (null = atacar o jogador)
-    private Ally findAllyTarget(Zombie zombie) {
-        Vec3 z = zombie.getPosition();
-        Vec3 p = playerState.getPlayer().getPosition();
-        float pdx = p.x - z.x;
-        float pdz = p.z - z.z;
-        float maxDist = Zombie.getAllyDetectDist();
-        float bestDistSq = Math.min(maxDist * maxDist, pdx * pdx + pdz * pdz);
-        Ally best = null;
-        for (Npc npc : npcs) {
-            if (!(npc instanceof Ally ally) || ally.isDead()) continue;
-            boolean isTarget = ally instanceof Villager || (ally instanceof Dog && ally.isTamed());
-            if (!isTarget) continue;
-            float dx = ally.getPosition().x - z.x;
-            float dz = ally.getPosition().z - z.z;
-            float d = dx * dx + dz * dz;
-            if (d < bestDistSq) {
-                bestDistSq = d;
-                best = ally;
+                best = candidate;
             }
         }
         return best;

@@ -3,6 +3,7 @@ package jogo.gameobject.character;
 import static jogo.config.MobConfig.Npc.*;
 import static jogo.config.MobConfig.Dog.*;
 
+import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
 import jogo.interaction.InteractionContext;
 
@@ -14,19 +15,20 @@ public class Dog extends Ally {
     }
 
     private Sound pendingSound = Sound.NONE;
-    private Zombie target; // zombie a atacar (definido pelo NpcAppState)
+    private Zombie target; // zombie a atacar (escolhido em chooseTarget)
     private float cooldownTimer = 0f;
 
     public Dog() {
         super("Dog", MAX_HEALTH);
     }
 
-    public static float getDetectDist() {
-        return DETECT_DIST;
-    }
-
-    public void setTarget(Zombie zombie) {
-        this.target = zombie;
+    // Só o cão domado escolhe alvo: o zombie mais próximo dele, entre os que estão perto do jogador
+    @Override
+    public void chooseTarget(NpcQuery npcs, Character player) {
+        if (!isTamed()) return;
+        Vec3 p = player.getPosition();
+        target = npcs.nearest(Zombie.class, position, Float.MAX_VALUE,
+                z -> z.getPosition().distSqXZ(p) <= DETECT_DIST * DETECT_DIST);
     }
 
     // Se estiver domado e tiver um zombie como alvo, ataca-o; senão comporta-se como um aliado normal

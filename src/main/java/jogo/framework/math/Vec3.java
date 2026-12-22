@@ -11,6 +11,13 @@ public class Vec3 implements java.io.Serializable {
     public Vec3 set(float x, float y, float z) { this.x = x; this.y = y; this.z = z; return this; }
     public Vec3 set(Vec3 other) { return set(other.x, other.y, other.z); }
 
+    // Distância ao quadrado até 'other', só no plano XZ (ignora a altura)
+    public float distSqXZ(Vec3 other) {
+        float dx = x - other.x;
+        float dz = z - other.z;
+        return dx * dx + dz * dz;
+    }
+
     @Override
     public int hashCode() {
         int hash = 7;
