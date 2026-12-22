@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Isctecraft — Guia do Principiante</title>
+<style>
+@font-face { font-family: "Pixel"; src: url(fonts/silkscreen-400.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Pixel"; src: url(fonts/silkscreen-700.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Nunito"; src: url(fonts/nunito.woff2) format("woff2"); font-weight: 200 1000; }
+
+@page { size: A4; margin: 0; }
+:root {
+  --grass: #5aa02c; --grass-d: #3d7a1c; --dirt: #79553a; --dirt-d: #5a3d27;
+  --stone: #8a8a8a; --stone-d: #5e5e5e; --sky: #9cc7ff; --gold: #ffcf3a; --gold-d: #d9a400;
+  --diamond: #3fd9d0; --red: #e0443a; --night: #1f2747; --ink: #24201c; --paper: #fbf6e9;
+  --c1: #5aa02c; --c2: #2f8fd6; --c3: #7d7d7d; --c4: #b8732e; --c5: #c23d3d; --c6: #4b3d8f;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #555; }
+body { font-family: "Nunito", sans-serif; font-weight: 700; color: var(--ink); font-size: 13.5pt; line-height: 1.3; }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; background: var(--paper);
+  page-break-after: always; break-after: page; margin: 0 auto; }
+@media screen { .page { margin: 10mm auto; box-shadow: 0 4px 20px #0008; } }
+.pad { position: absolute; inset: 0; padding: 14mm 14mm 16mm; }
+img.px, .px { image-rendering: pixelated; }
+h1, h2, h3, .pix { font-family: "Pixel", monospace; font-weight: 700; letter-spacing: .02em; }
+h2 { font-size: 21pt; line-height: 1.05; margin-bottom: 3mm; }
+h3 { font-size: 13pt; line-height: 1.1; }
+p { margin-bottom: 2mm; }
+b, strong { font-weight: 900; }
+
+/* Faixa de capítulo */
+.band { position: absolute; left: 0; right: 0; top: 0; height: 40mm; color: #fff; padding: 9mm 14mm 0 44mm; }
+.band::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6mm; height: 6mm;
+  background: linear-gradient(90deg, var(--dirt) 0 12.5%, var(--dirt-d) 0 25%, var(--dirt) 0 37.5%, var(--dirt-d) 0 50%, var(--dirt) 0 62.5%, var(--dirt-d) 0 75%, var(--dirt) 0 87.5%, var(--dirt-d) 0);
+  background-size: 24mm 6mm; }
+.band .num { position: absolute; left: 12mm; top: 8mm; width: 26mm; height: 26mm; background: #fff2; border: 1.6mm solid #fff;
+  font-family: "Pixel"; font-weight: 700; font-size: 34pt; display: flex; align-items: center; justify-content: center; }
+.band .kicker { font-family: "Pixel"; font-size: 10pt; opacity: .9; text-transform: uppercase; }
+.band h1 { font-size: 30pt; line-height: 1; text-shadow: 0.7mm 0.7mm 0 #0005; }
+.below-band { position: absolute; left: 14mm; right: 14mm; top: 54mm; bottom: 16mm; }
+.mini-band { height: 16mm; margin: -14mm -14mm 6mm; padding: 4mm 14mm; color: #fff; font-family: "Pixel"; font-weight: 700; font-size: 17pt; position: relative; }
+.mini-band small { font-size: 9pt; opacity: .85; margin-left: 3mm; }
+
+/* Rodapé */
+.foot { position: absolute; bottom: 6mm; left: 14mm; right: 14mm; display: flex; justify-content: space-between; font-family: "Pixel"; font-size: 8.5pt; color: #0007; }
+
+/* Caixas */
+.box { border: 1mm solid; border-radius: 3mm; padding: 3mm 4mm 3mm 16mm; position: relative; margin-bottom: 4mm; font-size: 12.5pt; }
+.box::before { position: absolute; left: 3mm; top: 2.6mm; width: 10mm; height: 10mm; border-radius: 2mm; display: flex; align-items: center; justify-content: center;
+  font-family: "Pixel"; font-weight: 700; font-size: 15pt; color: #fff; }
+.box .t { font-family: "Pixel"; font-weight: 700; font-size: 11pt; display: block; margin-bottom: .5mm; }
+.dica { border-color: var(--grass); background: #eaf6dc; }
+.dica::before { content: "!"; background: var(--grass); }
+.dica .t { color: var(--grass-d); }
+.cuidado { border-color: var(--red); background: #fde5e1; }
+.cuidado::before { content: "⚠"; font-family: sans-serif; background: var(--red); }
+.cuidado .t { color: var(--red); }
+.missao { border-color: var(--gold-d); background: #fff4c7; padding-left: 4mm; }
+.missao::before { display: none; }
+.missao .t { color: #8a6500; font-size: 12pt; display: flex; align-items: center; gap: 2mm; }
+.missao ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 4mm; margin-top: 1.5mm; }
+.missao li { display: flex; align-items: center; gap: 2mm; font-size: 11.5pt; }
+.missao li::before { content: ""; flex: 0 0 5mm; height: 5mm; border: .7mm solid #8a6500; background: #fff; border-radius: 1mm; }
+.missao .ic { width: 9mm; height: 9mm; }
+
+/* Mascote */
+.dog { display: inline-block; }
+.dog svg { display: block; width: 100%; height: 100%; }
+.say { display: flex; align-items: center; gap: 4mm; margin-bottom: 4mm; }
+.say .dog { flex: 0 0 auto; width: 20mm; height: 20mm; background: var(--grass); border-radius: 50%; padding: 2.6mm; border: 1mm solid var(--grass-d); }
+.say .bubble { position: relative; background: #fff; border: .8mm solid var(--ink); border-radius: 4mm; padding: 2.5mm 4mm; font-size: 12.5pt; flex: 1; }
+.say .bubble::before { content: ""; position: absolute; left: -3.6mm; top: 50%; margin-top: -2.5mm; border: 2.5mm solid transparent; border-right: 3mm solid var(--ink); border-left: 0; }
+.say .bubble .who { font-family: "Pixel"; font-size: 9pt; color: var(--grass-d); display: block; }
+
+/* Imagens */
+.shot { width: 100%; display: block; border: 1mm solid var(--ink); border-radius: 2mm; object-fit: cover; }
+.crop { border: 1mm solid var(--ink); border-radius: 2mm; background-repeat: no-repeat; }
+.cap { font-size: 10pt; color: #0009; margin-top: 1mm; }
+.ic { width: 10mm; height: 10mm; image-rendering: pixelated; vertical-align: middle; }
+.ic.s { width: 7mm; height: 7mm; }
+.ic.l { width: 14mm; height: 14mm; }
+
+/* Grelhas genéricas */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+.g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+.card { background: #fff; border: .8mm solid #0002; border-radius: 3mm; padding: 3mm; }
+.tag { display: inline-block; font-family: "Pixel"; font-size: 8.5pt; color: #fff; background: var(--ink); padding: .6mm 2mm; border-radius: 1mm; }
+
+/* Receita */
+.recipe { display: flex; align-items: center; gap: 2mm; }
+.rgrid { display: grid; gap: .6mm; background: #8b8b8b; padding: .9mm; border: .6mm solid #373737; }
+.slot { width: 7.6mm; height: 7.6mm; background: #c6c6c6; box-shadow: inset .5mm .5mm 0 #555, inset -.5mm -.5mm 0 #fff; display: flex; align-items: center; justify-content: center; }
+.slot img { width: 6.3mm; height: 6.3mm; image-rendering: pixelated; }
+.arrow { font-family: "Pixel"; font-weight: 700; font-size: 16pt; color: var(--stone-d); }
+.rout { position: relative; }
+.rout .slot { width: 11mm; height: 11mm; }
+.rout .slot img { width: 9mm; height: 9mm; }
+.rout .n { position: absolute; right: -2.2mm; bottom: -2.2mm; font-family: "Pixel"; font-weight: 700; font-size: 9pt; color: #fff; background: var(--ink); border-radius: 1.2mm; padding: 0 1mm; line-height: 1.35; }
+.rcard { background: #fff; border: .7mm solid #0002; border-radius: 2.5mm; padding: 2mm 2.5mm; }
+.rcard h3 { font-size: 9.5pt; margin-bottom: 1.2mm; color: var(--c4); }
+.rcard .note { font-size: 9pt; color: #0009; margin-top: 1mm; line-height: 1.15; }
+
+/* Teclas */
+.key { display: inline-flex; align-items: center; justify-content: center; min-width: 11mm; height: 11mm; padding: 0 2mm; background: #f3f3f3; border: .7mm solid #333;
+  border-bottom-width: 2mm; border-radius: 2mm; font-family: "Pixel"; font-weight: 700; font-size: 11pt; margin-right: 1mm; }
+.ctrl { display: flex; align-items: center; gap: 3mm; background: #fff; border-radius: 3mm; padding: 2.5mm 3mm; border: .7mm solid #0002; }
+.ctrl .keys { flex: 0 0 45mm; display: flex; flex-wrap: wrap; gap: 1.2mm; align-items: center; }
+.ctrl .keys .key { margin-right: 0; }
+.ctrls .ctrl { padding: 3mm 3.5mm; }
+.ctrls .key { min-width: 9.8mm; height: 10.5mm; }
+.ctrl .what { font-size: 12.5pt; line-height: 1.15; }
+.ctrl .what small { display: block; font-size: 10pt; color: #0008; font-weight: 700; }
+
+/* Barras */
+.bar { height: 4mm; background: #0001; border-radius: 1mm; overflow: hidden; border: .4mm solid #0003; }
+.bar > i { display: block; height: 100%; }
+
+/* Marcadores numerados nas imagens */
+.mark { position: absolute; width: 8mm; height: 8mm; margin: -4mm 0 0 -4mm; border-radius: 50%; background: var(--gold); border: .8mm solid var(--ink);
+  font-family: "Pixel"; font-weight: 700; font-size: 11pt; display: flex; align-items: center; justify-content: center; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 5mm; }
+.legend div { display: flex; align-items: center; gap: 2.5mm; font-size: 12pt; line-height: 1.15; }
+.legend .mark { position: static; margin: 0; flex: 0 0 8mm; }
+
+.sec { font-family: "Pixel"; font-weight: 700; font-size: 14pt; margin: 4mm 0 2.5mm; display: flex; align-items: center; gap: 2mm; }
+.hearts { color: var(--red); font-size: 12pt; letter-spacing: -.3mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================ 1. CAPA ============================ -->
+<section class="page" style="background:#000">
+  <img src="img/shots/cover_b.jpg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:40% 50%">
+  <div style="position:absolute;inset:0;background:linear-gradient(180deg,#0000 0,#0000 30%,#0000 55%,#000a 100%)"></div>
+  <div style="position:absolute;left:0;right:0;top:20mm;text-align:center">
+    <div class="pix" style="font-size:58pt;color:#fff;line-height:1;text-shadow:1.4mm 1.4mm 0 var(--dirt-d),-.5mm -.5mm 0 var(--grass-d), .5mm -.5mm 0 var(--grass-d),-.5mm .5mm 0 var(--grass-d)">ISCTE<br>CRAFT</div>
+    <div class="pix" style="display:inline-block;margin-top:7mm;background:var(--gold);color:var(--ink);font-size:17pt;padding:2.5mm 7mm;border:1.2mm solid var(--ink);box-shadow:1.2mm 1.2mm 0 var(--ink)">GUIA DO PRINCIPIANTE</div>
+  </div>
+  <div style="position:absolute;left:14mm;right:14mm;bottom:20mm;display:flex;align-items:flex-end;gap:6mm">
+    <div class="dog" data-dog style="width:44mm;height:44mm;background:var(--grass);border:1.6mm solid #fff;border-radius:50%;padding:6mm;box-shadow:0 2mm 6mm #0008"></div>
+    <div style="flex:1;color:#fff">
+      <div class="pix" style="font-size:15pt;margin-bottom:2mm;text-shadow:.6mm .6mm 0 #000">Explora · Constrói · Sobrevive</div>
+      <div style="font-size:13pt;text-shadow:.4mm .4mm 0 #000">Tudo o que precisas de saber para a tua primeira aventura, explicado pelo Pixel, o cão mais corajoso do mundo!</div>
+      <div style="margin-top:4mm;display:flex;gap:2.5mm">
+        <img class="ic l" src="img/icons/grass.png"><img class="ic l" src="img/icons/oak_log.png"><img class="ic l" src="img/icons/crafting_table.png"><img class="ic l" src="img/icons/diamond_pickaxe.png"><img class="ic l" src="img/icons/diamond.png"><img class="ic l" src="img/icons/diamond_sword.png">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 2. OLÁ ============================ -->
+<section class="page">
+  <div class="pad">
+    <div style="display:flex;gap:7mm;align-items:center;margin-bottom:6mm">
+      <div class="dog" data-dog style="flex:0 0 46mm;height:46mm;background:var(--grass);border-radius:50%;padding:6mm;border:1.4mm solid var(--grass-d)"></div>
+      <div>
+        <h2 style="font-size:24pt">Olá, aventureiro!</h2>
+        <p style="font-size:14pt">Eu sou o <b>Pixel</b>! Sou um cão do Isctecraft e vou ser o teu guia.</p>
+        <p style="font-size:14pt">Aqui vais aprender a <b>explorar</b>, <b>construir</b>, <b>criar ferramentas</b> e a <b>sobreviver à noite</b>. Vamos a isso?</p>
+      </div>
+    </div>
+
+    <div class="sec">Neste livro</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3.5mm">
+      <div class="ctrl" style="border-left:3mm solid var(--c1)"><img class="ic l" src="img/icons/grass.png"><div class="what"><span class="pix">1 · Primeiros passos</span><small>O ecrã, os controlos, o dia e a noite · pág. 3</small></div></div>
+      <div class="ctrl" style="border-left:3mm solid var(--c2)"><img class="ic l" src="img/icons/jungle_log.png"><div class="what"><span class="pix">2 · Os biomas</span><small>8 mundos diferentes para explorar · pág. 6</small></div></div>
+      <div class="ctrl" style="border-left:3mm solid var(--c3)"><img class="ic l" src="img/icons/iron_ore.png"><div class="what"><span class="pix">3 · Blocos e mineração</span><small>Partir, construir, ferramentas e minérios · pág. 9</small></div></div>
+      <div class="ctrl" style="border-left:3mm solid var(--c4)"><img class="ic l" src="img/icons/crafting_table.png"><div class="what"><span class="pix">4 · Crafting e fornalha</span><small>Todas as receitas do jogo · pág. 12</small></div></div>
+      <div class="ctrl" style="border-left:3mm solid var(--c5)"><img class="ic l" src="img/icons/iron_sword.png"><div class="what"><span class="pix">5 · Criaturas</span><small>Amigos, zombies e armaduras · pág. 15</small></div></div>
+      <div class="ctrl" style="border-left:3mm solid var(--c6)"><img class="ic l" src="img/icons/coal.png"><div class="what"><span class="pix">6 · A tua primeira noite</span><small>Um plano para sobreviver · pág. 18</small></div></div>
+    </div>
+    <div class="ctrl" style="margin-top:3.5mm;border-left:3mm solid var(--gold-d)"><img class="ic l" src="img/icons/chest.png"><div class="what"><span class="pix">Glossário ilustrado</span><small>Todos os blocos e itens com o nome · pág. 20</small></div></div>
+
+    <div class="sec" style="margin-top:7mm">Como ler este livro</div>
+    <div class="box dica"><span class="t">Dica</span>Truques do Pixel para jogares melhor.</div>
+    <div class="box cuidado"><span class="t">Cuidado!</span>Coisas perigosas. Lê com atenção!</div>
+    <div class="box missao"><span class="t"><img class="ic s" src="img/icons/diamond.png"> Missão</span>No fim de cada capítulo há uma missão. Marca as caixas quando as completares!
+      <ul><li>Assim</li><li>E assim</li></ul></div>
+  </div>
+  <div class="foot"><span>Isctecraft · Guia do Principiante</span><span>2</span></div>
+</section>
+
+<!-- ============================ 3. CAP 1: O TEU ECRÃ ============================ -->
+<section class="page">
+  <div class="band" style="background:var(--c1)"><div class="num">1</div><div class="kicker">Capítulo 1</div><h1>Primeiros<br>passos</h1></div>
+  <div class="below-band">
+    <h2>O teu ecrã</h2>
+    <p>Quando entras no mundo, vês isto. Cada parte tem uma função:</p>
+    <div style="position:relative;margin:3mm 0 5mm">
+      <img class="shot" src="img/shots/hud_gameplay.jpg">
+      <div class="mark" style="left:20%;top:3.5%">1</div>
+      <div class="mark" style="left:14.5%;top:9.5%">2</div>
+      <div class="mark" style="left:94%;top:7%">3</div>
+      <div class="mark" style="left:50%;top:44%">4</div>
+      <div class="mark" style="left:34.5%;top:89.5%">5</div>
+      <div class="mark" style="left:67.5%;top:95%">6</div>
+    </div>
+    <div class="legend">
+      <div><span class="mark">1</span>Zombies que já derrotaste e o teu recorde</div>
+      <div><span class="mark">2</span>Onde estás: as coordenadas X, Y e Z</div>
+      <div><span class="mark">3</span>Que dia é no teu mundo</div>
+      <div><span class="mark">4</span>A mira: aponta para blocos e criaturas</div>
+      <div><span class="mark">5</span>A tua vida: 10 corações <span class="hearts">♥♥♥</span></div>
+      <div><span class="mark">6</span>A barra de itens: 9 espaços</div>
+    </div>
+    <div class="say" style="margin-top:7mm"><div class="dog" data-dog></div><div class="bubble"><span class="who">Pixel diz:</span>Cada coração vale <b>10 pontos de vida</b>. Se ficares sem corações, voltas ao ponto de partida!</div></div>
+    <div class="box dica"><span class="t">Dica</span>O <b>Y</b> diz a que altura estás. Quanto mais baixo for o Y, mais fundo estás debaixo da terra!</div>
+  </div>
+  <div class="foot"><span>Primeiros passos</span><span>3</span></div>
+</section>
+
+<!-- ============================ 4. CONTROLOS ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c1)">Controlos <small>Capítulo 1</small></div>
+    <p style="font-size:14pt;margin-bottom:4mm">Usa o <b>teclado</b> para andar e o <b>rato</b> para olhar à volta e mexer nos blocos.</p>
+    <div class="ctrls" style="display:grid;grid-template-columns:1fr 1fr;gap:3.5mm">
+      <div class="ctrl"><div class="keys"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span></div><div class="what">Andar<small>Frente, esquerda, trás, direita</small></div></div>
+      <div class="ctrl"><div class="keys"><span class="key">RATO</span></div><div class="what">Olhar à volta<small>Mexe o rato</small></div></div>
+      <div class="ctrl"><div class="keys"><span class="key" style="min-width:34mm">ESPAÇO</span></div><div class="what">Saltar</div></div>
+      <div class="ctrl"><div class="keys"><span class="key" style="min-width:20mm">SHIFT</span></div><div class="what">Correr<small>Mantém carregado enquanto andas</small></div></div>
+      <div class="ctrl"><div class="keys"><span class="key">◧</span><span class="pix" style="font-size:9pt">clique<br>esquerdo</span></div><div class="what">Partir blocos e atacar</div></div>
+      <div class="ctrl"><div class="keys"><span class="key">◨</span><span class="pix" style="font-size:9pt">clique<br>direito</span></div><div class="what">Colocar um bloco</div></div>
+      <div class="ctrl"><div class="keys"><span class="key">E</span></div><div class="what">Abrir e usar<small>Inventário, mesa, baú, fornalha, amigos</small></div></div>
+      <div class="ctrl"><div class="keys"><span class="key">Q</span></div><div class="what">Largar o item<small>Atira-o para o chão</small></div></div>
+      <div class="ctrl"><div class="keys"><span class="key">1</span><span class="pix">…</span><span class="key">9</span></div><div class="what">Escolher item<small>Ou usa a roda do rato</small></div></div>
+      <div class="ctrl"><div class="keys"><span class="key">F5</span></div><div class="what">Guardar o jogo</div></div>
+      <div class="ctrl"><div class="keys"><span class="key">R</span></div><div class="what">Voltar ao início<small>Se ficares preso</small></div></div>
+      <div class="ctrl"><div class="keys"><span class="key">TAB</span></div><div class="what">Soltar o rato</div></div>
+      <div class="ctrl" style="grid-column:span 2"><div class="keys"><span class="key">ESC</span></div><div class="what">Sair do jogo<small>Não te preocupes: o mundo fica guardado sozinho!</small></div></div>
+    </div>
+    <div class="say" style="margin-top:6mm"><div class="dog" data-dog></div><div class="bubble"><span class="who">Pixel diz:</span>Carrega em <span class="key" style="height:8mm;min-width:8mm;font-size:9pt">E</span> a olhar para mim e passo a ser o teu amigo!</div></div>
+    <div class="box dica"><span class="t">Dica</span>Com o inventário aberto: <b>clique esquerdo</b> pega em tudo e <b>clique direito</b> divide a pilha a meio.</div>
+  </div>
+  <div class="foot"><span>Primeiros passos</span><span>4</span></div>
+</section>
+
+<!-- ============================ 5. MUNDOS E DIA/NOITE ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c1)">Mundos, dia e noite <small>Capítulo 1</small></div>
+    <div style="display:grid;grid-template-columns:72mm 1fr;gap:5mm;align-items:center">
+      <div class="crop" data-src="img/shots/menu.jpg" data-cx=".5" data-cy=".5" data-z="2.3" style="height:46mm"></div>
+      <div>
+        <h3 style="margin-bottom:2mm">Escolhe o teu mundo</h3>
+        <p>Podes ter <b>5 mundos</b> diferentes! Carrega numa tecla de <span class="key" style="height:8mm;min-width:8mm;font-size:9pt">1</span> a <span class="key" style="height:8mm;min-width:8mm;font-size:9pt">5</span> para jogar.</p>
+        <p style="font-size:11.5pt">Para apagar um mundo, carrega em <b>D</b> e depois no número dele.</p>
+      </div>
+    </div>
+
+    <div class="sec" style="margin-top:6mm"><img class="ic s" src="img/icons/gold_block.png"> Um dia dura só 5 minutos!</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm">
+      <div><img class="shot" src="img/shots/time_noon.jpg" style="height:46mm"><div class="cap pix">☀ Meio-dia</div></div>
+      <div><img class="shot" src="img/shots/time_sunset.jpg" style="height:46mm"><div class="cap pix">Pôr do sol</div></div>
+      <div><img class="shot" src="img/shots/time_midnight.jpg" style="height:46mm"><div class="cap pix">☾ Noite</div></div>
+      <div><img class="shot" src="img/shots/time_sunrise.jpg" style="height:46mm"><div class="cap pix">Nascer do sol</div></div>
+    </div>
+    <div class="g2" style="margin-top:4mm">
+      <div class="card" style="background:#fff8d6"><h3 style="color:#a07800">☀ De dia</h3><p style="margin-top:1.5mm">Aparecem <b>aldeões</b> e <b>cães</b>. É a altura certa para explorar e apanhar materiais.</p></div>
+      <div class="card" style="background:#dfe3f7"><h3 style="color:var(--night)">☾ À noite</h3><p style="margin-top:1.5mm">Aparecem <b>zombies</b>! E a cada noite que passa aparecem <b>mais depressa</b>.</p></div>
+    </div>
+    <div class="box cuidado" style="margin-top:4mm"><span class="t">Cuidado!</span>Quando o céu ficar cor de laranja, a noite está a chegar. Corre para um abrigo!</div>
+    <div class="box dica"><span class="t">Dica</span>Carrega em <b>F5</b> para guardar sempre que fizeres algo importante.</div>
+
+    <div class="box missao"><span class="t"><img class="ic s" src="img/icons/diamond.png"> Missão 1 · Primeiro dia</span>
+      <ul><li>Anda com W A S D</li><li>Salta 3 vezes</li><li>Abre o inventário (E)</li><li>Guarda o jogo (F5)</li><li>Vê o pôr do sol</li><li>Chega ao Dia 2</li></ul></div>
+  </div>
+  <div class="foot"><span>Primeiros passos</span><span>5</span></div>
+</section>
+
+<!-- ============================ 6. CAP 2: BIOMAS ============================ -->
+<section class="page">
+  <div class="band" style="background:var(--c2)"><div class="num">2</div><div class="kicker">Capítulo 2</div><h1>Os<br>biomas</h1></div>
+  <div class="below-band">
+    <p style="font-size:14.5pt">O mundo do Isctecraft <b>nunca acaba</b>! Está dividido em <b>8 biomas</b>: zonas com chão, árvores e clima diferentes.</p>
+    <div class="sec" style="margin-top:4mm">O mapa do clima</div>
+    <div id="climate" style="position:relative;height:142mm;margin:0 0 0 10mm;border-radius:3mm;
+      background:linear-gradient(90deg,#cfe6ff 0%,#eaf3df 50%,#ffe0a8 100%);border:1mm solid var(--ink)">
+      <div style="position:absolute;inset:0;background:linear-gradient(0deg,#0000 0%,#0000 40%,#2f8fd622 100%);border-radius:2mm"></div>
+      <div class="pix" style="position:absolute;left:3mm;bottom:-8mm;font-size:10pt">❄ FRIO</div>
+      <div class="pix" style="position:absolute;right:3mm;bottom:-8mm;font-size:10pt">QUENTE ☀</div>
+      <div class="pix" style="position:absolute;left:-10mm;bottom:3mm;transform:rotate(-90deg);transform-origin:left bottom;font-size:10pt;white-space:nowrap;margin-left:8mm">SECO</div>
+      <div class="pix" style="position:absolute;left:-10mm;top:22mm;transform:rotate(-90deg);transform-origin:left bottom;font-size:10pt;white-space:nowrap;margin-left:8mm">HÚMIDO</div>
+    </div>
+    <div class="say" style="margin-top:12mm"><div class="dog" data-dog></div><div class="bubble"><span class="who">Pixel diz:</span>Os biomas quentes e húmidos são os mais verdes. Os frios ficam cobertos de neve!</div></div>
+  </div>
+  <div class="foot"><span>Os biomas</span><span>6</span></div>
+</section>
+
+<!-- ============================ 7. BIOMAS 1-4 ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c2)">Biomas 1 a 4 <small>Capítulo 2</small></div>
+    <div class="g2" style="gap:5mm" data-biomes="0,1,2,3" data-h="66"></div>
+    <div class="box dica" style="margin-top:5mm"><span class="t">Dica</span>Cada bioma tem a <b>sua madeira</b>. Consegues juntar os 6 tipos de tronco?</div>
+  </div>
+  <div class="foot"><span>Os biomas</span><span>7</span></div>
+</section>
+
+<!-- ============================ 8. BIOMAS 5-8 ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c2)">Biomas 5 a 8 <small>Capítulo 2</small></div>
+    <div class="g2" style="gap:5mm" data-biomes="4,5,6,7" data-h="58"></div>
+    <div class="box missao" style="margin-top:5mm"><span class="t"><img class="ic s" src="img/icons/diamond.png"> Missão 2 · Explorador</span>
+      <ul><li>Visita 3 biomas diferentes</li><li>Encontra um cacto</li><li>Sobe a uma montanha</li><li>BÓNUS: encontra a selva!</li></ul></div>
+  </div>
+  <div class="foot"><span>Os biomas</span><span>8</span></div>
+</section>
+
+<!-- ============================ 9. CAP 3: BLOCOS ============================ -->
+<section class="page">
+  <div class="band" style="background:var(--c3)"><div class="num">3</div><div class="kicker">Capítulo 3</div><h1>Blocos e<br>mineração</h1></div>
+  <div class="below-band">
+    <p style="font-size:14.5pt">No Isctecraft <b>tudo é feito de blocos</b>. Podes parti-los e voltar a colocá-los onde quiseres!</p>
+    <div class="g2" style="margin:3mm 0 4mm">
+      <div class="card"><h3 style="color:var(--c3)">◧ Partir</h3><p style="margin-top:2mm">Aponta a mira e <b>clica várias vezes</b> com o botão esquerdo. O bloco salta para o chão: anda por cima dele para o apanhar.</p></div>
+      <div class="card"><h3 style="color:var(--c3)">◨ Colocar</h3><p style="margin-top:2mm">Escolhe o bloco na barra de itens e carrega no <b>botão direito</b>. Assim constróis casas, pontes e torres!</p></div>
+    </div>
+    <div class="sec">Quantos cliques? <span style="font-family:Nunito;font-size:10.5pt;font-weight:700;color:#0008">(sem a ferramenta certa)</span></div>
+    <div id="clicks" style="display:grid;grid-template-columns:52mm 1fr 12mm;gap:1.8mm 3mm;align-items:center"></div>
+    <div class="sec" style="margin-top:5mm">A ferramenta certa é muito mais rápida</div>
+    <div class="g4">
+      <div class="card" style="text-align:center"><img class="ic l" src="img/icons/stone_pickaxe.png"><div class="pix" style="font-size:10pt">Picareta</div><div style="font-size:10.5pt">pedra, minérios, fornalha</div></div>
+      <div class="card" style="text-align:center"><img class="ic l" src="img/icons/stone_axe.png"><div class="pix" style="font-size:10pt">Machado</div><div style="font-size:10.5pt">troncos, tábuas, mesa, baú</div></div>
+      <div class="card" style="text-align:center"><img class="ic l" src="img/icons/stone_shovel.png"><div class="pix" style="font-size:10pt">Pá</div><div style="font-size:10.5pt">terra, areia, gravilha, neve</div></div>
+      <div class="card" style="text-align:center"><img class="ic l" src="img/icons/stone_sword.png"><div class="pix" style="font-size:10pt">Espada</div><div style="font-size:10.5pt">para lutar contra zombies</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 62mm;gap:4mm;margin-top:4mm;align-items:start">
+      <div class="box cuidado" style="margin:0"><span class="t">Cuidado!</span>A <b>areia</b> e a <b>gravilha</b> caem se não tiverem nada por baixo!</div>
+      <div><img class="shot" src="img/shots/hud_block_target.jpg" style="height:34mm"><div class="cap">Aponta a mira (+) ao bloco certo.</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Blocos e mineração</span><span>9</span></div>
+</section>
+
+<!-- ============================ 10. FERRAMENTAS ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c3)">Os materiais das ferramentas <small>Capítulo 3</small></div>
+    <p style="font-size:14pt">Há <b>5 materiais</b>. Quanto melhor o material, mais forte é a ferramenta e mais coisas consegue partir!</p>
+    <div id="tiers" style="display:flex;flex-direction:column;gap:3.6mm;margin-top:4mm"></div>
+    <div class="box dica" style="margin-top:4mm"><span class="t">Dica</span>As ferramentas gastam-se. Quando a barra de vida delas chega ao fim, <b>partem-se</b>. Tem sempre uma de reserva!</div>
+    <div class="say"><div class="dog" data-dog></div><div class="bubble"><span class="who">Pixel diz:</span>O <b>ouro</b> é o mais rápido de todos... mas parte-se num instante e só apanha carvão!</div></div>
+  </div>
+  <div class="foot"><span>Blocos e mineração</span><span>10</span></div>
+</section>
+
+<!-- ============================ 11. DEBAIXO DA TERRA ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c3)">Debaixo da terra <small>Capítulo 3</small></div>
+    <div style="display:grid;grid-template-columns:78mm 1fr;gap:6mm">
+      <div id="depth" style="position:relative;height:180mm;border:1mm solid var(--ink);border-radius:2mm;overflow:hidden"></div>
+      <div>
+        <p style="font-size:13.5pt">Escava para baixo e vais encontrar <b>minérios</b>: blocos de pedra com tesouros lá dentro!</p>
+        <img class="shot" src="img/shots/cave_ores.jpg" style="height:52mm;margin:2mm 0">
+        <div class="cap">Uma gruta funda, cheia de minérios.</div>
+        <div class="sec" style="font-size:12pt;margin-top:4mm">Que picareta preciso?</div>
+        <div id="orereq" style="display:flex;flex-direction:column;gap:1.8mm"></div>
+        <div class="box dica" style="margin-top:4mm"><span class="t">Dica</span>Os <b>diamantes</b> estão lá no fundo, perto do <b>Y = 10</b>. Olha para o Y no canto do ecrã!</div>
+      </div>
+    </div>
+    <div class="box cuidado" style="margin-top:1mm"><span class="t">Cuidado!</span>Há <b>lagos de lava</b> pelo mundo. A lava tira muita vida muito depressa! A <b>bedrock</b>, no fundo de tudo, não se parte.</div>
+    <div class="box missao"><span class="t"><img class="ic s" src="img/icons/diamond.png"> Missão 3 · Mineiro</span>
+      <ul><li>Parte 10 blocos de pedra</li><li>Encontra carvão</li><li>Encontra ferro</li><li>Encontra um diamante!</li></ul></div>
+  </div>
+  <div class="foot"><span>Blocos e mineração</span><span>11</span></div>
+</section>
+
+<!-- ============================ 12. CAP 4: CRAFTING ============================ -->
+<section class="page">
+  <div class="band" style="background:var(--c4)"><div class="num">4</div><div class="kicker">Capítulo 4</div><h1>Crafting e<br>fornalha</h1></div>
+  <div class="below-band">
+    <p style="font-size:14.5pt"><b>Crafting</b> é juntar materiais para criar coisas novas. É como uma receita de cozinha!</p>
+    <div style="display:grid;grid-template-columns:86mm 1fr;gap:5mm;align-items:center;margin:2mm 0 4mm">
+      <div class="crop" data-src="img/shots/ui_inventory.jpg" data-cx=".5" data-cy=".41" data-z="2.35" style="height:60mm"></div>
+      <div>
+        <h3>O teu inventário</h3>
+        <p style="margin-top:2mm">Carrega em <span class="key" style="height:8mm;min-width:8mm;font-size:9pt">E</span>. No topo há uma <b>grelha 2×2</b> para fazer crafting e <b>4 espaços</b> para a armadura.</p>
+        <p style="font-size:11.5pt">Põe os materiais na grelha e o resultado aparece à direita. Clica nele para o apanhar!</p>
+      </div>
+    </div>
+    <div class="sec">As 3 primeiras receitas</div>
+    <div style="display:flex;flex-direction:column;gap:3mm">
+      <div class="ctrl" style="gap:12mm;padding-left:6mm"><div data-recipe="L__|___|___" data-k="L:oak_log" data-out="oak_planks" data-n="4"></div><div class="what" style="flex:0 0 62mm"><span class="pix">Tábuas</span><small>1 tronco dá 4 tábuas. Funciona em qualquer espaço!</small></div></div>
+      <div class="ctrl" style="gap:12mm;padding-left:6mm"><div data-recipe="P__|P__|___" data-k="P:oak_planks" data-out="stick" data-n="4"></div><div class="what" style="flex:0 0 62mm"><span class="pix">Paus</span><small>2 tábuas, uma em cima da outra</small></div></div>
+      <div class="ctrl" style="gap:12mm;padding-left:6mm"><div data-recipe="PP_|PP_|___" data-k="P:oak_planks" data-out="crafting_table" data-n="1"></div><div class="what" style="flex:0 0 62mm"><span class="pix">Mesa de crafting</span><small>4 tábuas em quadrado. A mais importante!</small></div></div>
+    </div>
+    <div class="box dica" style="margin-top:4mm"><span class="t">Dica</span>Qualquer madeira serve, e até podes <b>misturar</b> tábuas de árvores diferentes!</div>
+  </div>
+  <div class="foot"><span>Crafting e fornalha</span><span>12</span></div>
+</section>
+
+<!-- ============================ 13. MESA DE CRAFTING ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c4)">A mesa de crafting <small>Capítulo 4</small></div>
+    <div style="display:grid;grid-template-columns:70mm 1fr;gap:5mm;align-items:center;margin-bottom:3mm">
+      <div class="crop" data-src="img/shots/ui_crafting.jpg" data-cx=".5" data-cy=".31" data-z="3.1" style="height:30mm"></div>
+      <p style="font-size:13pt">Coloca a mesa no chão e carrega em <b>E</b> a olhar para ela. Ganhas uma <b>grelha 3×3</b> para as receitas maiores!</p>
+    </div>
+    <div id="recipes" style="display:grid;grid-template-columns:repeat(3,1fr);gap:2.6mm"></div>
+  </div>
+  <div class="foot"><span>Crafting e fornalha</span><span>13</span></div>
+</section>
+
+<!-- ============================ 14. FORNALHA ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c4)">A fornalha <small>Capítulo 4</small></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-items:center">
+      <div class="crop" data-src="img/shots/ui_furnace.jpg" data-cx=".5" data-cy=".33" data-z="2.9" style="height:58mm"></div>
+      <div>
+        <p style="font-size:13.5pt">A fornalha <b>derrete</b> e <b>coze</b> as coisas. Leva <b>5 segundos</b> por item.</p>
+        <div style="display:flex;align-items:center;gap:2mm;margin-top:3mm">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:1mm">
+            <div class="slot" style="width:12mm;height:12mm"><img src="img/icons/iron_ore.png" style="width:10mm;height:10mm"></div>
+            <div style="font-size:16pt;color:#e8701a">🔥</div>
+            <div class="slot" style="width:12mm;height:12mm"><img src="img/icons/coal.png" style="width:10mm;height:10mm"></div>
+          </div>
+          <span class="arrow">➜</span>
+          <div class="slot" style="width:15mm;height:15mm"><img src="img/icons/iron_ingot.png" style="width:12mm;height:12mm"></div>
+          <div style="font-size:10.5pt;line-height:1.25;margin-left:2mm"><b>Em cima:</b> o que queres cozer<br><b>Em baixo:</b> o combustível<br><b>À direita:</b> o resultado</div>
+        </div>
+      </div>
+    </div>
+    <div class="g2" style="margin-top:5mm;align-items:start">
+      <div>
+        <div class="sec" style="margin-top:0">O que se pode cozer</div>
+        <div id="smelt" style="display:flex;flex-direction:column;gap:1.6mm"></div>
+      </div>
+      <div>
+        <div class="sec" style="margin-top:0">Combustíveis</div>
+        <div id="fuels" style="display:flex;flex-direction:column;gap:1.6mm"></div>
+        <div class="box dica" style="margin-top:3mm;font-size:11.5pt"><span class="t">Dica</span>O balde de lava aquece imenso e no fim <b>devolve-te o balde</b>!</div>
+      </div>
+    </div>
+    <div class="box missao"><span class="t"><img class="ic s" src="img/icons/diamond.png"> Missão 4 · Artesão</span>
+      <ul><li>Faz uma mesa de crafting</li><li>Faz uma picareta de pedra</li><li>Faz uma fornalha</li><li>Coze ferro e faz um balde</li></ul></div>
+  </div>
+  <div class="foot"><span>Crafting e fornalha</span><span>14</span></div>
+</section>
+
+<!-- ============================ 15. CAP 5: AMIGOS ============================ -->
+<section class="page">
+  <div class="band" style="background:var(--c5)"><div class="num">5</div><div class="kicker">Capítulo 5</div><h1>As<br>criaturas</h1></div>
+  <div class="below-band">
+    <h2 style="color:var(--grass-d)">♥ Os teus amigos</h2>
+    <p>Aparecem durante o <b>dia</b>. Olha para eles e carrega em <b>E</b>: passam a <b>seguir-te</b> para todo o lado!</p>
+    <div class="g2" style="margin-top:3mm">
+      <div class="card" style="border-color:var(--grass)">
+        <div class="crop" data-src="img/shots/mob_dog.jpg" data-cx=".5" data-cy=".4" data-z="3.4" style="height:64mm;margin-bottom:2.5mm"></div>
+        <h3>O cão</h3>
+        <div style="font-size:11.5pt;margin:1mm 0">Vida: <span class="hearts">♥♥♥♥♥♥♥♥</span></div>
+        <p style="font-size:12pt">Um guarda-costas fiel: <b>ataca os zombies</b> que se aproximam de ti!</p>
+      </div>
+      <div class="card" style="border-color:var(--grass)">
+        <div class="crop" data-src="img/shots/mob_villager.jpg" data-cx=".5" data-cy=".33" data-z="2.6" style="height:64mm;margin-bottom:2.5mm"></div>
+        <h3>O aldeão</h3>
+        <div style="font-size:11.5pt;margin:1mm 0">Vida: <span class="hearts">♥♥♥♥♥♥</span></div>
+        <p style="font-size:12pt">Sempre que carregas em <b>E</b> nele, <b>cura-te 1 coração</b>. Mas tem medo e foge dos zombies!</p>
+      </div>
+    </div>
+    <img class="shot" src="img/shots/group_friends.jpg" style="height:56mm;margin-top:4mm;object-position:50% 45%">
+    <div class="box dica" style="margin-top:4mm"><span class="t">Dica</span>Se os teus amigos ficarem muito para trás, aparecem logo ao teu lado. Nunca os perdes!</div>
+  </div>
+  <div class="foot"><span>As criaturas</span><span>15</span></div>
+</section>
+
+<!-- ============================ 16. INIMIGOS ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c5)">Os inimigos <small>Capítulo 5</small></div>
+    <p style="font-size:14pt">Os <b>zombies</b> aparecem à <b>noite</b> e vêm atrás de ti. Cada ataque deles tira-te <b>1 coração</b>!</p>
+    <div class="g3" style="margin-top:3mm">
+      <div class="card" style="border-color:var(--c5)">
+        <div class="crop" data-src="img/shots/mob_zombie.jpg" data-cx=".5" data-cy=".32" data-z="3" style="height:56mm;margin-bottom:2mm"></div>
+        <h3>Zombie</h3>
+        <div style="font-size:10.5pt;margin:1mm 0">Vida: <span class="hearts">♥♥♥♥♥♥♥♥♥♥</span></div>
+        <p style="font-size:11.5pt">Lento, mas consegue ver-te <b>muito de longe</b>.</p>
+      </div>
+      <div class="card" style="border-color:var(--c5)">
+        <div class="crop" data-src="img/shots/mob_babyzombie.jpg" data-cx=".5" data-cy=".42" data-z="4.2" style="height:56mm;margin-bottom:2mm"></div>
+        <h3>Zombie bebé</h3>
+        <div style="font-size:10.5pt;margin:1mm 0"><span class="tag" style="background:var(--c5)">MUITO RÁPIDO</span></div>
+        <p style="font-size:11.5pt">Pequeno e <b>muito veloz</b>. Difícil de apanhar!</p>
+      </div>
+      <div class="card" style="border-color:var(--c5)">
+        <div class="crop" data-src="img/shots/mob_zombievillager.jpg" data-cx=".5" data-cy=".32" data-z="3" style="height:56mm;margin-bottom:2mm"></div>
+        <h3>Aldeão zombie</h3>
+        <div style="font-size:10.5pt;margin:1mm 0"><span class="tag" style="background:var(--diamond);color:var(--ink)">PODE SER CURADO</span></div>
+        <p style="font-size:11.5pt">Um aldeão que foi apanhado por um zombie.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:4mm;display:flex;align-items:center;gap:4mm;background:#e3fbf9;border-color:var(--diamond)">
+      <img class="ic l" src="img/icons/diamond.png" style="width:18mm;height:18mm">
+      <div><h3 style="color:#118a83">Como salvar um aldeão zombie</h3><p style="margin-top:1mm;font-size:12.5pt">Segura um <b>diamante</b> na mão e carrega em <b>E</b> a olhar para ele. Volta a ser um aldeão!</p></div>
+    </div>
+    <img class="shot" src="img/shots/group_night.jpg" style="height:66mm;margin-top:4mm;object-position:50% 40%">
+    <div class="box cuidado" style="margin-top:4mm"><span class="t">Cuidado!</span>Os zombies também atacam os teus amigos. Protege os aldeões!</div>
+  </div>
+  <div class="foot"><span>As criaturas</span><span>16</span></div>
+</section>
+
+<!-- ============================ 17. COMBATE E ARMADURA ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c5)">Lutar e proteger-te <small>Capítulo 5</small></div>
+    <p style="font-size:13.5pt">Aponta a mira e dá <b>clique esquerdo</b> para atacar. Cada golpe empurra o inimigo para trás!</p>
+    <div class="sec"><img class="ic s" src="img/icons/iron_sword.png"> Golpes para derrotar um zombie</div>
+    <div id="hits" style="display:flex;flex-direction:column;gap:2.6mm"></div>
+    <div class="sec" style="margin-top:6mm"><img class="ic s" src="img/icons/iron_chestplate.png"> A armadura</div>
+    <p style="font-size:12.5pt">Abre o inventário (<b>E</b>) e põe as peças nos 4 espaços da armadura. Elas protegem-te dos ataques!</p>
+    <div class="g4" style="margin:2.5mm 0 3mm">
+      <div class="card" style="text-align:center"><img class="ic l" src="img/icons/iron_helmet.png"><div class="pix" style="font-size:9.5pt">Capacete</div></div>
+      <div class="card" style="text-align:center"><img class="ic l" src="img/icons/iron_chestplate.png"><div class="pix" style="font-size:9.5pt">Peitoral</div></div>
+      <div class="card" style="text-align:center"><img class="ic l" src="img/icons/iron_leggings.png"><div class="pix" style="font-size:9.5pt">Calças</div></div>
+      <div class="card" style="text-align:center"><img class="ic l" src="img/icons/iron_boots.png"><div class="pix" style="font-size:9.5pt">Botas</div></div>
+    </div>
+    <div id="armor" style="display:flex;flex-direction:column;gap:1.8mm"></div>
+    <div class="say" style="margin-top:4mm"><div class="dog" data-dog></div><div class="bubble"><span class="who">Pixel diz:</span>Se perderes os corações todos, voltas ao início e os zombies desaparecem. Tenta bater o teu <b>recorde</b> de zombies!</div></div>
+    <div class="box missao"><span class="t"><img class="ic s" src="img/icons/diamond.png"> Missão 5 · Herói</span>
+      <ul><li>Faz amizade com um cão</li><li>Cura-te com um aldeão</li><li>Derrota 5 zombies</li><li>Salva um aldeão zombie</li></ul></div>
+  </div>
+  <div class="foot"><span>As criaturas</span><span>17</span></div>
+</section>
+
+<!-- ============================ 18. CAP 6: PRIMEIRA NOITE ============================ -->
+<section class="page">
+  <div class="band" style="background:var(--c6)"><div class="num">6</div><div class="kicker">Capítulo 6</div><h1>A tua<br>primeira noite</h1></div>
+  <div class="below-band">
+    <p style="font-size:14pt">Tens <b>uns 2 minutos de luz</b> até a noite chegar. Segue este plano e vais ficar a salvo!</p>
+    <div style="height:9mm;margin:3mm 0 5mm;border-radius:2mm;border:.8mm solid var(--ink);background:linear-gradient(90deg,#9cc7ff 0,#9cc7ff 45%,#f4a35c 55%,#1f2747 70%,#1f2747 100%);position:relative">
+      <span class="pix" style="position:absolute;left:3mm;top:1.5mm;font-size:9pt">☀ começas aqui</span>
+      <span class="pix" style="position:absolute;right:3mm;top:1.5mm;font-size:9pt;color:#fff">☾ zombies!</span>
+    </div>
+    <div id="steps1" style="display:flex;flex-direction:column;gap:3.5mm"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:5mm">
+      <div><img class="shot" src="img/shots/time_sunset.jpg" style="height:40mm"><div class="cap">O céu escurece: está na hora de ir para casa!</div></div>
+      <div><img class="shot" src="img/shots/group_night.jpg" style="height:40mm"><div class="cap">Se ficares lá fora… olha quem aparece!</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>A tua primeira noite</span><span>18</span></div>
+</section>
+
+<!-- ============================ 19. PRIMEIRA NOITE (cont.) ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--c6)">Chegou a noite! <small>Capítulo 6</small></div>
+    <div id="steps2" style="display:flex;flex-direction:column;gap:3.5mm"></div>
+    <div class="g2" style="margin-top:5mm;align-items:start">
+      <div class="card">
+        <div class="sec" style="margin-top:0;font-size:12pt">Um abrigo simples</div>
+        <div id="shelter" style="display:grid;grid-template-columns:repeat(5,11mm);gap:0;justify-content:center;margin:2mm 0"></div>
+        <p style="font-size:10.5pt;text-align:center">Paredes de 2 blocos de altura e um telhado. Fecha a porta com um bloco!</p>
+      </div>
+      <div class="card">
+        <div class="sec" style="margin-top:0;font-size:12pt">A tua mochila ideal</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1.5mm;justify-items:center">
+          <img class="ic l" src="img/icons/stone_pickaxe.png"><img class="ic l" src="img/icons/stone_sword.png"><img class="ic l" src="img/icons/stone_axe.png"><img class="ic l" src="img/icons/stone_shovel.png">
+          <img class="ic l" src="img/icons/crafting_table.png"><img class="ic l" src="img/icons/furnace.png"><img class="ic l" src="img/icons/oak_planks.png"><img class="ic l" src="img/icons/coal.png">
+        </div>
+      </div>
+    </div>
+    <div class="box dica" style="margin-top:4mm"><span class="t">Dica</span>Num mundo novo já tens <b>presentes no inventário</b>! Carrega em <b>E</b> para veres o que é.</div>
+    <div class="box missao"><span class="t"><img class="ic s" src="img/icons/diamond.png"> Missão final · Sobrevivente</span>
+      <ul><li>Constrói um abrigo</li><li>Sobrevive à 1.ª noite</li><li>Sobrevive a 3 noites</li><li>Bate o teu recorde!</li></ul></div>
+    <div class="say"><div class="dog" data-dog></div><div class="bubble"><span class="who">Pixel diz:</span>Conseguiste! Agora és um verdadeiro <b>aventureiro do Isctecraft</b>. Até à próxima!</div></div>
+  </div>
+  <div class="foot"><span>A tua primeira noite</span><span>19</span></div>
+</section>
+
+<!-- ============================ 20-21. GLOSSÁRIO ============================ -->
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--gold-d)">Glossário ilustrado <small>1 de 2</small></div>
+    <div data-gloss="0"></div>
+  </div>
+  <div class="foot"><span>Glossário</span><span>20</span></div>
+</section>
+<section class="page">
+  <div class="pad">
+    <div class="mini-band" style="background:var(--gold-d)">Glossário ilustrado <small>2 de 2</small></div>
+    <div data-gloss="1"></div>
+  </div>
+  <div class="foot"><span>Glossário</span><span>21</span></div>
+</section>
+
+<!-- ============================ 22. CONTRACAPA ============================ -->
+<section class="page" style="background:linear-gradient(180deg,#9cc7ff 0 62%,var(--grass) 62% 66%,var(--dirt) 66% 100%)">
+  <div style="position:absolute;left:0;right:0;top:66%;bottom:0;background-image:linear-gradient(90deg,#0000 50%,#0001 50%),linear-gradient(0deg,#0000 50%,#0001 50%);background-size:12mm 12mm"></div>
+  <div style="position:absolute;left:0;right:0;top:40mm;text-align:center">
+    <div class="pix" style="font-size:42pt;color:#fff;line-height:1;text-shadow:1.2mm 1.2mm 0 var(--dirt-d)">ISCTECRAFT</div>
+    <div class="dog" data-dog style="width:70mm;height:70mm;margin:16mm auto 0;background:var(--grass);border:1.6mm solid #fff;border-radius:50%;padding:7mm"></div>
+    <div class="pix" style="font-size:16pt;margin-top:9mm;color:var(--ink)">Obrigado por jogares!</div>
+  </div>
+  <div style="position:absolute;left:18mm;right:18mm;top:206mm;background:#fffe;border:1mm solid var(--ink);border-radius:3mm;padding:6mm 7mm;text-align:center">
+    <div class="pix" style="font-size:11pt;color:var(--dirt-d)">Um jogo criado por</div>
+    <div style="font-size:16pt;font-weight:900;margin:2mm 0 3mm">José Lopes · Pedro Formosinho · Ricardo Figueiredo</div>
+    <div style="font-size:12pt">Programação Orientada a Objetos (POO)<br>Iscte – Instituto Universitário de Lisboa · 2026/2027</div>
+    <div style="font-size:8.5pt;color:#0008;margin-top:3mm">Imagens capturadas do próprio jogo. Tipos de letra: Silkscreen e Nunito (SIL Open Font License).</div>
+  </div>
+</section>
+
+<script>
+const I = n => `img/icons/${n}.png`;
+
+/* pré-visualização: index.html?p=3,4 mostra só essas páginas */
+(() => { const q = new URLSearchParams(location.search).get("p"); if (!q) return; const keep = q.split(",").map(Number);
+  document.querySelectorAll(".page").forEach((p, i) => { if (!keep.includes(i + 1)) p.style.display = "none"; }); })();
+/* ---------- Mascote: o Pixel (cão em pixel art) ---------- */
+const DOG = [
+  "WW......WW",
+  "WWW....WWW",
+  "WWWWWWWWWW",
+  "WWKWWWWKWW",
+  "TWWWWWWWWT",
+  "TTWWKKWWTT",
+  "WWWWKKWWWW",
+  "WWWGGGGWWW",
+  ".WWWPPWWW.",
+];
+const COL = { W: "#f6f6f6", T: "#c9a57f", K: "#1c1c1c", G: "#4a4a4a", P: "#ef7d93" };
+function dogSVG() {
+  let r = "";
+  DOG.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === ".") return;
+    r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`;
+  }));
+  // contorno: sombra por baixo
+  return `<svg viewBox="-0.5 -0.5 11 10" shape-rendering="crispEdges"><g transform="translate(0.18,0.18)" opacity=".28">${r.replace(/fill="[^"]+"/g,'fill="#000"')}</g>${r}</svg>`;
+}
+document.querySelectorAll("[data-dog]").forEach(e => e.innerHTML = dogSVG());
+
+/* ---------- Recortes de capturas ---------- */
+document.querySelectorAll(".crop").forEach(e => {
+  const z = +e.dataset.z, cx = +e.dataset.cx, cy = +e.dataset.cy;
+  const img = new Image();
+  img.onload = () => {
+    const W = e.clientWidth, H = e.clientHeight, ar = img.width / img.height;
+    let bw = W * z, bh = bw / ar;
+    if (bh < H) { bh = H; bw = bh * ar; }
+    let px = W / 2 - cx * bw, py = H / 2 - cy * bh;
+    px = Math.min(0, Math.max(W - bw, px)); py = Math.min(0, Math.max(H - bh, py));
+    e.style.backgroundImage = `url(${e.dataset.src})`;
+    e.style.backgroundSize = `${bw}px ${bh}px`;
+    e.style.backgroundPosition = `${px}px ${py}px`;
+  };
+  img.src = e.dataset.src;
+});
+
+/* ---------- Receitas ---------- */
+function recipe(grid, keys, out, n) {
+  const k = {}; keys.split(",").forEach(p => { const [a, b] = p.split(":"); k[a] = b; });
+  const rows = grid.split("|");
+  const cols = rows[0].length;
+  let g = `<div class="rgrid" style="grid-template-columns:repeat(${cols},auto)">`;
+  rows.forEach(r => [...r].forEach(c => { g += `<div class="slot">${k[c] ? `<img src="${I(k[c])}">` : ""}</div>`; }));
+  g += `</div>`;
+  return `<div class="recipe">${g}<span class="arrow">➜</span><div class="rout"><div class="slot"><img src="${I(out)}"></div>${n > 1 ? `<span class="n">${n}</span>` : ""}</div></div>`;
+}
+document.querySelectorAll("[data-recipe]").forEach(e => e.innerHTML = recipe(e.dataset.recipe, e.dataset.k, e.dataset.out, +e.dataset.n));
+
+const R = [
+  ["Baú", "PPP|P_P|PPP", "P:oak_planks", "chest", 1, "Guarda as tuas coisas"],
+  ["Fornalha", "SSS|S_S|SSS", "S:stone", "furnace", 1, "8 pedras"],
+  ["Balde", "I_I|_I_|___", "I:iron_ingot", "bucket", 1, "Apanha água ou lava"],
+  ["Picareta", "DDD|_s_|_s_", "D:diamond,s:stick", "diamond_pickaxe", 1, "Material + 2 paus"],
+  ["Machado", "DD_|Ds_|_s_", "D:diamond,s:stick", "diamond_axe", 1, "Material + 2 paus"],
+  ["Pá", "D__|s__|s__", "D:diamond,s:stick", "diamond_shovel", 1, "Material + 2 paus"],
+  ["Espada", "D__|D__|s__", "D:diamond,s:stick", "diamond_sword", 1, "Material + 1 pau"],
+  ["Capacete", "DDD|D_D|___", "D:iron_ingot", "iron_helmet", 1, "5 do material"],
+  ["Peitoral", "D_D|DDD|DDD", "D:iron_ingot", "iron_chestplate", 1, "8 do material"],
+  ["Calças", "DDD|D_D|D_D", "D:iron_ingot", "iron_leggings", 1, "7 do material"],
+  ["Botas", "D_D|D_D|___", "D:iron_ingot", "iron_boots", 1, "4 do material"],
+  ["Bloco de diamante", "DDD|DDD|DDD", "D:diamond", "diamond_block", 1, "9 → 1 bloco, e 1 bloco → 9"],
+  ["Pedra polida", "SS_|SS_|___", "S:stone", "polished_stone", 4, "Também com granito, diorito…"],
+  ["Tijolos de pedra", "SS_|SS_|___", "S:polished_stone", "stone_bricks", 4, "4 pedras polidas"],
+  ["Tábuas → paus → ferramentas!", null],
+];
+document.getElementById("recipes").innerHTML = R.map(r => r[1] === null
+  ? `<div class="rcard" style="background:#fff4c7;border-color:var(--gold-d);display:flex;flex-direction:column;justify-content:center">
+       <h3 style="color:#8a6500">Troca o material!</h3>
+       <div style="display:flex;gap:1mm;margin:1mm 0">${["oak_planks","stone","iron_ingot","gold_ingot","diamond"].map(x=>`<img class="ic s" src="${I(x)}">`).join("")}</div>
+       <div class="note" style="font-size:9.5pt">Ferramentas: madeira, pedra, ferro, ouro ou diamante. Armaduras: ferro, ouro ou diamante.</div></div>`
+  : `<div class="rcard"><h3>${r[0]}</h3>${recipe(r[1], r[2], r[3], r[4])}<div class="note">${r[5]}</div></div>`).join("");
+
+/* ---------- Biomas ---------- */
+const B = [
+  ["Planície", "planicie", "grass", "oak_log", "Relva e carvalhos por todo o lado. Ótima para a tua primeira casa!", .1, .05, "#5aa02c"],
+  ["Deserto", "deserto", "sand", "cactus", "Areia sem fim e nenhuma árvore. Só cactos!", .5, -.4, "#d6b25a"],
+  ["Montanhas", "montanhas", "stone", "spruce_log", "Altíssimas! Lá em cima só há pedra e neve.", -.1, -.3, "#7d7d7d"],
+  ["Neve", "neve", "snow_grass", "spruce_log", "Tudo branco e frio. Até a água está gelada!", -.5, .2, "#9fd0e8"],
+  ["Floresta", "floresta", "forest_grass", "birch_log", "Cheia de bétulas, as árvores de tronco branco.", -.1, .5, "#3d7a1c"],
+  ["Savana", "savana", "savanna_grass", "acacia_log", "Quente e plana, com acácias de copa larga.", .3, -.05, "#b5a03a"],
+  ["Selva", "selva", "jungle_grass", "jungle_log", "Árvores muito juntinhas. É o bioma mais raro: procura bem!", .5, .5, "#2fae2f"],
+  ["Pântano", "pantano", "swamp_grass", "dark_oak_log", "Baixinho e húmido, com poças de água e carvalhos escuros.", .25, .6, "#6a7a3a"],
+];
+document.querySelectorAll("[data-biomes]").forEach(e => {
+  e.innerHTML = e.dataset.biomes.split(",").map(i => {
+    const b = B[+i];
+    return `<div class="card" style="padding:0;overflow:hidden;border:1mm solid ${b[7]}">
+      <img src="img/shots/${b[1]}.jpg" style="width:100%;height:${e.dataset.h}mm;object-fit:cover;display:block">
+      <div style="background:${b[7]};color:#fff;padding:1.5mm 3mm" class="pix"><span style="font-size:13pt">${b[0]}</span></div>
+      <div style="padding:2.5mm 3mm 3mm">
+        <p style="font-size:12pt;min-height:15mm">${b[4]}</p>
+        <div style="display:flex;gap:4mm;font-size:10pt;align-items:center">
+          <span style="display:flex;align-items:center;gap:1.5mm"><img class="ic" src="${I(b[2])}">chão</span>
+          <span style="display:flex;align-items:center;gap:1.5mm"><img class="ic" src="${I(b[3])}">${b[3] === "cactus" ? "planta" : "árvore"}</span>
+        </div>
+      </div></div>`;
+  }).join("");
+});
+// mapa do clima
+(() => {
+  const c = document.getElementById("climate");
+  // posições à mão (seguem a temperatura e a humidade de cada bioma, sem se sobreporem)
+  const POS = { "Planície": [47, 50], "Deserto": [86, 84], "Montanhas": [32, 78], "Neve": [13, 44],
+                "Floresta": [30, 19], "Savana": [72, 62], "Selva": [87, 24], "Pântano": [60, 15] };
+  B.forEach(b => {
+    const [x, y] = POS[b[0]];
+    c.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);text-align:center;width:40mm">
+      <img src="img/shots/${b[1]}.jpg" style="width:34mm;height:21mm;object-fit:cover;border:.9mm solid ${b[7]};border-radius:2mm;display:block;margin:0 auto;box-shadow:0 .8mm 0 #0003">
+      <span class="pix" style="font-size:9pt;background:${b[7]};color:#fff;padding:.3mm 1.5mm;border-radius:1mm;position:relative;top:-1.6mm">${b[0]}</span></div>`);
+  });
+})();
+
+/* ---------- Cliques ---------- */
+document.getElementById("clicks").innerHTML = [
+  ["Folhas, cacto, gelo", "oak_leaves", 2], ["Terra, areia, relva, neve", "dirt", 3], ["Madeira, mesa, baú", "oak_log", 6],
+  ["Pedra, carvão, fornalha", "stone", 8, 1], ["Minérios, deepslate", "diamond_ore", 12, 1],
+].map(([n, ic, v, pick]) => `<div style="display:flex;align-items:center;gap:2mm;font-size:11.5pt;line-height:1.1"><img class="ic s" src="${I(ic)}"><span>${n}${pick ? `<br><span style="font-size:9.5pt;color:var(--red)">só com picareta!</span>` : ""}</span></div>
+  <div class="bar" style="height:5mm"><i style="width:${v / 12 * 100}%;background:var(--c3)"></i></div><div class="pix" style="font-size:11pt">${v}</div>`).join("");
+
+/* ---------- Materiais das ferramentas ---------- */
+const T = [
+  ["Madeira", "wood", 59, 1, ["coal_ore"], "#b08a55"],
+  ["Pedra", "stone", 131, 1.5, ["coal_ore", "iron_ore"], "#8a8a8a"],
+  ["Ferro", "iron", 250, 2, ["coal_ore", "iron_ore", "gold_ore", "diamond_ore", "emerald_ore"], "#d8d8d8"],
+  ["Ouro", "gold", 32, 12, ["coal_ore"], "#ffcf3a"],
+  ["Diamante", "diamond", 1561, 8, ["coal_ore", "iron_ore", "gold_ore", "diamond_ore", "emerald_ore"], "#3fd9d0"],
+];
+document.getElementById("tiers").innerHTML = `
+  <div style="display:grid;grid-template-columns:44mm 38mm 38mm 1fr;gap:3mm;font-family:Pixel;font-size:9pt;color:#0008;padding:0 3mm">
+    <span></span><span>Resistência</span><span>Rapidez</span><span>Minérios que apanha</span></div>` +
+  T.map(t => `<div class="card" style="display:grid;grid-template-columns:44mm 38mm 38mm 1fr;gap:3mm;align-items:center;border-left:3mm solid ${t[5]};padding:3.4mm 3mm">
+    <div style="display:flex;align-items:center;gap:2mm"><img class="ic l" src="${I(t[1] + "_pickaxe")}"><span class="pix" style="font-size:11.5pt">${t[0]}</span></div>
+    <div class="bar"><i style="width:${Math.max(4, Math.sqrt(t[2] / 1561) * 100)}%;background:${t[5]};border-right:.4mm solid #0003"></i></div>
+    <div class="bar"><i style="width:${t[3] / 12 * 100}%;background:${t[5]};border-right:.4mm solid #0003"></i></div>
+    <div style="display:flex;gap:1mm">${t[4].map(o => `<img class="ic s" src="${I(o)}">`).join("")}</div></div>`).join("") +
+  `<div class="card" style="display:flex;align-items:center;justify-content:center;gap:2mm;padding:2mm">
+     <span class="pix" style="font-size:10pt;margin-right:2mm">Conjunto de diamante:</span>
+     ${["diamond_pickaxe","diamond_axe","diamond_shovel","diamond_sword"].map(x=>`<img class="ic l" src="${I(x)}">`).join("")}</div>`;
+
+/* ---------- Camadas debaixo da terra ---------- */
+(() => {
+  const d = document.getElementById("depth"), H = 178, top = 80; // Y=80 no topo, Y=0 no fundo
+  const y2 = y => (top - y) / top * H;
+  let h = `<div style="position:absolute;left:0;right:0;top:0;height:${y2(72)}mm;background:var(--sky)"></div>
+    <div class="px" style="position:absolute;left:0;right:0;top:${y2(72)}mm;height:6mm;background:url(img/blocks/grass_side.png) 0 0/6mm 6mm"></div>
+    <div class="px" style="position:absolute;left:0;right:0;top:${y2(72) + 6}mm;height:${y2(67) - y2(72)}mm;background:url(img/blocks/dirt.png) 0 0/6mm 6mm"></div>
+    <div class="px" style="position:absolute;left:0;right:0;top:${y2(67) + 6}mm;bottom:${H - y2(20)}mm;background:url(img/blocks/stone.png) 0 0/6mm 6mm"></div>
+    <div class="px" style="position:absolute;left:0;right:0;top:${y2(20)}mm;bottom:${H - y2(1)}mm;background:url(img/blocks/deepslate.png) 0 0/6mm 6mm"></div>
+    <div class="px" style="position:absolute;left:0;right:0;top:${y2(1)}mm;bottom:0;background:url(img/blocks/bedrock.png) 0 0/6mm 6mm"></div>`;
+  const label = (y, t, col = "#fff") => `<div class="pix" style="position:absolute;left:2mm;top:${y2(y) - 2.2}mm;font-size:8pt;color:${col};text-shadow:.3mm .3mm 0 #000;background:#0006;padding:0 1mm;border-radius:.8mm">${t}</div>`;
+  h += label(76, "Y 72 · chão") + label(60, "pedra") + label(18.5, "Y 20 · deepslate") + label(3, "Y 1 · bedrock");
+  const ores = [["coal_ore", 5, 50, 110, "Carvão"], ["emerald_ore", 10, 45, 90, "Esmeralda"], ["iron_ore", 5, 35, 64, "Ferro"], ["gold_ore", 5, 20, 35, "Ouro"], ["diamond_ore", 2, 10, 18, "Diamante"]];
+  ores.forEach((o, i) => {
+    const x = 28 + i * 9.6, a = y2(Math.min(o[3], 70)), b = y2(o[1]), p = y2(o[2]);
+    h += `<div style="position:absolute;left:${x + 3.2}mm;top:${a}mm;height:${b - a}mm;width:2.4mm;background:#fff9;border-radius:1mm;border:.3mm solid #0006"></div>
+      <img class="px" src="${I(o[0])}" style="position:absolute;left:${x}mm;top:${p - 4.4}mm;width:8.8mm;height:8.8mm;border:.5mm solid #fff;box-shadow:0 0 0 .4mm #000">`;
+  });
+  h += `<div style="position:absolute;right:2mm;top:2mm;background:#fffd;border-radius:1.5mm;padding:1.5mm 2mm;font-size:8.5pt;line-height:1.25;width:33mm">
+      <b>Barra branca</b> = onde aparece.<br><b>Ícone</b> = onde há mais.</div>`;
+  d.innerHTML = h;
+  document.getElementById("orereq").innerHTML = [
+    ["coal_ore", "Carvão", ["wood"]], ["iron_ore", "Ferro", ["stone"]], ["gold_ore", "Ouro, diamante, esmeralda", ["iron"]],
+  ].map(([o, n, p]) => `<div class="card" style="display:flex;align-items:center;gap:2mm;padding:1.6mm 2.5mm;font-size:11pt">
+      <img class="ic" src="${I(o)}"><span style="flex:1">${n}</span><span class="arrow" style="font-size:11pt">➜</span>
+      <img class="ic" src="${I(p[0] + "_pickaxe")}"><span style="font-size:9.5pt;color:#0008">ou melhor</span></div>`).join("");
+})();
+
+/* ---------- Fornalha ---------- */
+document.getElementById("smelt").innerHTML = [
+  ["iron_ore", "iron_ingot", "Ferro", "2 a 6"], ["gold_ore", "gold_ingot", "Ouro", "1 a 6"], ["diamond_ore", "diamond", "Diamante", "1 a 3"],
+  ["emerald_ore", "emerald", "Esmeralda", "1 a 4"], ["coal_ore", "coal", "Carvão", "vários"], ["oak_log", "charcoal", "Carvão vegetal", "1"], ["stone", "polished_stone", "Pedra polida", "1"],
+].map(([a, b, name, n]) => `<div class="card" style="display:flex;align-items:center;gap:2mm;padding:2.6mm 2.5mm">
+  <img class="ic" src="${I(a)}"><span class="arrow" style="font-size:12pt">➜</span><img class="ic" src="${I(b)}">
+  <span style="font-size:10.5pt;line-height:1.1">${name}</span><span class="tag" style="margin-left:auto;background:#e8701a">${n}</span></div>`).join("");
+document.getElementById("fuels").innerHTML = [
+  ["stick", "Pau", .5], ["oak_planks", "Tábuas", 1.5], ["oak_log", "Tronco", 1.5], ["coal", "Carvão", 8], ["lava_bucket", "Balde de lava", 20], ["coal_block", "Bloco de carvão", 32],
+].map(([ic, n, v]) => `<div class="card" style="display:grid;grid-template-columns:9mm 1fr 18mm;gap:2mm;align-items:center;padding:2.4mm 2.5mm">
+  <img class="ic s" src="${I(ic)}"><div><div style="font-size:10pt">${n}</div><div class="bar" style="height:2.6mm"><i style="width:${Math.max(3, Math.sqrt(v / 32) * 100)}%;background:#e8701a"></i></div></div>
+  <span style="font-size:9.5pt;text-align:right">${v} ${v === 1 ? "item" : "itens"}</span></div>`).join("");
+
+/* ---------- Combate ---------- */
+const hits = [["Mão", null, 5], ["Madeira", "wood_sword", 10], ["Pedra", "stone_sword", 12], ["Ouro", "gold_sword", 12], ["Ferro", "iron_sword", 14], ["Diamante", "diamond_sword", 16]];
+document.getElementById("hits").innerHTML = hits.map(([n, ic, d]) => {
+  const k = Math.ceil(100 / d);
+  return `<div style="display:grid;grid-template-columns:34mm 1fr 14mm;gap:2mm;align-items:center">
+    <div style="display:flex;align-items:center;gap:2mm;font-size:11pt">${ic ? `<img class="ic s" src="${I(ic)}">` : `<span style="width:7mm;text-align:center;font-size:13pt">✊</span>`}${n}</div>
+    <div style="display:flex;gap:.7mm">${Array.from({ length: k }, () => `<span style="width:6mm;height:6.5mm;background:var(--c5);border-radius:1mm;display:inline-block"></span>`).join("")}</div>
+    <span class="pix" style="font-size:11pt">${k}</span></div>`;
+}).join("");
+document.getElementById("armor").innerHTML = [["Ouro", "gold_chestplate", 37, "#ffcf3a"], ["Ferro", "iron_chestplate", 50, "#d0d0d0"], ["Diamante", "diamond_chestplate", 75, "#3fd9d0"]].map(([n, ic, p, c]) =>
+  `<div style="display:grid;grid-template-columns:34mm 1fr 30mm;gap:2mm;align-items:center">
+    <div style="display:flex;align-items:center;gap:2mm;font-size:11pt"><img class="ic s" src="${I(ic)}">${n}</div>
+    <div class="bar" style="height:5mm"><i style="width:${p}%;background:${c};border-right:.4mm solid #0004"></i></div>
+    <span style="font-size:10pt">protege <b>${p}%</b></span></div>`).join("") +
+  `<div style="font-size:9.5pt;color:#0008">Com as 4 peças do mesmo material vestidas.</div>`;
+
+/* ---------- Passos da primeira noite ---------- */
+const step = (n, title, text, icons, col) => `<div class="card" style="display:flex;gap:4mm;align-items:center;border-left:3mm solid ${col}">
+  <div class="pix" style="flex:0 0 13mm;height:13mm;background:${col};color:#fff;font-size:18pt;display:flex;align-items:center;justify-content:center;border-radius:2mm">${n}</div>
+  <div style="flex:1"><h3 style="font-size:12.5pt">${title}</h3><p style="font-size:12pt;margin:1mm 0 0">${text}</p></div>
+  <div style="display:flex;gap:1mm">${icons.map(i => `<img class="ic l" src="${I(i)}">`).join("")}</div></div>`;
+document.getElementById("steps1").innerHTML = [
+  step(1, "Corta uma árvore", "Clica muitas vezes num tronco. Apanha pelo menos <b>5 troncos</b>.", ["oak_log"], "#5aa02c"),
+  step(2, "Faz tábuas e uma mesa", "Abre o inventário (<b>E</b>), transforma os troncos em tábuas e faz a mesa de crafting.", ["oak_planks", "crafting_table"], "#b8732e"),
+  step(3, "A primeira picareta", "Faz paus e depois uma <b>picareta de madeira</b> na mesa.", ["stick", "wood_pickaxe"], "#b08a55"),
+  step(4, "Pedra, muita pedra!", "Escava pedra para fazeres <b>ferramentas de pedra</b> e uma <b>fornalha</b>.", ["stone", "stone_pickaxe", "furnace"], "#7d7d7d"),
+].join("");
+document.getElementById("steps2").innerHTML = [
+  step(5, "Constrói um abrigo", "Antes de o céu ficar laranja, faz uma casinha de terra, tábuas ou pedra.", ["dirt", "oak_planks", "stone_bricks"], "#4b3d8f"),
+  step(6, "Arranja um amigo", "Se vires um <b>cão</b>, carrega em <b>E</b>. Ele protege-te dos zombies!", ["iron_sword"], "#c23d3d"),
+  step(7, "Guarda e espera", "Carrega em <b>F5</b> para guardar. Lá fora está escuro… espera pelo dia!", ["chest"], "#2f8fd6"),
+].join("");
+// abrigo em blocos (5 x 5)
+document.getElementById("shelter").innerHTML = [
+  "PPPPP",
+  "S...S",
+  "S.._S",
+  "SSSSS",
+  "GGGGG",
+].map(r => [...r].map(c => {
+  const m = { P: "oak_planks", S: "stone_bricks", G: "grass" }[c];
+  return m ? `<img class="px" src="${I(m)}" style="width:11mm;height:11mm;display:block">` : `<div style="width:11mm;height:11mm;background:${c === "_" ? "#ffcf3a55" : "#2b2b2b"}"></div>`;
+}).join("")).join("");
+
+/* ---------- Glossário ---------- */
+const G = [
+  [["Blocos da natureza", [
+    ["grass", "Relva"], ["dirt", "Terra"], ["sand", "Areia"], ["gravel", "Gravilha"], ["snow", "Neve"], ["snow_grass", "Relva com neve"],
+    ["ice", "Gelo"], ["cactus", "Cacto"], ["forest_grass", "Relva da floresta"], ["savanna_grass", "Relva da savana"], ["jungle_grass", "Relva da selva"], ["swamp_grass", "Relva do pântano"]]],
+   ["Madeiras", [
+    ["oak_log", "Carvalho"], ["birch_log", "Bétula"], ["spruce_log", "Abeto"], ["acacia_log", "Acácia"], ["jungle_log", "Madeira da selva"], ["dark_oak_log", "Carvalho escuro"],
+    ["oak_planks", "Tábuas de carvalho"], ["birch_planks", "Tábuas de bétula"], ["spruce_planks", "Tábuas de abeto"], ["acacia_planks", "Tábuas de acácia"], ["oak_leaves", "Folhas"], ["stick", "Pau"]]],
+   ["Pedras", [
+    ["stone", "Pedra"], ["polished_stone", "Pedra polida"], ["stone_bricks", "Tijolos de pedra"], ["granite", "Granito"], ["diorite", "Diorito"], ["andesite", "Andesito"],
+    ["deepslate", "Deepslate"], ["deepslate_bricks", "Tijolos de deepslate"], ["tuff", "Tufo"], ["calcite", "Calcite"]]]],
+  [["Minérios e tesouros", [
+    ["coal_ore", "Minério de carvão"], ["iron_ore", "Minério de ferro"], ["gold_ore", "Minério de ouro"], ["diamond_ore", "Minério de diamante"], ["emerald_ore", "Minério de esmeralda"], ["deepslate_diamond_ore", "Diamante no deepslate"],
+    ["coal", "Carvão"], ["charcoal", "Carvão vegetal"], ["iron_ingot", "Lingote de ferro"], ["gold_ingot", "Lingote de ouro"], ["diamond", "Diamante"], ["emerald", "Esmeralda"]]],
+   ["Blocos úteis", [
+    ["crafting_table", "Mesa de crafting"], ["furnace", "Fornalha"], ["chest", "Baú"], ["bucket", "Balde"], ["water_bucket", "Balde de água"], ["lava_bucket", "Balde de lava"],
+    ["iron_block", "Bloco de ferro"], ["gold_block", "Bloco de ouro"], ["diamond_block", "Bloco de diamante"], ["emerald_block", "Bloco de esmeralda"], ["coal_block", "Bloco de carvão"]]],
+   ["Ferramentas e armaduras", [
+    ["diamond_pickaxe", "Picareta"], ["diamond_axe", "Machado"], ["diamond_shovel", "Pá"], ["diamond_sword", "Espada"],
+    ["diamond_helmet", "Capacete"], ["diamond_chestplate", "Peitoral"], ["diamond_leggings", "Calças"], ["diamond_boots", "Botas"]]]],
+];
+document.querySelectorAll("[data-gloss]").forEach(e => {
+  e.innerHTML = G[+e.dataset.gloss].map(([title, items]) => `<div class="sec" style="margin-top:3mm">${title}</div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:2mm">${items.map(([ic, n]) =>
+      `<div class="card" style="text-align:center;padding:3mm 1mm"><img class="ic l" style="width:16mm;height:16mm" src="${I(ic)}"><div style="font-size:9.5pt;line-height:1.1;margin-top:1mm">${n}</div></div>`).join("")}</div>`).join("");
+});
+</script>
+</body>
+</html>
