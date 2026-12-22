@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 
 import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
@@ -15,7 +14,6 @@ import com.jme3.bullet.control.RigidBodyControl;
 import com.jme3.collision.CollisionResults;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
-import com.jme3.light.PointLight;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
@@ -75,9 +73,6 @@ public class WorldAppState extends BaseAppState {
     private Vector3f spawnPosition;
     private AmbientLight ambient;
     private DirectionalLight sun;
-
-    // Luzes dinâmicas de blocos (tocha e lava)
-    private final Map<BlockPos, PointLight> blockLights = new HashMap<>();
 
     // Itens dropados no chão
     private final List<DroppedItem> droppedItems = new ArrayList<>();
@@ -273,7 +268,6 @@ public class WorldAppState extends BaseAppState {
                     miningClicks = 0;
 
                     if (voxelWorld.breakAt(cell.x(), cell.y(), cell.z())) {
-                        removeBlockLight(cell.x(), cell.y(), cell.z());
                         voxelWorld.applyGravity(cell.x(), cell.y() + 1, cell.z());
                         voxelWorld.rebuildDirtyChunks(physicsSpace);
                         // Gasta durabilidade da ferramenta ao partir o bloco
@@ -309,9 +303,6 @@ public class WorldAppState extends BaseAppState {
                         target.ifPresent(cell -> {
                             if (!overlapsPlayer(cell.x(), cell.y(), cell.z())
                                     && voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), selected.getBlockId())) {
-                                VoxelBlockType placedType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
-                                handleLightOnPlace(cell.x(), cell.y(), cell.z(), placedType);
-
                                 selected.addQuantity(-1);
                                 voxelWorld.applyGravity(cell.x(), cell.y(), cell.z()); // areia colocada no ar cai
                                 // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
@@ -391,35 +382,6 @@ public class WorldAppState extends BaseAppState {
         }
     }
 
-    private void handleLightOnPlace(int x, int y, int z, VoxelBlockType type) {
-        if (type == null) return;
-        String name = type.getName().toLowerCase();
-        if (name.contains("torch")) {
-            addBlockLight(x, y, z, new ColorRGBA(1.0f, 0.8f, 0.4f, 1f), 10f);
-        } else if (name.contains("lava")) {
-            addBlockLight(x, y, z, new ColorRGBA(1.0f, 0.35f, 0.05f, 1f), 8f);
-        }
-    }
-
-    private void addBlockLight(int x, int y, int z, ColorRGBA color, float radius) {
-        BlockPos pos = new BlockPos(x, y, z);
-        if (blockLights.containsKey(pos)) return;
-
-        PointLight light = new PointLight();
-        light.setPosition(new Vector3f(x + 0.5f, y + 0.6f, z + 0.5f));
-        light.setColor(color);
-        light.setRadius(radius);
-        worldNode.addLight(light);
-        blockLights.put(pos, light);
-    }
-
-    private void removeBlockLight(int x, int y, int z) {
-        PointLight light = blockLights.remove(new BlockPos(x, y, z));
-        if (light != null) {
-            worldNode.removeLight(light);
-        }
-    }
-
     private void handleBucketInteraction(Player player, BucketItem bucket) {
         if (bucket.getContent() == BucketItem.Content.EMPTY) {
             voxelWorld.pickFirstLiquid(cam, 6f).ifPresent(cell -> fillBucket(player, bucket, cell));
@@ -433,7 +395,6 @@ public class WorldAppState extends BaseAppState {
         BucketItem.Content content = BucketItem.Content.fromBlockId(voxelWorld.getBlock(cell.x(), cell.y(), cell.z()));
         if (content == BucketItem.Content.EMPTY || !voxelWorld.takeLiquidAt(cell.x(), cell.y(), cell.z())) return;
 
-        removeBlockLight(cell.x(), cell.y(), cell.z());
         voxelWorld.applyGravity(cell.x(), cell.y() + 1, cell.z()); // areia por cima do líquido cai
         voxelWorld.rebuildDirtyChunks(physicsSpace);
         playerAppState.refreshPhysics();
@@ -453,7 +414,6 @@ public class WorldAppState extends BaseAppState {
         if (voxelWorld.getBlock(cell.x(), cell.y(), cell.z()) != VoxelPalette.AIR_ID) return;
         if (!voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), (byte) bucket.getContent().blockId)) return;
 
-        handleLightOnPlace(cell.x(), cell.y(), cell.z(), voxelWorld.getBlockType(cell.x(), cell.y(), cell.z()));
         voxelWorld.rebuildDirtyChunks(physicsSpace);
         playerAppState.refreshPhysics();
         player.getHotbar().setItem(player.getSelectedSlot(), new BucketItem(BucketItem.Content.EMPTY));
@@ -595,7 +555,6 @@ public class WorldAppState extends BaseAppState {
 
     @Override
     protected void cleanup(Application app) {
-        blockLights.clear();
         droppedItems.clear();
         if (worldNode != null) {
             // Remove all physics controls under worldNode
