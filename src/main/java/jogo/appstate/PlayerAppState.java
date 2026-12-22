@@ -320,6 +320,10 @@ public class PlayerAppState extends BaseAppState {
             // zera a velocidade para não continuar a cair se renascer do void
             characterControl.getRigidBody().setLinearVelocity(Vector3f.ZERO);
         }
+        // Cancela o knockback em curso (e o pendente) para não ser empurrado ao renascer
+        knockbackTimer = 0f;
+        knockbackVel.set(Vector3f.ZERO);
+        if (player != null) player.consumeKnockback();
         this.yaw = 0f;
         this.pitch = -1.4f;
         applyViewToCamera();

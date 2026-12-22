@@ -141,6 +141,7 @@ public class Zombie extends Enemy {
         return DEFAULT_WANDER_SPEED;
     }
 
+    @Override
     public String getModelPath() {
         return "Models/zombie.gltf";
     }

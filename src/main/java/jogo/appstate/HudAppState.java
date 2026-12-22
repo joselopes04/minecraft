@@ -1260,6 +1260,10 @@ public class HudAppState extends BaseAppState {
         if (healthNode != null) {
             healthNode.removeFromParent();
         }
+        if (maxHealth <= 0) {
+            healthNode = null;
+            return; // sem vida máxima válida não há corações para desenhar
+        }
         healthNode = new Node("HealthUI");
 
         // Mesma geometria da hotbar (ver rebuildHotbarUI)

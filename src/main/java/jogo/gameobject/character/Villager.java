@@ -76,4 +76,9 @@ public class Villager extends Ally {
         System.out.println("[Villager] Curou o jogador +" + HEAL
                 + " | Vida: " + player.getHealth() + "/" + player.getMaxHealth());
     }
+
+    @Override
+    public String getModelPath() {
+        return "Models/villager.gltf";
+    }
 }

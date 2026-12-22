@@ -31,6 +31,9 @@ public abstract class Npc extends Character {
     //Atualiza a IA do NPC 
     public abstract void updateAI(float tpf, Character player, WorldQuery world);
 
+    // Caminho do modelo 3D do NPC (usado pelo RenderAppState)
+    public abstract String getModelPath();
+
     // Obtém a direção para a qual o NPC está virado
     public float getHeading() { return heading; }
 
