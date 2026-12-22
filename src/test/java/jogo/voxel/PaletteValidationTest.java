@@ -1,6 +1,7 @@
 package jogo.voxel;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import jogo.gameobject.item.FamilyItem;
 
-/** Testes de contrato das validações de FamilyItem, VoxelPalette.grassId/oreId e OrePart. */
+/** Testes de contrato das validações de FamilyItem, VoxelPalette (idInRange e faixas de ids) e OrePart. */
 class PaletteValidationTest {
 
     @Test
@@ -45,6 +46,28 @@ class PaletteValidationTest {
                 assertTrue(id >= VoxelPalette.ORE_START && id <= VoxelPalette.ORE_END, o + "/" + p + " -> " + id);
             }
         }
+    }
+
+    @Test
+    void idInRangeAceitaOsLimites() {
+        assertEquals(10, VoxelPalette.idInRange(10, 19, 0, "x"));
+        assertEquals(19, VoxelPalette.idInRange(10, 19, 9, "x"));
+    }
+
+    @Test
+    void idInRangeRecusaForaDaFaixa() {
+        assertThrows(IllegalStateException.class, () -> VoxelPalette.idInRange(10, 19, 10, "x")); // invadiria o 20
+        assertThrows(IllegalStateException.class, () -> VoxelPalette.idInRange(10, 19, -1, "x"));
+    }
+
+    @Test
+    void pedrasEMadeirasAtuaisFicamNaFaixa() {
+        for (StoneType s : StoneType.values())
+            for (StonePart p : StonePart.values())
+                assertDoesNotThrow(() -> VoxelPalette.stoneId(s, p), s + "/" + p);
+        for (WoodType w : WoodType.values())
+            for (WoodPart p : WoodPart.values())
+                assertDoesNotThrow(() -> VoxelPalette.woodId(w, p), w + "/" + p);
     }
 
     @Test

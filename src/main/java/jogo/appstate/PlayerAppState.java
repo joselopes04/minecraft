@@ -98,6 +98,11 @@ public class PlayerAppState extends BaseAppState {
             && feet.z + PLAYER_HALF_WIDTH - e > bz && feet.z - PLAYER_HALF_WIDTH + e < bz + 1f;
     }
 
+    /** Vetor de gravidade do jogador (novo a cada chamada: as constantes são float e não podem ser alteradas). */
+    private static Vector3f gravity(boolean inWater) {
+        return new Vector3f(0, inWater ? GRAVITY_WATER_Y : GRAVITY_GROUND_Y, 0);
+    }
+
     @Override
     protected void initialize(Application app) {
         if (world != null) {
@@ -118,7 +123,7 @@ public class PlayerAppState extends BaseAppState {
         characterControl.getRigidBody().setFriction(0f); // ADICIONADO: sem atrito, o jogador não fica colado às paredes dos blocos
         playerNode.addControl(characterControl);
         physicsSpace.add(characterControl);
-        characterControl.setGravity(GRAVITY_GROUND); // ALTERADO: usa GRAVITY_GROUND (-28) em vez de -20, para ser igual à gravidade ao sair da água
+        characterControl.setGravity(gravity(false)); // ALTERADO: usa GRAVITY_GROUND_Y (-28) em vez de -20, para ser igual à gravidade ao sair da água
 
         if (loadedPosition != null) {
             characterControl.warp(loadedPosition);
@@ -205,7 +210,7 @@ public class PlayerAppState extends BaseAppState {
 
         // 2. Gravidade mais natural na água (-12f em vez de -4f, para afundar logo ao entrar)
         if (inWater != wasInWater) {
-            characterControl.setGravity(inWater ? GRAVITY_WATER : GRAVITY_GROUND); // ALTERADO: substitui o if/else (-12 / -24) pelas constantes de gravidade
+            characterControl.setGravity(gravity(inWater)); // ALTERADO: substitui o if/else (-12 / -24) pelas constantes de gravidade
             wasInWater = inWater;
         }
 
@@ -369,7 +374,7 @@ public class PlayerAppState extends BaseAppState {
         if (characterControl != null) {
             physicsSpace.remove(characterControl);
             physicsSpace.add(characterControl);
-            characterControl.setGravity(wasInWater ? GRAVITY_WATER : GRAVITY_GROUND); // ADICIONADO: ao re-adicionar, o corpo herdava a gravidade do PhysicsSpace (-9.81) e o salto ficava "lunar"; repõe a gravidade do jogador
+            characterControl.setGravity(gravity(wasInWater)); // ADICIONADO: ao re-adicionar, o corpo herdava a gravidade do PhysicsSpace (-9.81) e o salto ficava "lunar"; repõe a gravidade do jogador
         }
     }
 }

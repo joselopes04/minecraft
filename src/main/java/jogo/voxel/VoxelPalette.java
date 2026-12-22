@@ -101,6 +101,18 @@ public class VoxelPalette {
     public static final byte ICE_ID    = 7;
     public static final byte BEDROCK_ID = 8;
 
+    /**
+     * Id = start + index, garantindo que fica dentro de [start, end].
+     * Falha logo (ao carregar a classe) se um enum novo sair da sua faixa e invadir a seguinte.
+     */
+    static byte idInRange(int start, int end, int index, Object what) {
+        int id = start + index;
+        if (index < 0 || id > end)
+            throw new IllegalStateException(what + " com índice " + index
+                    + " fora da faixa " + start + "–" + end);
+        return (byte) id;
+    }
+
     // ---------- Relvas (3 = planícies, 120–127 restantes) ----------
     /**
      * Id do bloco de uma relva, ex. grassId(SNOW) = 126.
@@ -108,11 +120,7 @@ public class VoxelPalette {
      */
     public static byte grassId(GrassType g) {
         if (g == GrassType.PLAINS) return GRASS_ID; // exceção: relva original, fica no id 3
-        int id = GRASS_START + g.index();
-        if (g.index() < 0 || id > GRASS_END)
-            throw new IllegalStateException("Relva " + g + " com índice " + g.index()
-                    + " fora da faixa " + GRASS_START + "–" + GRASS_END);
-        return (byte) id;
+        return idInRange(GRASS_START, GRASS_END, g.index(), "Relva " + g);
     }
 
     // Atalhos com nome para cada relva (o valor vem sempre de grassId, não mudar à mão)
@@ -128,12 +136,11 @@ public class VoxelPalette {
 
     /** Id do bloco de uma pedra e variante, ex. stoneId(GRANITE, POLISHED) = 101. */
     public static byte stoneId(StoneType s, StonePart p) {
-        int start = switch (p) {
-            case RAW      -> STONE_START;
-            case POLISHED -> POLISHED_STONE_START;
-            case BRICKS   -> STONE_BRICKS_START;
+        return switch (p) {
+            case RAW      -> idInRange(STONE_START,          STONE_END,          s.index(), "Pedra " + s);
+            case POLISHED -> idInRange(POLISHED_STONE_START, POLISHED_STONE_END, s.index(), "Pedra polida " + s);
+            case BRICKS   -> idInRange(STONE_BRICKS_START,   STONE_BRICKS_END,   s.index(), "Tijolos de " + s);
         };
-        return (byte) (start + s.index());
     }
 
     // Atalhos com nome para cada pedra (o valor vem sempre de stoneId, não mudar à mão)
@@ -169,17 +176,12 @@ public class VoxelPalette {
 
     /** Id do bloco de um minério e parte, ex. oreId(IRON, DEEPSLATE_ORE) = 36, oreId(IRON, BLOCK) = 41. */
     public static byte oreId(OreType o, OrePart p) {
-        int start = switch (p) {
-            case ORE           -> ORE_START;
-            case DEEPSLATE_ORE -> ORE_DEEPSLATE_START;
-            case BLOCK         -> ORE_BLOCK_START;
+        // Cada parte tem 5 ids: um 6.º minério (index 5) invadiria a parte seguinte (ex. 35 = deepslate_coal_ore)
+        return switch (p) {
+            case ORE           -> idInRange(ORE_START,           ORE_DEEPSLATE_START - 1, o.index(), "Minério " + o);
+            case DEEPSLATE_ORE -> idInRange(ORE_DEEPSLATE_START, ORE_BLOCK_START - 1,     o.index(), "Minério de deepslate " + o);
+            case BLOCK         -> idInRange(ORE_BLOCK_START,     ORE_END,                 o.index(), "Bloco de " + o);
         };
-        // Só cabem 5 minérios (0–4): um 6.º com index 5 daria 35, o id do deepslate_coal_ore
-        int maxIndex = ORE_DEEPSLATE_START - ORE_START - 1;
-        if (o.index() < 0 || o.index() > maxIndex)
-            throw new IllegalStateException("Minério " + o + " com índice " + o.index()
-                    + " fora do intervalo 0–" + maxIndex);
-        return (byte) (start + o.index());
     }
 
     // Atalhos com nome para cada minério (o valor vem sempre de oreId, não mudar à mão)
@@ -204,9 +206,10 @@ public class VoxelPalette {
     // ---------- Madeiras (50–79) ----------
     public static final byte WOOD_ID = 59; // bloco "wood" antigo
 
-    public static byte logId(WoodType w)    { return (byte) (LOG_START + w.index()); }
-    public static byte planksId(WoodType w) { return (byte) (PLANKS_START + w.index()); }
-    public static byte leavesId(WoodType w) { return (byte) (LEAVES_START + w.index()); }
+    // Troncos só até 58: o 59 é o bloco "wood" antigo (WOOD_ID)
+    public static byte logId(WoodType w)    { return idInRange(LOG_START,    WOOD_ID - 1, w.index(), "Tronco " + w); }
+    public static byte planksId(WoodType w) { return idInRange(PLANKS_START, PLANKS_END,  w.index(), "Tábuas " + w); }
+    public static byte leavesId(WoodType w) { return idInRange(LEAVES_START, LEAVES_END,  w.index(), "Folhas " + w); }
 
     /** Id do bloco de uma madeira e parte, ex. woodId(BIRCH, PLANKS) = 61. */
     public static byte woodId(WoodType w, WoodPart p) {

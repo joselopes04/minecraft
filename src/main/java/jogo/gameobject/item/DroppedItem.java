@@ -1,43 +1,48 @@
 package jogo.gameobject.item;
 
-import com.jme3.math.Vector3f;
-import com.jme3.scene.Spatial;
+import jogo.framework.math.Vec3;
 
+/** Item largado no chão: só dados e física simples. O visual (Spatial) fica no WorldAppState. */
 public class DroppedItem {
-    private final Item item;
-    private final Spatial spatial;
-    private final Vector3f velocity;
-    private float age = 0f;
-    private final float pickupDelay = 0.5f;
+    private static final float GRAVITY = 18f;          // queda do item (m/s²)
+    private static final float SPIN_SPEED = 1.5f;      // rotação em rad/s
+    private static final float PICKUP_DELAY = 0.5f;    // segundos até se poder apanhar
+    private static final float FLOAT_HEIGHT = 0.25f;   // altura acima do chão
 
-    public DroppedItem(Item item, Spatial spatial, Vector3f initialVelocity) {
+    private final Item item;
+    private final Vec3 position;
+    private final Vec3 velocity;
+    private float age = 0f;
+    private float yaw = 0f;
+
+    public DroppedItem(Item item, Vec3 position, Vec3 initialVelocity) {
         this.item = item;
-        this.spatial = spatial;
+        this.position = position;
         this.velocity = initialVelocity;
     }
 
     public void update(float tpf, float groundY) {
         age += tpf;
         // Gravidade simples
-        velocity.y -= 18f * tpf;
-        Vector3f pos = spatial.getLocalTranslation().add(velocity.mult(tpf));
+        velocity.y -= GRAVITY * tpf;
+        position.x += velocity.x * tpf;
+        position.y += velocity.y * tpf;
+        position.z += velocity.z * tpf;
 
-        if (pos.y <= groundY + 0.25f) {
-            pos.y = groundY + 0.25f;
+        if (position.y <= groundY + FLOAT_HEIGHT) {
+            position.y = groundY + FLOAT_HEIGHT;
             velocity.set(0, 0, 0);
             // Efeito de flutuar suavemente
-            pos.y += (float) Math.sin(age * 3f) * 0.05f;
+            position.y += (float) Math.sin(age * 3f) * 0.05f;
         }
 
-        spatial.setLocalTranslation(pos);
-        spatial.rotate(0, tpf * 1.5f, 0);
+        yaw = (float) ((yaw + tpf * SPIN_SPEED) % (2 * Math.PI));
     }
 
-    public boolean canPickup() {
-        return age >= pickupDelay;
-    }
+    public boolean canPickup() { return age >= PICKUP_DELAY; }
 
-    public Item getItem() { return item; }
-    public Spatial getSpatial() { return spatial; }
-    public Vector3f getPosition() { return spatial.getLocalTranslation(); }
+    public Item getItem()     { return item; }
+    public Vec3 getPosition() { return position; }
+    /** Rotação à volta do eixo Y, em radianos (o WorldAppState aplica-a ao visual). */
+    public float getYaw()     { return yaw; }
 }

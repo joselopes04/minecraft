@@ -1,7 +1,5 @@
 package jogo.config;
 
-import com.jme3.math.ColorRGBA;
-
 // Este ficheiro contém constantes gerais do mundo: ciclo dia/noite, spawns, dimensões e crafting
 public final class WorldConfig {
     private WorldConfig() {} // só constantes: não se instancia
@@ -11,7 +9,8 @@ public final class WorldConfig {
         public static final float CYCLE_SECONDS = 300f; // Duração do ciclo dia e noite 5min
         public static final float MIN_BRIGHTNESS = 0.05f; // luminosidade mínima
         public static final float NIGHT_THRESHOLD = 0.25f; // abaixo disto é noite
-        public static final ColorRGBA SKY_DAY = new ColorRGBA(0.6f, 0.75f, 1f, 1f); // Cor do céu
+        // Cor do céu de dia (r, g, b); o DayNightAppState escurece-a com a luminosidade
+        public static final float SKY_DAY_R = 0.6f, SKY_DAY_G = 0.75f, SKY_DAY_B = 1f;
     }
 
     public static final class Spawning {
