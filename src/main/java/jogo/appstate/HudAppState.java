@@ -33,6 +33,7 @@ import jogo.gameobject.item.ArmorType;
 import jogo.gameobject.item.CraftingManager;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.SmeltingManager;
+import jogo.config.WorldConfig;
 import jogo.gameobject.item.ToolItem;
 import jogo.inventory.Container;
 import jogo.voxel.blocks.CraftingTableBlockType;
@@ -297,7 +298,7 @@ public class HudAppState extends BaseAppState {
         // Atualiza o progresso da fundição
         if (canOutput && furnaceBurnRemaining > 0f) {
             furnaceSmeltProgress += tpf;
-            if (furnaceSmeltProgress >= SmeltingManager.SMELT_TIME_SECONDS) {
+            if (furnaceSmeltProgress >= WorldConfig.Crafting.SMELT_TIME_SECONDS) {
                 furnaceSmeltProgress = 0f;
 
                 inputItem.addQuantity(-1);
@@ -329,7 +330,7 @@ public class HudAppState extends BaseAppState {
             furnaceFlameFill.setLocalScale(1f, Math.max(0.01f, Math.min(1f, flameRatio)), 1f);
         }
         if (furnaceArrowFill != null) {
-            float smeltRatio = furnaceSmeltProgress / SmeltingManager.SMELT_TIME_SECONDS;
+            float smeltRatio = furnaceSmeltProgress / WorldConfig.Crafting.SMELT_TIME_SECONDS;
             furnaceArrowFill.setLocalScale(Math.max(0.01f, Math.min(1f, smeltRatio)), 1f, 1f);
         }
     }

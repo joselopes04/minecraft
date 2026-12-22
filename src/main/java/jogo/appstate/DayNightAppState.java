@@ -5,13 +5,13 @@ import com.jme3.app.state.BaseAppState;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.renderer.ViewPort;
-import jogo.WorldConfig;
+import jogo.config.WorldConfig;
 import jogo.voxel.BlockLighting;
+
+import static jogo.config.WorldConfig.DayNight.SKY_DAY;
 
 // Ciclo de dia e noite: controla a luminosidade e a dificuldade 
 public class DayNightAppState extends BaseAppState {
-
-    private static final ColorRGBA SKY_DAY = new ColorRGBA(0.6f, 0.75f, 1f, 1f); // Cor do céu
 
     private ViewPort viewPort;
     private float secondsElapsed = 0f; // segundos dentro do ciclo atual
@@ -86,7 +86,6 @@ public class DayNightAppState extends BaseAppState {
         applyLighting(true);
         System.out.println("[Dia/Noite] Reiniciado - Dia 1");
     }
-
 
     private static String fmt(float v) {
         return String.format("%.1f", v);

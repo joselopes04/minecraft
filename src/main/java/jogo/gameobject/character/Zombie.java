@@ -1,21 +1,11 @@
 package jogo.gameobject.character;
 
+import static jogo.config.MobConfig.Npc.*;
+import static jogo.config.MobConfig.Zombie.*;
+
 import jogo.framework.world.WorldQuery;
 
 public class Zombie extends Enemy {
-
-    private static final int MAX_HEALTH = 100;
-    private static final int ATTACK_DAMAGE = 10;
-    private static final float ATTACK_RANGE = 1.6f;
-    private static final float ATTACK_COOLDOWN = 1f;
-
-    private static final float DETECT_DIST = 150f; // distância a que começa a perseguir
-    private static final float LOSE_DIST = 200f; // distância a que desiste da perseguição
-    private static final float CHASE_SPEED = 3f;
-    private static final float MIN_GROAN_INTERVAL = 3.0f;
-    private static final float MAX_GROAN_INTERVAL = 12.0f;
-
-    private static final float ALLY_DETECT_DIST = 10f; // distância a que um aliado (villager ou cão domado) passa a ser alvo
 
     private float groanTimer = randomGroanInterval();
     private Character target; // alvo alternativo ao jogador (villager ou cão domado), definido pelo NpcAppState

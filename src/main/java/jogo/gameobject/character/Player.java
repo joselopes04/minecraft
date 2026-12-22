@@ -1,5 +1,7 @@
 package jogo.gameobject.character;
 
+import static jogo.config.PlayerConfig.Combat.*;
+
 import jogo.gameobject.item.ArmorItem;
 import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
@@ -70,14 +72,13 @@ public class Player extends Character {
     private final Container personalInventory = new Container(INVENTORY_TITLE, PERSONAL_INV_TOTAL_SIZE);
 
     public Player() {
-        super("Player", 100);
+        super("Player", MAX_HEALTH);
         // Enquanto não existe crafting, o jogador começa com estes blocos
         hotbar.addItem(new ChestItem(4));
         hotbar.addItem(new CraftingTableItem(4));
         hotbar.addItem(new FurnaceItem(4));
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
         hotbar.addItem(new DiamondItem(64));
-
 
         personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.PICKAXE));
         personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.SWORD));
@@ -238,11 +239,6 @@ public class Player extends Character {
     public boolean hasOpenContainer() {
         return openContainer != null;
     }
-
-    /** Percentagem máxima de dano que a armadura pode absorver. */
-    private static final float MAX_ARMOR_REDUCTION = 0.8f;
-    /** Defesa total que corresponde à redução máxima (ex.: conjunto completo de diamante). */
-    private static final float FULL_ARMOR_DEFENSE = 40f;
 
     @Override
     public void takeDamage(int amount) {

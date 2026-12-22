@@ -12,14 +12,13 @@ import jogo.voxel.StonePart;
 import jogo.voxel.StoneType;
 import jogo.voxel.WoodPart;
 
+import static jogo.config.WorldConfig.Crafting.SMELT_TIME_SECONDS;
 
 /**
  * Gere as receitas de fusão (Input -> Result) e a duração dos combustíveis da Fornalha.
  * Reutiliza a mesma lógica de Predicate<Item> usada em CraftingRecipe.
  */
 public class SmeltingManager {
-
-    public static final float SMELT_TIME_SECONDS = 5.0f; // Tempo para fundir 1 unidade 
 
     private record SmeltRecipe(Predicate<Item> input, Supplier<Item> resultFactory) { }
     private record FuelEntry(Predicate<Item> fuel, float burnSeconds) { }
@@ -47,8 +46,6 @@ public class SmeltingManager {
         addOreRecipe(OreType.GOLD, GoldIngotItem::new, 1, 6);
         addOreRecipe(OreType.EMERALD, EmeraldItem::new, 1, 4);
         addOreRecipe(OreType.DIAMOND, DiamondItem::new, 1, 3);
-
-        
 
         // --- COMBUSTÍVEIS (tempo em segundos que 1 unidade mantém a fornalha acesa) ---
         // Paus: 0.5x de uma fundição

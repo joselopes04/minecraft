@@ -1,10 +1,8 @@
 package jogo.gameobject.character;
 
-public class BabyZombie extends Zombie {
+import static jogo.config.MobConfig.BabyZombie.*;
 
-    public static final int ATTACK_DAMAGE = 5;
-    private static final float ATTACK_COOLDOWN = 0.8f;
-    private static final float CHASE_SPEED = 4.5f;
+public class BabyZombie extends Zombie {
 
     public BabyZombie() {
         super("Baby Zombie");
