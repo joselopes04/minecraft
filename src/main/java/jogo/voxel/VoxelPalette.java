@@ -109,7 +109,7 @@ public class VoxelPalette {
     public static byte grassId(GrassType g) {
         if (g == GrassType.PLAINS) return GRASS_ID; // exceção: relva original, fica no id 3
         int id = GRASS_START + g.index();
-        if (id > GRASS_END)
+        if (g.index() < 0 || id > GRASS_END)
             throw new IllegalStateException("Relva " + g + " com índice " + g.index()
                     + " fora da faixa " + GRASS_START + "–" + GRASS_END);
         return (byte) id;
