@@ -24,6 +24,7 @@ import jogo.engine.RenderIndex;
 import jogo.framework.math.Vec3;
 import jogo.gameobject.GameObject;
 import jogo.gameobject.character.BabyZombie;
+import jogo.gameobject.character.ZombieVillager;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Player;
@@ -199,6 +200,8 @@ public class RenderAppState extends BaseAppState {
             return loadModelWithFallback(obj, "Models/wolf.gltf");
         } else if (obj instanceof Villager) {
             return loadModelWithFallback(obj, "Models/villager.gltf");
+        } else if (obj instanceof ZombieVillager) {
+            return loadModelWithFallback(obj, "Models/zombie_villager.gltf");
         } else if (obj instanceof BabyZombie) {
             return loadModelWithFallback(obj, "Models/babyZombie.gltf"); 
         } else if (obj instanceof Zombie) {
@@ -225,7 +228,10 @@ public class RenderAppState extends BaseAppState {
             Geometry g = new Geometry(obj.getName(), new Box(0.30f, 0.90f, 0.30f));
             g.setMaterial(colored(new ColorRGBA(0.60f, 0.60f, 0.60f, 1f)));
             g.setLocalTranslation(0f, 0.90f, 0f);
-            return g;
+            // Embrulhado num Node para o offset não ser apagado pelo setLocalTranslation de cada frame
+            Node holder = new Node(obj.getName());
+            holder.attachChild(g);
+            return holder;
         }
     }
 

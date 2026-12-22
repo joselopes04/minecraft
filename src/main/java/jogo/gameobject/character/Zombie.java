@@ -106,6 +106,9 @@ public class Zombie extends Enemy {
             if (canAttack(distance)) {
                 attack(player);
                 pendingSound = Sound.ATTACK;
+                if (player instanceof Villager villager && villager.isDead()) {
+                    villager.markKilledByZombie(); // o NpcAppState transforma-o num zombie villager
+                }
             }
             return;
         }

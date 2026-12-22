@@ -12,6 +12,7 @@ import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
+import jogo.gameobject.character.ZombieVillager;
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
@@ -68,13 +69,22 @@ public class NpcAppState extends BaseAppState {
         if (playerState.getPlayer() == null)
             return;
         // Remover NPCs mortos e atualizar os restantes
+        List<Npc> toSpawn = new ArrayList<>(); // NPCs que nascem de transformações (adicionados depois do ciclo)
         Iterator<Npc> it = npcs.iterator();
         while (it.hasNext()) {
             Npc npc = it.next();
+            if (npc instanceof ZombieVillager zv && zv.isCured()) { // curado com diamante: volta a villager
+                toSpawn.add(placedAt(new Villager(), zv.getPosition()));
+                registry.remove(npc);
+                it.remove();
+                continue;
+            }
             if (npc.isDead()) {
-                if (npc instanceof Zombie) { // inclui BabyZombie
+                if (npc instanceof Zombie) { // inclui BabyZombie e ZombieVillager
                     zombieKills++;
                     bestZombieKills = Math.max(bestZombieKills, zombieKills);
+                } else if (npc instanceof Villager v && v.wasKilledByZombie()) { // morto por zombie: vira zombie villager
+                    toSpawn.add(placedAt(new ZombieVillager(), v.getPosition()));
                 }
                 registry.remove(npc);
                 it.remove();
@@ -90,6 +100,9 @@ public class NpcAppState extends BaseAppState {
             npc.updateAI(tpf, playerState.getPlayer(), groundHeightProvider);
             Vec3 feet = npc.getPosition();
             npc.updateLavaDamage(worldState.isInLava(feet.x, feet.y, feet.z), tpf);
+        }
+        for (Npc npc : toSpawn) {
+            spawnAt(npc, npc.getPosition());
         }
 
         // Impede que os NPCs se sobreponham
@@ -247,6 +260,12 @@ public class NpcAppState extends BaseAppState {
         addNpc(npc);
         System.out.println("[Spawn] " + npc.getName() + " em (" + (int) Math.floor(pos.x) + ", " + (int) pos.y
                 + ", " + (int) Math.floor(pos.z) + ")");
+    }
+
+    // Coloca o NPC na mesma posição de outro (usado nas transformações villager <-> zombie villager)
+    private static Npc placedAt(Npc npc, Vec3 pos) {
+        npc.setPosition(pos.x, pos.y, pos.z);
+        return npc;
     }
 
     // Tenta criar um zombie à volta do jogador

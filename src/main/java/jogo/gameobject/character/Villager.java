@@ -13,6 +13,7 @@ import jogo.interaction.InteractionContext;
 public class Villager extends Ally {
 
     private Zombie threat; // zombie de quem foge (definido pelo NpcAppState)
+    private boolean killedByZombie = false; // true se morreu com um ataque de zombie (vira zombie villager)
 
     public Villager() {
         super("Villager", MAX_HEALTH);
@@ -24,6 +25,14 @@ public class Villager extends Ally {
 
     public void setThreat(Zombie zombie) {
         this.threat = zombie;
+    }
+
+    public void markKilledByZombie() {
+        this.killedByZombie = true;
+    }
+
+    public boolean wasKilledByZombie() {
+        return killedByZombie;
     }
 
     // Se houver um zombie perto, foge dele; senão comporta-se como um aliado normal

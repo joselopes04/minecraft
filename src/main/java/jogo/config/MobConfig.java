@@ -57,7 +57,7 @@ public class MobConfig {
         public static final int MAX_HEALTH = 60;
         public static final int HEAL = 10; // vida curada ao interagir com um villager
         public static final float FLEE_DIST = 8f; // distância a que começa a fugir de um zombie
-        public static final float FLEE_SPEED = 5f;
+        public static final float FLEE_SPEED = 3.4f;
         // Desvios (em radianos) tentados se a direção oposta ao zombie estiver bloqueada
         public static final float[] FLEE_ANGLES = { 0f, 0.785f, -0.785f, 1.571f, -1.571f };
     }
