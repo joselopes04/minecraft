@@ -82,6 +82,8 @@ public class NpcAppState extends BaseAppState {
                 zombie.setTarget(findAllyTarget(zombie));
             }
             npc.updateAI(tpf, playerState.getPlayer(), groundHeightProvider);
+            Vec3 feet = npc.getPosition();
+            npc.updateLavaDamage(worldState.isInLava(feet.x, feet.y, feet.z), tpf);
         }
 
         // Impede que os NPCs se sobreponham
@@ -213,7 +215,7 @@ public class NpcAppState extends BaseAppState {
         }
     }
 
-    // Procura uma posição à volta do jogador, em chão firme e fora de água (null se falhar)
+    // Procura uma posição à volta do jogador, em chão firme e fora de água e lava (null se falhar)
     private Vec3 findSpawnPosition() {
         Vec3 p = playerState.getPlayer().getPosition();
         for (int i = 0; i < WorldConfig.Spawning.ATTEMPTS; i++) {
@@ -225,7 +227,8 @@ public class NpcAppState extends BaseAppState {
 
             int y = groundHeightProvider.getGroundHeight(x, z);
             if (y < 0) continue; // coluna ainda não carregada
-            if (worldState.getBlockAt(x, y + 1, z) == VoxelPalette.WATER_ID) continue; // não nasce na água
+            byte spawnBlock = worldState.getBlockAt(x, y + 1, z);
+            if (spawnBlock == VoxelPalette.WATER_ID || spawnBlock == VoxelPalette.LAVA_ID) continue; // não nasce na água nem na lava
 
             return new Vec3(x + 0.5f, y + 1f, z + 0.5f);
         }

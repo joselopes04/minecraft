@@ -115,6 +115,13 @@ public class Container implements java.io.Serializable {
         return item.getQuantity() <= 0;
     }
 
+    /** Retorna true se nenhum slot tiver itens. */
+    public boolean isEmpty() {
+        for (Item item : slots) {
+            if (item != null && item.getQuantity() > 0) return false;
+        }
+        return true;
+    }
 
     /**
      * Esvazia todos os slots do contentor.

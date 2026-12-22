@@ -13,6 +13,7 @@ public class VoxelBlock {
 
     public String getName() { return name; }
     public boolean isSolid() { return solid; }
+    
 
     @Override
     public String toString() { return "VoxelBlock{" + name + ", solid=" + solid + '}'; }

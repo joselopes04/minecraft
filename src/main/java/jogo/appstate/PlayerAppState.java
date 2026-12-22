@@ -4,7 +4,6 @@ import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.bullet.PhysicsSpace;
-import com.jme3.bullet.control.BetterCharacterControl;
 import com.jme3.light.PointLight;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
@@ -18,6 +17,7 @@ import jogo.config.WorldConfig;
 import static jogo.config.PlayerConfig.Movement.*;
 import static jogo.config.PlayerConfig.Physics.*;
 import jogo.gameobject.character.Player;
+import jogo.voxel.VoxelWorld;
 
 public class PlayerAppState extends BaseAppState {
 
@@ -28,7 +28,7 @@ public class PlayerAppState extends BaseAppState {
     private final PhysicsSpace physicsSpace;
     private final WorldAppState world;
     private Node playerNode;
-    private BetterCharacterControl characterControl;
+    private PlayerCharacterControl characterControl;
     private final Player player;
 
     // view angles
@@ -133,6 +133,12 @@ public class PlayerAppState extends BaseAppState {
 
     @Override
     public void update(float tpf) {
+        // Lava: queima mesmo com o inventário aberto. Antes do respawn, para não queimar quem acabou de renascer
+        if (player != null && world != null) {
+            Vector3f feet = playerNode.getWorldTranslation();
+            player.updateLavaDamage(world.isInLava(feet.x, feet.y, feet.z), tpf);
+        }
+
         // Morreu: faz respawn (resetHealth volta a pô-lo vivo, por isso só acontece uma vez)
         if (player != null && player.isDead()) {
             if (world != null) spawnPosition = world.getRecommendedSpawnPosition();
@@ -155,6 +161,7 @@ public class PlayerAppState extends BaseAppState {
 
         if (!input.isMouseCaptured()) {
             characterControl.setWalkDirection(Vector3f.ZERO);
+            characterControl.stopFloating();
             if (playerLight != null) playerLight.setPosition(playerNode.getWorldTranslation().add(0, eyeHeight, 0));
             applyViewToCamera();
             return;
@@ -226,13 +233,57 @@ public class PlayerAppState extends BaseAppState {
             characterControl.setWalkDirection(knockbackVel);
         }
 
-        // 4. Salto / Nadar
-        updateJump(tpf, inWater);
+        // 4. Flutuar / Salto
+        if (!updateFloating(pos, dir)) {
+            updateJump(tpf, inWater);
+        }
 
         applyViewToCamera();
 
         if (player != null && playerNode != null) {Vector3f p = playerNode.getWorldTranslation(); player.setPosition(p.x, p.y, p.z);}
         if (playerLight != null) playerLight.setPosition(playerNode.getWorldTranslation().add(0, eyeHeight, 0));
+    }
+
+    /**
+     * Com o espaço premido dentro de um líquido, sobe e fica a flutuar à superfície.
+     * Em líquido raso não flutua: o espaço continua a saltar.
+     * @return true se está a flutuar.
+     */
+    private boolean updateFloating(Vector3f feet, Vector3f moveDir) {
+        float depth = input.isJumpHeld() ? liquidDepth(feet) : 0f;
+        boolean climbing = depth > 0f && isBlockedAhead(feet, moveDir);
+        if (!climbing && depth <= FLOAT_DEPTH - FLOAT_MARGIN) {
+            characterControl.stopFloating();
+            return false;
+        }
+        // Abranda ao aproximar-se da superfície, para parar lá em vez de saltitar
+        float speed = climbing ? FLOAT_CLIMB_SPEED
+                : FastMath.clamp((depth - FLOAT_DEPTH) * 4f, -FLOAT_MAX_SPEED, FLOAT_MAX_SPEED);
+        characterControl.startFloating(speed);
+        input.consumeJumpRequested(); // não guarda um salto para quando sair do líquido
+        return true;
+    }
+
+    /** Distância dos pés à superfície do líquido (0 = fora de líquidos). Só conta alguns blocos para cima. */
+    private float liquidDepth(Vector3f feet) {
+        VoxelWorld voxels = world != null ? world.getVoxelWorld() : null;
+        if (voxels == null) return 0f;
+        int x = (int) Math.floor(feet.x);
+        int z = (int) Math.floor(feet.z);
+        int bottom = (int) Math.floor(feet.y + 0.2f);
+        int top = bottom;
+        while (top < bottom + 4 && voxels.getBlockType(x, top, z).isLiquid()) top++;
+        return top == bottom ? 0f : top - feet.y;
+    }
+
+    /** Há um bloco sólido encostado ao jogador na direção em que ele anda? */
+    private boolean isBlockedAhead(Vector3f feet, Vector3f moveDir) {
+        if (moveDir.lengthSquared() == 0f) return false;
+        VoxelWorld voxels = world.getVoxelWorld();
+        int x = (int) Math.floor(feet.x + moveDir.x * 0.5f);
+        int z = (int) Math.floor(feet.z + moveDir.z * 0.5f);
+        return voxels.getBlockType(x, (int) Math.floor(feet.y + 0.2f), z).isSolid()
+                || voxels.getBlockType(x, (int) Math.floor(feet.y + 1.0f), z).isSolid();
     }
 
     private void updateJump(float tpf, boolean inWater) {

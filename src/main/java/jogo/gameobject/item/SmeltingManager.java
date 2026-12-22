@@ -21,7 +21,10 @@ import static jogo.config.WorldConfig.Crafting.SMELT_TIME_SECONDS;
 public class SmeltingManager {
 
     private record SmeltRecipe(Predicate<Item> input, Supplier<Item> resultFactory) { }
-    private record FuelEntry(Predicate<Item> fuel, float burnSeconds) { }
+    /** remainder: o que fica no slot depois de gasto o combustível (null = nada). */
+    private record FuelEntry(Predicate<Item> fuel, float burnSeconds, Supplier<Item> remainder) {
+        FuelEntry(Predicate<Item> fuel, float burnSeconds) { this(fuel, burnSeconds, () -> null); }
+    }
 
     private static final List<SmeltRecipe> RECIPES = new ArrayList<>();
     private static final List<FuelEntry> FUELS = new ArrayList<>();
@@ -41,7 +44,7 @@ public class SmeltingManager {
         ));
 
         // Minérios (OrePart.ORE e DEEPSLATE_ORE) -> quantidade aleatória do recurso quando fundido
-        addOreRecipe(OreType.COAL, CoalItem::new, 2, 8);
+        addOreRecipe(OreType.COAL, CoalItem::new, OreType.COAL_DROP_MIN, OreType.COAL_DROP_MAX);
         addOreRecipe(OreType.IRON, IronIngotItem::new, 2, 6);
         addOreRecipe(OreType.GOLD, GoldIngotItem::new, 1, 6);
         addOreRecipe(OreType.EMERALD, EmeraldItem::new, 1, 4);
@@ -61,9 +64,19 @@ public class SmeltingManager {
             SMELT_TIME_SECONDS * 1.5f
         ));
         FUELS.add(new FuelEntry(
-    item -> "coal".equals(item.getName()) || "charcoal".equals(item.getName()),
-    SMELT_TIME_SECONDS * 8.0f
+            item -> "coal".equals(item.getName()) || "charcoal".equals(item.getName()),
+            SMELT_TIME_SECONDS * 8.0f
 ));
+        FUELS.add(new FuelEntry(
+            item -> "coal_block".equals(item.getName()) || "charcoal_block".equals(item.getName()),
+            SMELT_TIME_SECONDS * 32.0f
+        ));
+        // Balde de lava: 20x, e devolve o balde vazio
+        FUELS.add(new FuelEntry(
+            item -> item instanceof BucketItem b && b.getContent() == BucketItem.Content.LAVA_ID,
+            SMELT_TIME_SECONDS * 20.0f,
+            () -> new BucketItem(BucketItem.Content.EMPTY)
+        ));
     }
 
     private static void addOreRecipe(OreType ore, Supplier<Item> factory, int min, int max) {
@@ -98,6 +111,17 @@ public class SmeltingManager {
             }
         }
         return 0f;
+    }
+
+    /** Devolve o item que sobra ao gastar o combustível (ex. balde vazio), ou null se não sobrar nada. */
+    public static Item getFuelRemainder(Item item) {
+        if (item == null) return null;
+        for (FuelEntry entry : FUELS) {
+            if (entry.fuel().test(item)) {
+                return entry.remainder().get();
+            }
+        }
+        return null;
     }
 
     public static boolean isFuel(Item item) {

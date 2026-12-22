@@ -10,8 +10,8 @@ import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.texture.Texture;
 
-import jogo.util.ProcTextures;
 import jogo.gameobject.item.Item;
+import jogo.util.ProcTextures;
 
 public abstract class VoxelBlockType {
     private final String name;
@@ -35,8 +35,15 @@ public abstract class VoxelBlockType {
         return name;
     }
 
-    /** Whether this block is physically solid (collides/occludes). */
+        /** Whether this block is physically solid (collides/occludes). */
     public boolean isSolid() { return true; }
+
+    /** Se true, o bloco é um líquido (água, lava). */
+    public boolean isLiquid() { return false; }
+
+    /** Se true, o bloco deixa passar luz/visão. */
+    public boolean isTransparent() { return !isOpaque(); }
+
 
     /** Se true, o bloco cai quando a célula de baixo está livre (ar/líquido). */
     public boolean hasGravity() { return false; }
@@ -86,7 +93,7 @@ public abstract class VoxelBlockType {
     }
 
     /** Carrega o material só na primeira vez; depois devolve sempre a mesma instância. */
-    private Material cachedMaterial(AssetManager assetManager, String texturePath) {
+    protected Material cachedMaterial(AssetManager assetManager, String texturePath) {
         Material m = materialCache.get(texturePath);
         if (m == null) {
             m = loadBlockMaterial(assetManager, texturePath); // Cutout/Liquid continuam a personalizar aqui

@@ -22,6 +22,11 @@ public class WorldConfig {
         public static final float ALLY_INTERVAL = 25f; // segundos entre spawns de villagers (e de cães) durante o dia
     }
 
+    public static final class Lava {
+        public static final int DAMAGE = 10; // vida perdida de cada vez que a lava queima
+        public static final float DAMAGE_INTERVAL = 0.5f; // segundos entre queimaduras
+    }
+
     public static final class World {
         public static final long SEED = 222; // seed para geração do terreno
         public static final int HEIGHT = 256; // altura máxima do terreno em blocos
