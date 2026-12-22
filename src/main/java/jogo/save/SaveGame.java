@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.HashMap;
+import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -27,13 +27,14 @@ import jogo.voxel.ChunkPos;
  */
 public record SaveGame(
         long seed,                                  // seed do gerador de terreno
-        HashMap<ChunkPos, byte[]> columns,          // blocos das colunas alteradas pelo jogador
-        HashMap<BlockPos, Container> containers,    // conteúdo dos baús, fornalhas, ...
+        Map<ChunkPos, byte[]> columns,              // blocos das colunas alteradas pelo jogador
+        Map<BlockPos, Container> containers,        // conteúdo dos baús, fornalhas, ...
         Container hotbar,
         Container inventory,
         int selectedSlot,
         float x, float y, float z, float yaw, float pitch, // posição e direção do jogador
-        int bestZombieKills                         // recorde de zombies mortos (saves antigos: 0)
+        int bestZombieKills,                        // recorde de zombies mortos (saves antigos: 0)
+        int health                                  // vida do jogador (saves antigos: 0 = vida cheia)
 ) implements Serializable {
 
     // 2: formato por colunas (o 1 era o mundo fixo inteiro num array); saves antigos dão erro em vez de crash

@@ -147,7 +147,8 @@ public class WorldAppState extends BaseAppState {
                 new HashMap<>(voxelWorld.getContainers()),
                 p.getHotbar(), p.getPersonalInventory(), p.getSelectedSlot(),
                 pos.x, pos.y, pos.z, playerAppState.getYaw(), playerAppState.getPitch(),
-                bestKills);
+                bestKills,
+                p.getHealth());
         try {
             s.save(saveSlot);
             System.out.println("Mundo " + saveSlot + " guardado");

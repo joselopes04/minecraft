@@ -106,6 +106,7 @@ public class Jogo extends SimpleApplication {
             for (int i = 0; i < player.getHotbar().getSize(); i++) player.getHotbar().setItem(i, save.hotbar().getItem(i));
             for (int i = 0; i < player.getPersonalInventory().getSize(); i++) player.getPersonalInventory().setItem(i, save.inventory().getItem(i));
             player.setSelectedSlot(save.selectedSlot());
+            if (save.health() > 0) player.setHealth(save.health()); // repõe a vida guardada (0 = save antigo, vida cheia)
             playerAppState.setLoadedState(new Vector3f(save.x(), save.y(), save.z()), save.yaw(), save.pitch());
         }
         stateManager.attach(playerAppState);
