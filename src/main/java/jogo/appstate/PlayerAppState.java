@@ -117,8 +117,6 @@ public class PlayerAppState extends BaseAppState {
 
         // BetterCharacterControl(radius, height, mass)
         characterControl = new PlayerCharacterControl(PLAYER_HALF_WIDTH, PLAYER_HEIGHT, PLAYER_MASS); // caixa 0.6 x 1.8 x 0.6 (como o Minecraft)
-        characterControl.setJumpForce(new Vector3f(0, JUMP_FORCE, 0)); // ALTERADO: usa a constante JUMP_FORCE em vez de 540
-        characterControl = new PlayerCharacterControl(0.3f, 1.8f, PLAYER_MASS); // ALTERADO: caixa 0.6 x 1.8 x 0.6 (como o Minecraft) em vez da cápsula de raio 0.42
         characterControl.setJumpForce(JUMP_IMPULSE_GROUND);
         characterControl.getRigidBody().setFriction(0f); // ADICIONADO: sem atrito, o jogador não fica colado às paredes dos blocos
         playerNode.addControl(characterControl);
