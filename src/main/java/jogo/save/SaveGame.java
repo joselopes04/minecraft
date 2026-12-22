@@ -10,10 +10,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
+import jogo.gameobject.item.Item;
 import jogo.interaction.BlockPos;
 import jogo.inventory.Container;
 import jogo.voxel.ChunkPos;
@@ -33,9 +35,16 @@ public record SaveGame(
         Container inventory,
         int selectedSlot,
         float x, float y, float z, float yaw, float pitch, // posição e direção do jogador
-        int bestZombieKills,                        // recorde de zombies mortos (saves antigos: 0)
-        int health                                  // vida do jogador (saves antigos: 0 = vida cheia)
+        List<Integer> topKills,                     // fila das melhores pontuações (saves antigos: null)
+        int health,                                 // vida do jogador (saves antigos: 0 = vida cheia)
+        int day, float dayTime, int zombieKills,    // ciclo dia/noite e contagem atual (saves antigos: 0)
+        List<NpcSave> npcs,                         // NPCs vivos (saves antigos: null)
+        List<DropSave> drops                        // itens no chão (saves antigos: null)
 ) implements Serializable {
+
+    // O essencial de cada NPC e de cada item no chão (os objetos do jogo têm Spatials, que não se serializam)
+    public record NpcSave(String type, float x, float y, float z, int health, boolean tamed) implements Serializable {}
+    public record DropSave(Item item, float x, float y, float z) implements Serializable {}
 
     // 2: formato por colunas (o 1 era o mundo fixo inteiro num array); saves antigos dão erro em vez de crash
     private static final long serialVersionUID = 2L;

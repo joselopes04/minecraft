@@ -91,7 +91,9 @@ public class Jogo extends SimpleApplication {
         RenderIndex renderIndex = new RenderIndex();
         world.setRenderIndex(renderIndex);
         stateManager.attach(new RenderAppState(rootNode, assetManager, registry, renderIndex));
-        stateManager.attach(new DayNightAppState()); // Ciclo dia e noite
+        DayNightAppState dayNight = new DayNightAppState(); // Ciclo dia e noite
+        if (save != null) dayNight.restore(save.day(), save.dayTime()); // repõe o dia e a hora guardados
+        stateManager.attach(dayNight);
 
         // Shared Player instance for decoupling and consistency across systems
         // A mesma instância da entidade lógica Player é partilhada entre os AppStates:
@@ -111,7 +113,11 @@ public class Jogo extends SimpleApplication {
         }
         stateManager.attach(playerAppState);
         NpcAppState npcAppState = new NpcAppState(registry, playerAppState, world);
-        if (save != null) npcAppState.setBestZombieKills(save.bestZombieKills()); // repõe o recorde guardado
+        if (save != null) {
+            npcAppState.setTopKills(save.topKills()); // repõe a fila de pontuações guardada
+            npcAppState.setZombieKills(save.zombieKills()); // repõe a contagem atual
+            npcAppState.restoreNpcs(save.npcs()); // recria os NPCs (incluindo os aliados domesticados)
+        }
         stateManager.attach(npcAppState);
 
         
