@@ -330,8 +330,8 @@ public class VoxelWorld {
      * Blocos de todas as colunas que o jogador alterou (carregadas ou já descarregadas).
      * As outras não precisam de ser guardadas: voltam a ser geradas iguais pela seed.
      */
-    public HashMap<ChunkPos, byte[]> exportModifiedColumns() {
-        HashMap<ChunkPos, byte[]> out = new HashMap<>();
+    public Map<ChunkPos, byte[]> exportModifiedColumns() {
+        Map<ChunkPos, byte[]> out = new HashMap<>();
         for (ChunkColumn col : savedColumns.values()) out.put(col.getPos(), col.exportBlocks());
         for (ChunkColumn col : columns.values()) {
             if (col.isModified()) out.put(col.getPos(), col.exportBlocks());

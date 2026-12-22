@@ -99,9 +99,6 @@ public class PlayerAppState extends BaseAppState {
             }
         }
 
-        // Repõe a cor do céu depois de as colunas iniciais do mundo estarem carregadas
-        app.getViewPort().setBackgroundColor(new ColorRGBA(0.5f, 0.7f, 1.0f, 1f));
-
         playerNode = new Node("Player");
         rootNode.attachChild(playerNode);
 
