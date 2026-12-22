@@ -122,12 +122,15 @@ public class WorldAppState extends BaseAppState {
         if (voxelWorld == null || playerAppState == null) return;
         Player p = playerAppState.getPlayer();
         Vector3f pos = playerAppState.getPosition();
+        NpcAppState npcState = getState(NpcAppState.class);
+        int bestKills = npcState != null ? npcState.getBestZombieKills() : 0;
         SaveGame s = new SaveGame(
                 seed,
                 voxelWorld.exportModifiedColumns(),
                 new HashMap<>(voxelWorld.getContainers()),
                 p.getHotbar(), p.getPersonalInventory(), p.getSelectedSlot(),
-                pos.x, pos.y, pos.z, playerAppState.getYaw(), playerAppState.getPitch());
+                pos.x, pos.y, pos.z, playerAppState.getYaw(), playerAppState.getPitch(),
+                bestKills);
         try {
             s.save(saveSlot);
             System.out.println("Mundo " + saveSlot + " guardado");

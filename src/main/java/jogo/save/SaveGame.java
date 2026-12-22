@@ -32,7 +32,8 @@ public record SaveGame(
         Container hotbar,
         Container inventory,
         int selectedSlot,
-        float x, float y, float z, float yaw, float pitch // posição e direção do jogador
+        float x, float y, float z, float yaw, float pitch, // posição e direção do jogador
+        int bestZombieKills                         // recorde de zombies mortos (saves antigos: 0)
 ) implements Serializable {
 
     // 2: formato por colunas (o 1 era o mundo fixo inteiro num array); saves antigos dão erro em vez de crash

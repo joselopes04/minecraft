@@ -253,11 +253,6 @@ public class Player extends Character {
                 + ", redução: " + Math.round(reduction * 100) + "%) | Vida: " + getHealth() + "/" + getMaxHealth());
     }
 
-    @Override
-    protected void onDeath() {
-        System.out.println("[Player] Morreste!");
-    }
-
     // Resetar a vida do player
     public void resetHealth() {
         setHealth(getMaxHealth());
