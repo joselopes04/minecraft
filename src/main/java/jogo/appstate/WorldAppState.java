@@ -297,8 +297,16 @@ public class WorldAppState extends BaseAppState {
                 && pMaxZ > bz && pMinZ < (bz + 1f);
     }
 
+    // Cliques base de cada categoria de bloco (à mão ou com a ferramenta errada).
+    private static final int CLICKS_ORE   = 12; // diamante, esmeralda, ouro, ferro
+    private static final int CLICKS_STONE = 8;  // pedra, carvão, fornalha
+    private static final int CLICKS_WOOD  = 6;  // troncos, tábuas, baú, crafting table
+    private static final int CLICKS_SOFT  = 3;  // terra, areia, gravilha, neve, relva
+    private static final int CLICKS_OTHER = 2;  // folhas, cacto, gelo, ...
+
     /**
      * Número de cliques necessários para partir o bloco com o item na mão.
+     * Cada bloco tem cliques base; a ferramenta certa divide-os pelo seu miningSpeed.
      * Retorna -1 se o item/picareta for insuficiente (o bloco não parte).
      */
     private int requiredClicksToBreak(VoxelBlockType type, Item held) {
@@ -312,29 +320,43 @@ public class WorldAppState extends BaseAppState {
             return -1; // com a espada na mão não parte nenhum bloco
         }
 
-        // Minérios e blocos de minério: exigem picareta do tier adequado
+        int base;
+        ToolType bestTool;
+
         if (name.contains("diamond") || name.contains("emerald") || name.contains("gold")) {
             if (!isPickaxe) return -1;
             ToolMaterial mat = tool.getMaterial();
-            return (mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND) ? 1 : -1;
-        }
-        if (name.contains("iron")) {
+            if (mat != ToolMaterial.IRON && mat != ToolMaterial.DIAMOND) return -1;
+            base = CLICKS_ORE;
+            bestTool = ToolType.PICKAXE;
+        } else if (name.contains("iron")) {
             if (!isPickaxe) return -1;
             ToolMaterial mat = tool.getMaterial();
-            return (mat == ToolMaterial.STONE || mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND) ? 1 : -1;
-        }
-        if (name.contains("stone") || name.contains("coal") || name.contains("furnace")) {
-            return isPickaxe ? 1 : -1; // pedra e carvão exigem qualquer picareta
-        }
-
-        // Madeira: 2 cliques
-        if (name.contains("wood") || name.contains("log") || name.contains("plank")
+            if (mat != ToolMaterial.STONE && mat != ToolMaterial.IRON && mat != ToolMaterial.DIAMOND) return -1;
+            base = CLICKS_ORE;
+            bestTool = ToolType.PICKAXE;
+        } else if (name.contains("stone") || name.contains("coal") || name.contains("furnace")) {
+            if (!isPickaxe) return -1; // pedra e carvão exigem qualquer picareta
+            base = CLICKS_STONE;
+            bestTool = ToolType.PICKAXE;
+        } else if (name.contains("wood") || name.contains("log") || name.contains("plank")
                 || name.contains("chest") || name.contains("crafting_table")) {
-            return 2;
+            base = CLICKS_WOOD;
+            bestTool = ToolType.AXE;
+        } else if (name.contains("dirt") || name.contains("sand") || name.contains("gravel")
+                || name.contains("snow") || name.contains("grass")) {
+            base = CLICKS_SOFT;
+            bestTool = ToolType.SHOVEL;
+        } else {
+            base = CLICKS_OTHER;
+            bestTool = null; // nenhuma ferramenta acelera
         }
 
-        // Blocos moles (terra, relva, areia, etc.): 1 clique
-        return 1;
+        // Ferramenta certa: divide os cliques pela velocidade do material (mínimo 1)
+        if (tool != null && tool.getType() == bestTool) {
+            return Math.max(1, (int) Math.ceil(base / tool.getMiningSpeed()));
+        }
+        return base;
     }
 
     private GameObject findRegistered(Spatial s) {
