@@ -11,12 +11,13 @@ public class TerrainGenerator {
     private final PerlinNoise perlin;
     private final PerlinNoise continentNoise; // Decide onde há terra e onde há oceano
     private final BiomeGenerator biomes;
+    private final TreeGenerator trees;
 
     // Parâmetros dos oceanos
     private static final double CONTINENT_SCALE = 0.0007; // Frequência muito baixa = oceanos e continentes com milhares de blocos
     private static final double OCEAN_THRESHOLD = -0.05;  // Abaixo deste valor de ruído é oceano (maior = mais oceano)
-    private static final double COAST_WIDTH = 0.12;       // Largura da transição terra/mar (maior = costas mais suaves)
-    private static final int OCEAN_FLOOR = 44;            // Altura média do fundo do oceano
+    private static final double COAST_WIDTH = 0.12;  // Largura da transição terra/mar (maior = costas mais suaves)
+    private static final int OCEAN_FLOOR = 44;// Altura média do fundo do oceano
     private static final int OCEAN_FLOOR_AMPLITUDE = 8;   // Variação do fundo do oceano
 
     // Parâmetros do terreno (a altura média e a amplitude vêm de cada Biome)
@@ -52,6 +53,12 @@ public class TerrainGenerator {
         this.perlin = new PerlinNoise(seed*67);
         this.continentNoise = new PerlinNoise(seed *76);
         this.biomes = new BiomeGenerator(seed*6);
+        this.trees = new TreeGenerator(this, seed);
+    }
+
+    // Desenha as árvores que tocam a coluna com canto (baseX, baseZ) e lado size
+    public void generateTrees(int baseX, int baseZ, int size, TreeGenerator.BlockSink sink) {
+        trees.generateTrees(baseX, baseZ, size, sink);
     }
 
     //Devolve a altura do bloco sólido mais alto no ponto (x,z)
