@@ -238,7 +238,7 @@ public class WorldAppState extends BaseAppState {
                 hit.ifPresent(cell -> {
                     VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
                     int required = brokenType.clicksToBreak(held); // cada bloco sabe a sua dureza
-                    if (required < 0) {
+                    if (required == VoxelBlockType.CANNOT_BREAK) {
                         miningTarget = null;
                         miningClicks = 0;
                         return; // ferramenta insuficiente: não parte o bloco
@@ -444,19 +444,11 @@ public class WorldAppState extends BaseAppState {
     }
 
     /**
-     * Impede que o jogador coloque um bloco exatamente dentro do próprio
-     * corpo/cabeça, comparando a caixa AABB do bloco [bx..bx+1] com o volume
-     * aproximado do jogador.
+     * Impede que o jogador coloque um bloco (ou despeje um líquido) dentro do
+     * próprio corpo. Usa a mesma caixa de colisão da física do jogador.
      */
     private boolean overlapsPlayer(int bx, int by, int bz) {
-        Vector3f eye = cam.getLocation();
-        float pMinX = eye.x - 0.35f, pMaxX = eye.x + 0.35f;
-        float pMinY = eye.y - 1.65f, pMaxY = eye.y + 0.15f;
-        float pMinZ = eye.z - 0.35f, pMaxZ = eye.z + 0.35f;
-
-        return pMaxX > bx && pMinX < (bx + 1f)
-                && pMaxY > by && pMinY < (by + 1f)
-                && pMaxZ > bz && pMinZ < (bz + 1f);
+        return playerAppState != null && playerAppState.overlapsBlock(bx, by, bz);
     }
 
     private GameObject findRegistered(Spatial s) {

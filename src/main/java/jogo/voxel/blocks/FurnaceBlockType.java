@@ -6,6 +6,7 @@ import com.jme3.material.Material;
 import jogo.config.BlockConfig;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
 import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
@@ -62,5 +63,5 @@ public class FurnaceBlockType extends BlocoInteragivel {
     public ToolType getPreferredTool() { return ToolType.PICKAXE; }
 
     @Override
-    public int getRequiredTier() { return 0; }
+    public int getRequiredTier() { return ToolMaterial.WOOD.miningTier(); }
 }

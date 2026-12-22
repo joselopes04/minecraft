@@ -34,11 +34,13 @@ import jogo.voxel.blocks.WoodBlockType;
  *   100–109  pedras polidas    -> 100 + StoneType.index()
  *   110–119  tijolos de pedra  -> 110 + StoneType.index()
  *   120–127  relvas            -> 120 + GrassType.index() (exceto PLAINS, que fica no id 3)
- *   128–140  crafts (reservado)
  */
 public class VoxelPalette {
-    /** Maior id permitido: acima de 140 o byte fica negativo e o item deixa de se poder colocar. */
-    public static final int MAX_ID = 140;
+    /**
+     * Maior id permitido. O byte do Java vai de -128 a 127: um id de 128 ou mais fica negativo
+     * e Item.getBlockId() < 0 quer dizer "não se pode colocar".
+     */
+    public static final int MAX_ID = Byte.MAX_VALUE; // 127
 
     private static final VoxelBlockType AIR = new AirBlockType();
     private final VoxelBlockType[] types = new VoxelBlockType[MAX_ID + 1];
@@ -49,6 +51,9 @@ public class VoxelPalette {
         if (types[id] != null)
             throw new IllegalStateException("Id " + id + " já usado por " + types[id].getName()
                     + " (a tentar registar " + type.getName() + ")");
+        // Um tier exigido sem ferramenta preferida tornaria o bloco impossível de partir
+        if (type.getRequiredTier() != VoxelBlockType.NO_TOOL_REQUIRED && type.getPreferredTool() == null)
+            throw new IllegalStateException(type.getName() + ": getRequiredTier() exige getPreferredTool() != null");
         types[id] = type;
     }
 

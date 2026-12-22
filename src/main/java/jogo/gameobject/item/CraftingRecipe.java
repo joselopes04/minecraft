@@ -71,7 +71,7 @@ public class CraftingRecipe {
      * Cria uma regra que exige um item com exatamente o nome indicado.
      */
     public static Predicate<Item> exact(String name) {
-        return item -> name.equals(item.getName());
+        return item -> item != null && name.equals(item.getName());
     }
 
     /**
