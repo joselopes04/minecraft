@@ -143,7 +143,7 @@ public class TerrainGenerator {
         }
 
         boolean peak = surfaceHeight >= PEAK_HEIGHT; // Determina se o ponto é considerado um pico de montanha
-        boolean snowPeak = surfaceHeight >= PEAK_HEIGHT+5;  
+        boolean snowPeak = surfaceHeight >= PEAK_HEIGHT+25;  
         int depth = surfaceHeight - y; // Calcula a profundidade do bloco em relação à superfície
         boolean bellowBeachLine = surfaceHeight <= SEA_LEVEL+2; // Determina se o ponto está abaixo do nível do mar
         // Areia/gravilha na costa e no fundo da água; no SNOW só debaixo de água (a costa fica nevada)
