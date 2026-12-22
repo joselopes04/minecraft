@@ -8,15 +8,16 @@ import jogo.framework.world.WorldQuery;
 public class Zombie extends Enemy {
 
     private float groanTimer = randomGroanInterval();
-    private Character target; // alvo alternativo ao jogador (villager ou cão domado), definido pelo NpcAppState
+    private Character target; // alvo alternativo ao jogador (villager ou cão domado), escolhido em chooseTarget
 
-    public static float getAllyDetectDist() {
-        return ALLY_DETECT_DIST;
-    }
-
-    // Define um alvo que não o jogador (null = atacar o jogador)
-    public void setTarget(Character target) {
-        this.target = target;
+    // Ataca o aliado mais próximo (villager ou cão domado) se estiver mais perto do que o jogador;
+    // senão target fica null e ataca o jogador
+    @Override
+    public void chooseTarget(NpcQuery npcs, Character player) {
+        float maxDistSq = Math.min(ALLY_DETECT_DIST * ALLY_DETECT_DIST,
+                player.getPosition().distSqXZ(position));
+        target = npcs.nearest(Ally.class, position, maxDistSq,
+                a -> a instanceof Villager || (a instanceof Dog && a.isTamed()));
     }
 
     public enum Sound {

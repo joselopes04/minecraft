@@ -12,19 +12,17 @@ import jogo.interaction.InteractionContext;
  */
 public class Villager extends Ally {
 
-    private Zombie threat; // zombie de quem foge (definido pelo NpcAppState)
+    private Zombie threat; // zombie de quem foge (escolhido em chooseTarget)
     private boolean killedByZombie = false; // true se morreu com um ataque de zombie (vira zombie villager)
 
     public Villager() {
         super("Villager", MAX_HEALTH);
     }
 
-    public static float getFleeDist() {
-        return FLEE_DIST;
-    }
-
-    public void setThreat(Zombie zombie) {
-        this.threat = zombie;
+    // Foge do zombie mais próximo dentro da distância de fuga
+    @Override
+    public void chooseTarget(NpcQuery npcs, Character player) {
+        threat = npcs.nearest(Zombie.class, position, FLEE_DIST * FLEE_DIST, z -> true);
     }
 
     public void markKilledByZombie() {

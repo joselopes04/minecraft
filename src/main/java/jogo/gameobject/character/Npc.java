@@ -31,6 +31,10 @@ public abstract class Npc extends Character {
     //Atualiza a IA do NPC 
     public abstract void updateAI(float tpf, Character player, WorldQuery world);
 
+    // Escolhe o alvo do NPC (chamado antes de updateAI). Por omissão não faz nada:
+    // cada subclasse com alvos (cão, villager, zombie) faz @Override.
+    public void chooseTarget(NpcQuery npcs, Character player) {}
+
     // Caminho do modelo 3D do NPC (usado pelo RenderAppState)
     public abstract String getModelPath();
 
