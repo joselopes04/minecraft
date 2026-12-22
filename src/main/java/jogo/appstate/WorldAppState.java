@@ -1,7 +1,10 @@
 package jogo.appstate;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 
 import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
@@ -24,15 +27,33 @@ import jogo.gameobject.GameObject;
 import jogo.gameobject.character.Ally;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Player;
+import jogo.gameobject.item.BucketItem;
+import jogo.gameobject.item.DroppedItem;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.ToolItem;
 import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
 import jogo.interaction.BlockPos;
 import jogo.save.SaveGame;
+import jogo.voxel.BlockFamily;
 import jogo.voxel.Chunk;
+import jogo.voxel.GrassType;
+import jogo.voxel.OreType;
+import jogo.voxel.StoneType;
 import jogo.voxel.VoxelBlockType;
+import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
+import jogo.voxel.WoodPart;
+import jogo.voxel.WoodType;
+import jogo.voxel.blocks.ChestBlockType;
+import jogo.voxel.blocks.CraftingTableBlockType;
+import jogo.voxel.blocks.DirtBlockType;
+import jogo.voxel.blocks.FamilyBlockType;
+import jogo.voxel.blocks.FurnaceBlockType;
+import jogo.voxel.blocks.GravelBlockType;
+import jogo.voxel.blocks.SandBlockType;
+import jogo.voxel.blocks.SnowBlockType;
+import jogo.voxel.blocks.WoodBlockType;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 
 public class WorldAppState extends BaseAppState {
@@ -47,10 +68,19 @@ public class WorldAppState extends BaseAppState {
 
     // world root for easy cleanup
     private Node worldNode;
+    private Node dropsNode;
     private VoxelWorld voxelWorld;
-    private com.jme3.math.Vector3f spawnPosition;
+    private Vector3f spawnPosition;
     private AmbientLight ambient;
     private DirectionalLight sun;
+
+    // Itens dropados no chão
+    private final List<DroppedItem> droppedItems = new ArrayList<>();
+    private DropVisualFactory dropVisuals;
+
+    // Temporizador para queimar itens na lava em sequência
+    private float lavaBurnCooldown = 0f;
+    private static final float LAVA_BURN_INTERVAL = 0.25f;
 
     private final int saveSlot;
     private SaveGame save; // null = mundo novo
@@ -82,6 +112,9 @@ public class WorldAppState extends BaseAppState {
         worldNode = new Node("World");
         rootNode.attachChild(worldNode);
 
+        dropsNode = new Node("DroppedItems");
+        worldNode.attachChild(dropsNode);
+
         // Lighting
         ambient = new AmbientLight();
         ambient.setColor(ColorRGBA.White.mult(0.75f));
@@ -92,18 +125,18 @@ public class WorldAppState extends BaseAppState {
         sun.setColor(ColorRGBA.White.mult(0.25f)); // slightly dimmer sun
         worldNode.addLight(sun);
 
-        // Voxel world infinito: as colunas são geradas à medida que o jogador se
-        // aproxima
+        // Voxel world infinito: as colunas são geradas à medida que o jogador se aproxima
         // Mundo carregado usa a seed com que foi criado, para o terreno não alterado sair igual
         seed = (save != null) ? save.seed() : WorldConfig.World.SEED;
         TerrainGenerator generator = new TerrainGenerator(seed);
         voxelWorld = new VoxelWorld(assetManager, WorldConfig.World.HEIGHT, generator);
         if (save != null) {
             voxelWorld.importColumns(save.columns());
-            voxelWorld.getContainers().putAll(save.containers());
+            voxelWorld.importContainers(save.containers());
             save = null; // liberta a memória dos blocos
         }
         worldNode.attachChild(voxelWorld.getNode());
+        dropVisuals = new DropVisualFactory(assetManager, voxelWorld.getPalette());
     }
 
     // Ajusta as luzes do mundo à luminosidade do ciclo dia/noite (1 = dia)
@@ -139,9 +172,8 @@ public class WorldAppState extends BaseAppState {
         }
     }
 
-    public com.jme3.math.Vector3f getRecommendedSpawnPosition() {
-        // Carrega já um raio de 2 colunas à volta do spawn para o jogador não cair no
-        // vazio
+    public Vector3f getRecommendedSpawnPosition() {
+        // Carrega já um raio de 2 colunas à volta do spawn para o jogador não cair no vazio
         voxelWorld.loadAround(new Vector3f(Chunk.SIZE / 2f, 0, Chunk.SIZE / 2f), 2, physicsSpace);
         if (spawnPosition == null)
             spawnPosition = voxelWorld.getRecommendedSpawn();
@@ -156,7 +188,20 @@ public class WorldAppState extends BaseAppState {
     public void update(float tpf) {
         if (input != null && input.consumeSaveRequested()) saveNow();
 
+        if (lavaBurnCooldown > 0f) {
+            lavaBurnCooldown -= tpf;
+        }
+
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
+        updateDroppedItems(tpf);
+
+        if (voxelWorld.updateFurnaces(tpf)) { // alguma fornalha acendeu ou apagou
+            voxelWorld.rebuildDirtyChunks(physicsSpace);
+            if (playerAppState != null) playerAppState.refreshPhysics();
+        }
+
+        if (input != null && input.consumeDropRequested()) dropSelectedItem();
+
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
             Item held = (playerAppState != null && playerAppState.getPlayer() != null)
                     ? playerAppState.getPlayer().getSelectedItem()
@@ -233,8 +278,10 @@ public class WorldAppState extends BaseAppState {
                         if (playerAppState != null) {
                             playerAppState.refreshPhysics();
                             Item drop = brokenType.createDrop();
-                            if (drop != null && playerAppState.getPlayer() != null) {
-                                playerAppState.getPlayer().collectItem(drop);
+                            if (drop != null) {
+                                Vector3f dropPos = new Vector3f(cell.x() + 0.5f, cell.y() + 0.5f, cell.z() + 0.5f);
+                                Vector3f dropVel = new Vector3f(0f, 3.0f, 0f);
+                                spawnDrop(drop, dropPos, dropVel);
                             }
                         }
                     }
@@ -242,26 +289,34 @@ public class WorldAppState extends BaseAppState {
             }
         }
 
-        // Colocação de blocos com o botão direito do rato (estilo Minecraft)
+        // Botão direito: baldes, queimar itens na lava ou colocar blocos
         if (input != null && input.isMouseCaptured() && input.consumePlaceRequested()) {
             if (playerAppState != null && playerAppState.getPlayer() != null) {
                 Player player = playerAppState.getPlayer();
                 Item selected = player.getSelectedItem();
-                if (selected != null && selected.getBlockId() >= 0 && selected.getQuantity() > 0) {
-                    var target = voxelWorld.pickPlaceTarget(cam, 6f);
-                    target.ifPresent(cell -> {
-                        if (!overlapsPlayer(cell.x(), cell.y(), cell.z())
-                                && voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), selected.getBlockId())) {
-                            selected.addQuantity(-1);
-                            voxelWorld.applyGravity(cell.x(), cell.y(), cell.z()); // areia colocada no ar cai
-                            // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
-                            if (selected.getQuantity() <= 0) {
-                                player.getHotbar().setItem(player.getSelectedSlot(), null);
+
+                if (selected != null) {
+                    // 1. Interação com Balde (apanhar ou despejar líquidos)
+                    if (selected instanceof BucketItem bucket) {
+                        handleBucketInteraction(player, bucket);
+                    } else if (!(selected.getBlockId() < 0 && tryBurnItemInLava(player, selected))
+                            && selected.getBlockId() >= 0 && selected.getQuantity() > 0) {
+                        // 2. Colocação normal de blocos (estilo Minecraft)
+                        var target = voxelWorld.pickPlaceTarget(cam, 6f);
+                        target.ifPresent(cell -> {
+                            if (!overlapsPlayer(cell.x(), cell.y(), cell.z())
+                                    && voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), selected.getBlockId())) {
+                                selected.addQuantity(-1);
+                                voxelWorld.applyGravity(cell.x(), cell.y(), cell.z()); // areia colocada no ar cai
+                                // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
+                                if (selected.getQuantity() <= 0) {
+                                    player.getHotbar().setItem(player.getSelectedSlot(), null);
+                                }
+                                voxelWorld.rebuildDirtyChunks(physicsSpace);
+                                playerAppState.refreshPhysics();
                             }
-                            voxelWorld.rebuildDirtyChunks(physicsSpace);
-                            playerAppState.refreshPhysics();
-                        }
-                    });
+                        });
+                    }
                 }
             }
         }
@@ -269,6 +324,125 @@ public class WorldAppState extends BaseAppState {
         if (input != null && input.consumeToggleShadingRequested()) {
             voxelWorld.toggleRenderDebug();
         }
+    }
+
+    /**
+     * Larga 1 unidade do item selecionado na hotbar à frente do jogador (tecla Q).
+     */
+    public void dropSelectedItem() {
+        if (playerAppState == null || playerAppState.getPlayer() == null) return;
+        Player player = playerAppState.getPlayer();
+        Item selected = player.getSelectedItem();
+        if (selected == null || selected.getQuantity() <= 0) return;
+
+        Item dropped = selected.copyWithQuantity(1);
+        selected.addQuantity(-1);
+        if (selected.getQuantity() <= 0) {
+            player.getHotbar().setItem(player.getSelectedSlot(), null);
+        }
+
+        throwInFront(dropped);
+    }
+
+    /** Atira o item para a frente do jogador. */
+    private void throwInFront(Item item) {
+        Vector3f spawnPos = cam.getLocation().add(cam.getDirection().mult(0.8f));
+        Vector3f velocity = cam.getDirection().normalize().mult(5f);
+        velocity.y = Math.max(velocity.y, 1.5f);
+        spawnDrop(item, spawnPos, velocity);
+    }
+
+    private void spawnDrop(Item item, Vector3f pos, Vector3f initialVelocity) {
+        if (dropsNode == null || item == null) return;
+        Spatial visual = dropVisuals.create(item);
+        visual.setLocalTranslation(pos);
+        dropsNode.attachChild(visual);
+        droppedItems.add(new DroppedItem(item, visual, initialVelocity));
+    }
+
+    private void updateDroppedItems(float tpf) {
+        if (droppedItems.isEmpty() || playerAppState == null || playerAppState.getPlayer() == null) return;
+        Player player = playerAppState.getPlayer();
+        Vector3f playerPos = playerAppState.getPosition().add(0f, 0.9f, 0f);
+
+        Iterator<DroppedItem> it = droppedItems.iterator();
+        while (it.hasNext()) {
+            DroppedItem drop = it.next();
+            Vector3f p = drop.getPosition();
+            int bx = (int) Math.floor(p.x);
+            int by = (int) Math.floor(p.y - 0.3f);
+            int bz = (int) Math.floor(p.z);
+            float groundY = (voxelWorld.getBlock(bx, by, bz) != VoxelPalette.AIR_ID) ? (by + 1f) : -100f;
+
+            drop.update(tpf, groundY);
+
+            if (drop.canPickup() && drop.getPosition().distance(playerPos) <= 1.5f) {
+                if (player.collectItem(drop.getItem())) {
+                    drop.getSpatial().removeFromParent();
+                    it.remove();
+                }
+            }
+        }
+    }
+
+    private void handleBucketInteraction(Player player, BucketItem bucket) {
+        if (bucket.getContent() == BucketItem.Content.EMPTY) {
+            voxelWorld.pickFirstLiquid(cam, 6f).ifPresent(cell -> fillBucket(player, bucket, cell));
+        } else {
+            voxelWorld.pickPlaceTarget(cam, 6f).ifPresent(cell -> emptyBucket(player, bucket, cell));
+        }
+    }
+
+    /** Apanha o líquido da célula e troca um balde vazio por um cheio. */
+    private void fillBucket(Player player, BucketItem bucket, BlockPos cell) {
+        BucketItem.Content content = BucketItem.Content.fromBlockId(voxelWorld.getBlock(cell.x(), cell.y(), cell.z()));
+        if (content == BucketItem.Content.EMPTY || !voxelWorld.takeLiquidAt(cell.x(), cell.y(), cell.z())) return;
+
+        voxelWorld.applyGravity(cell.x(), cell.y() + 1, cell.z()); // areia por cima do líquido cai
+        voxelWorld.rebuildDirtyChunks(physicsSpace);
+        playerAppState.refreshPhysics();
+
+        bucket.addQuantity(-1);
+        BucketItem filledBucket = new BucketItem(content);
+        if (bucket.getQuantity() <= 0) {
+            player.getHotbar().setItem(player.getSelectedSlot(), filledBucket);
+        } else if (!player.collectItem(filledBucket)) {
+            throwInFront(filledBucket); // inventário cheio: o balde cai no chão em vez de desaparecer
+        }
+    }
+
+    /** Despeja o líquido do balde na célula, só se for ar (não substitui outro líquido). */
+    private void emptyBucket(Player player, BucketItem bucket, BlockPos cell) {
+        if (overlapsPlayer(cell.x(), cell.y(), cell.z())) return; // não despeja em cima do jogador
+        if (voxelWorld.getBlock(cell.x(), cell.y(), cell.z()) != VoxelPalette.AIR_ID) return;
+        if (!voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), (byte) bucket.getContent().blockId)) return;
+
+        voxelWorld.rebuildDirtyChunks(physicsSpace);
+        playerAppState.refreshPhysics();
+        player.getHotbar().setItem(player.getSelectedSlot(), new BucketItem(BucketItem.Content.EMPTY));
+    }
+
+    /**
+     * Se o jogador apontar para a lava com um item selecionado, queima 1 unidade por interação.
+     * @return true se a interação foi consumida pela lava.
+     */
+    private boolean tryBurnItemInLava(Player player, Item selected) {
+        if (lavaBurnCooldown > 0f) return false;
+        var liquidHit = voxelWorld.pickFirstLiquid(cam, 6f);
+        if (liquidHit.isEmpty()) return false;
+
+        var cell = liquidHit.get();
+        VoxelBlockType targetType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
+        if (targetType == null || !targetType.getName().toLowerCase().contains("lava")) {
+            return false;
+        }
+
+        selected.addQuantity(-1);
+        if (selected.getQuantity() <= 0) {
+            player.getHotbar().setItem(player.getSelectedSlot(), null);
+        }
+        lavaBurnCooldown = LAVA_BURN_INTERVAL;
+        return true;
     }
 
     /**
@@ -300,44 +474,73 @@ public class WorldAppState extends BaseAppState {
                 && pMaxZ > bz && pMinZ < (bz + 1f);
     }
 
+    // Cliques base de cada categoria de bloco (à mão ou com a ferramenta errada).
+    private static final int CLICKS_ORE       = 12; // ferro, ouro, diamante, esmeralda
+    private static final int CLICKS_DEEPSLATE = 12; // deepslate (mais duro que a pedra normal)
+    private static final int CLICKS_STONE     = 8;  // pedras, carvão, fornalha
+    private static final int CLICKS_WOOD      = 6;  // troncos, tábuas, baú, crafting table
+    private static final int CLICKS_SOFT      = 3;  // terra, areia, gravilha, neve, relva
+    private static final int CLICKS_OTHER     = 2;  // folhas, cacto, gelo, ...
+
     /**
      * Número de cliques necessários para partir o bloco com o item na mão.
+     * A categoria vem da família do bloco (StoneType, OreType, WoodType...) e não do nome.
+     * A ferramenta certa divide os cliques pelo seu miningSpeed.
      * Retorna -1 se o item/picareta for insuficiente (o bloco não parte).
      */
     private int requiredClicksToBreak(VoxelBlockType type, Item held) {
         if (!type.isBreakable()) {
             return -1; // bloco inquebrável (ex. bedrock): nenhuma ferramenta o parte
         }
-        String name = type.getName().toLowerCase();
         ToolItem tool = (held instanceof ToolItem t) ? t : null;
         boolean isPickaxe = tool != null && tool.getType() == ToolType.PICKAXE;
         if (tool != null && tool.getType() == ToolType.SWORD) {
             return -1; // com a espada na mão não parte nenhum bloco
         }
 
-        // Minérios e blocos de minério: exigem picareta do tier adequado
-        if (name.contains("diamond") || name.contains("emerald") || name.contains("gold")) {
+        FamilyBlockType<?> fb = (type instanceof FamilyBlockType<?> f) ? f : null;
+        BlockFamily<?> family = (fb != null) ? fb.getFamily() : null;
+        Object part = (fb != null) ? fb.getPart() : null;
+
+        int base;
+        ToolType bestTool;
+
+        if (family instanceof OreType ore && ore != OreType.COAL) {
+            // Minérios (normais, de deepslate e blocos de recurso): picareta do tier adequado
             if (!isPickaxe) return -1;
             ToolMaterial mat = tool.getMaterial();
-            return (mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND) ? 1 : -1;
-        }
-        if (name.contains("iron")) {
-            if (!isPickaxe) return -1;
-            ToolMaterial mat = tool.getMaterial();
-            return (mat == ToolMaterial.STONE || mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND) ? 1 : -1;
-        }
-        if (name.contains("stone") || name.contains("coal") || name.contains("furnace")) {
-            return isPickaxe ? 1 : -1; // pedra e carvão exigem qualquer picareta
+            boolean tierOk = (ore == OreType.IRON)
+                    ? (mat == ToolMaterial.STONE || mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND)
+                    : (mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND);
+            if (!tierOk) return -1;
+            base = CLICKS_ORE;
+            bestTool = ToolType.PICKAXE;
+        } else if (family == StoneType.DEEPSLATE) {
+            if (!isPickaxe) return -1; // deepslate exige picareta e é mais duro
+            base = CLICKS_DEEPSLATE;
+            bestTool = ToolType.PICKAXE;
+        } else if (family instanceof StoneType || family == OreType.COAL || type instanceof FurnaceBlockType) {
+            if (!isPickaxe) return -1; // pedras e carvão exigem qualquer picareta
+            base = CLICKS_STONE;
+            bestTool = ToolType.PICKAXE;
+        } else if ((family instanceof WoodType && part != WoodPart.LEAVES) || type instanceof WoodBlockType
+                || type instanceof ChestBlockType || type instanceof CraftingTableBlockType) {
+            base = CLICKS_WOOD;
+            bestTool = ToolType.AXE;
+        } else if (family instanceof GrassType || type instanceof DirtBlockType || type instanceof SandBlockType
+                || type instanceof GravelBlockType || type instanceof SnowBlockType) {
+            base = CLICKS_SOFT;
+            bestTool = ToolType.SHOVEL;
+        } else {
+            base = CLICKS_OTHER; // folhas, cacto, gelo...
+            bestTool = null; // nenhuma ferramenta acelera
         }
 
-        // Madeira: 2 cliques
-        if (name.contains("wood") || name.contains("log") || name.contains("plank")
-                || name.contains("chest") || name.contains("crafting_table")) {
-            return 2;
+        // Ferramenta certa: divide os cliques pela velocidade do material (mínimo 1)
+        if (tool != null && tool.getType() == bestTool) {
+            return Math.max(1, (int) Math.ceil(base / tool.getMiningSpeed()));
         }
-
-        // Blocos moles (terra, relva, areia, etc.): 1 clique
-        return 1;
+        return base;
     }
 
     private GameObject findRegistered(Spatial s) {
@@ -355,6 +558,7 @@ public class WorldAppState extends BaseAppState {
 
     @Override
     protected void cleanup(Application app) {
+        droppedItems.clear();
         if (worldNode != null) {
             // Remove all physics controls under worldNode
             worldNode.depthFirstTraversal(spatial -> {
@@ -366,6 +570,7 @@ public class WorldAppState extends BaseAppState {
             });
             worldNode.removeFromParent();
             worldNode = null;
+            dropsNode = null;
         }
     }
 
@@ -377,9 +582,17 @@ public class WorldAppState extends BaseAppState {
     protected void onDisable() {
     }
 
+    /** A personagem com os pés nesta posição está dentro de lava (pés ou corpo)? */
+    public boolean isInLava(float x, float y, float z) {
+        int bx = (int) Math.floor(x);
+        int bz = (int) Math.floor(z);
+        return getBlockAt(bx, (int) Math.floor(y + 0.2f), bz) == VoxelPalette.LAVA_ID
+                || getBlockAt(bx, (int) Math.floor(y + 1.0f), bz) == VoxelPalette.LAVA_ID;
+    }
+
     public byte getBlockAt(int x, int y, int z) {
         if (voxelWorld == null)
-            return jogo.voxel.VoxelPalette.AIR_ID;
+            return VoxelPalette.AIR_ID;
         return voxelWorld.getBlock(x, y, z);
     }
 }

@@ -9,6 +9,7 @@ import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.DiamondItem;
 import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.FurnaceItem;
+import jogo.gameobject.item.IronIngotItem;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.IceItem;
 import jogo.gameobject.item.SandItem;
@@ -82,6 +83,7 @@ public class Player extends Character {
 
         personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.PICKAXE));
         personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.SWORD));
+        personalInventory.addItem(new IronIngotItem(64));
 
         // personalInventory.addItem(new CactusItem(64));
         // Tronco, tábuas e folhas de todas as madeiras exceto carvalho (que já está na

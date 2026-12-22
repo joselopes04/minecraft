@@ -1,5 +1,6 @@
 package jogo.gameobject.character;
 
+import jogo.config.WorldConfig;
 import jogo.gameobject.GameObject;
 
 public abstract class Character extends GameObject {
@@ -43,6 +44,17 @@ public abstract class Character extends GameObject {
     public int getMaxHealth() { return maxHealth; }
 
     protected void onDeath() {}
+
+    private float lavaCooldown = 0f; // tempo até a lava poder voltar a queimar
+
+    /** Chamar uma vez por frame: dentro de lava, perde vida ao entrar e depois a intervalos regulares. */
+    public void updateLavaDamage(boolean inLava, float tpf) {
+        lavaCooldown = Math.max(0f, lavaCooldown - tpf); // também desce fora da lava: entrar e sair não queima mais
+        if (!inLava || lavaCooldown > 0f || isDead()) return;
+        lavaCooldown = WorldConfig.Lava.DAMAGE_INTERVAL;
+        takeDamage(WorldConfig.Lava.DAMAGE);
+        if (isAlive()) onHit();
+    }
     
     private boolean knockbackPending = false;
     private float knockbackDirX, knockbackDirZ;

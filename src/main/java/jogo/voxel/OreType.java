@@ -1,5 +1,10 @@
 package jogo.voxel;
 
+import java.util.concurrent.ThreadLocalRandom;
+
+import jogo.gameobject.item.CoalItem;
+import jogo.gameobject.item.Item;
+
 /**
  * Minérios e respetivos blocos de recurso.
  * Os ids seguem o mesmo esquema das pedras e madeiras:
@@ -14,6 +19,10 @@ public enum OreType implements BlockFamily<OrePart> {
     GOLD(2),
     DIAMOND(3),
     EMERALD(4);
+
+    /** Carvões que um minério de carvão dá, ao ser partido ou fundido. */
+    public static final int COAL_DROP_MIN = 2;
+    public static final int COAL_DROP_MAX = 8;
 
     private final int index;
 
@@ -44,4 +53,13 @@ public enum OreType implements BlockFamily<OrePart> {
 
     @Override
     public boolean isOpaque(OrePart part) { return true; }
+
+    /** O minério de carvão (normal ou deepslate) dá logo carvão; os restantes dão o próprio bloco. */
+    @Override
+    public Item createDrop(OrePart part) {
+        if (this == COAL && part != OrePart.BLOCK) {
+            return new CoalItem(ThreadLocalRandom.current().nextInt(COAL_DROP_MIN, COAL_DROP_MAX + 1));
+        }
+        return BlockFamily.super.createDrop(part);
+    }
 }

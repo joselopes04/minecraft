@@ -1,7 +1,9 @@
 package jogo.voxel.blocks;
 
+import com.jme3.math.ColorRGBA;
+
 public class LavaBlockType extends LiquidBlockType {
     public LavaBlockType() {
-        super("lava", 1.0f); // Textures/lava.png, opacidade total
+        super("lava", 1.0f, new ColorRGBA(0.90f, 0.10f, 0.02f, 0.60f)); // Textures/lava.png, opacidade total
     }
 }

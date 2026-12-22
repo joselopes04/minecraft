@@ -8,6 +8,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.bullet.PhysicsSpace;
@@ -23,7 +24,9 @@ import com.jme3.texture.Texture2D;
 import jogo.config.WorldConfig;
 import jogo.interaction.BlockPos;
 import jogo.inventory.Container;
+import jogo.inventory.FurnaceContainer;
 import jogo.util.ProcTextures;
+import jogo.voxel.blocks.FurnaceBlockType;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 
 public class VoxelWorld {
@@ -241,9 +244,20 @@ public class VoxelWorld {
     public boolean breakAt(int x, int y, int z) {
         if (!inBounds(x,y,z)) return false;
         if (!getBlockType(x, y, z).isBreakable()) return false; // ex. bedrock
+        BlockPos pos = new BlockPos(x, y, z);
+        Container container = getContainer(pos);
+        if (container != null && !container.isEmpty()) return false; // com itens dentro não se parte
         setBlock(x, y, z, VoxelPalette.AIR_ID);
         // Quando um bloco é destruído, liberta o contentor/inventário associado a essa posição
-        removeContainer(new BlockPos(x, y, z));
+        removeContainer(pos);
+        return true;
+    }
+
+    /** Remove um bloco líquido (usado pelo balde). Devolve false se a posição não for líquido. */
+    public boolean takeLiquidAt(int x, int y, int z) {
+        if (!inBounds(x, y, z)) return false;
+        if (!getBlockType(x, y, z).isLiquid()) return false;
+        setBlock(x, y, z, VoxelPalette.AIR_ID);
         return true;
     }
 
@@ -251,7 +265,12 @@ public class VoxelWorld {
      * Obtém o contentor associado à posição ou cria um novo com o título e tamanho indicados.
      */
     public Container getOrCreateContainer(BlockPos pos, String title, int slots) {
-        return containers.computeIfAbsent(pos, p -> new Container(title, slots));
+        return getOrCreateContainer(pos, () -> new Container(title, slots));
+    }
+
+    /** Igual, para blocos com um tipo de contentor próprio (ex. fornalha). */
+    public Container getOrCreateContainer(BlockPos pos, Supplier<Container> factory) {
+        return containers.computeIfAbsent(pos, p -> factory.get());
     }
 
     /**
@@ -268,9 +287,41 @@ public class VoxelWorld {
         containers.remove(pos);
     }
 
-    /** Os inventários dos baús/fornalhas, para gravar e carregar. */
+    /** Os inventários dos baús/fornalhas, para gravar. */
     public Map<BlockPos, Container> getContainers() {
         return containers;
+    }
+
+    /** Repõe os inventários guardados. Nos saves antigos as fornalhas eram Containers simples. */
+    public void importContainers(Map<BlockPos, Container> data) {
+        for (Map.Entry<BlockPos, Container> e : data.entrySet()) {
+            Container c = e.getValue();
+            boolean oldFurnace = !(c instanceof FurnaceContainer)
+                    && FurnaceBlockType.CONTAINER_TITLE.equals(c.getTitle());
+            containers.put(e.getKey(), oldFurnace ? FurnaceContainer.from(c) : c);
+        }
+    }
+
+    /**
+     * Faz trabalhar as fornalhas das colunas carregadas (as outras ficam em pausa) e troca
+     * o bloco entre aceso e apagado quando o estado muda.
+     * @return true se algum bloco mudou (é preciso reconstruir chunks/física).
+     */
+    public boolean updateFurnaces(float tpf) {
+        boolean changed = false;
+        for (Map.Entry<BlockPos, Container> e : containers.entrySet()) {
+            if (!(e.getValue() instanceof FurnaceContainer furnace)) continue;
+            BlockPos pos = e.getKey();
+            if (!inBounds(pos.x(), pos.y(), pos.z())) continue;
+
+            furnace.tick(tpf);
+            byte wanted = furnace.isLit() ? VoxelPalette.FURNACE_LIT_ID : VoxelPalette.FURNACE_ID;
+            if (getBlock(pos.x(), pos.y(), pos.z()) != wanted) {
+                setBlock(pos.x(), pos.y(), pos.z(), wanted);
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     // ---------- Gravar / carregar ----------
@@ -419,6 +470,32 @@ public class VoxelWorld {
             }
             if (!inBounds(x,y,z)) { if (t > maxDistance) break; continue; }
             if (isSolid(x,y,z)) return Optional.of(new BlockPos(x,y,z));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Procura o primeiro bloco líquido (ex.: água ou lava) ao longo da linha de visão da câmara.
+     * Se encontrar um bloco sólido antes do líquido, devolve Optional.empty().
+     */
+    public Optional<BlockPos> pickFirstLiquid(Camera cam, float maxDistance) {
+        Vector3f origin = cam.getLocation();
+        Vector3f dir = cam.getDirection().normalize();
+
+        float step = 0.05f;
+        for (float t = 0f; t <= maxDistance; t += step) {
+            int x = (int) Math.floor(origin.x + dir.x * t);
+            int y = (int) Math.floor(origin.y + dir.y * t);
+            int z = (int) Math.floor(origin.z + dir.z * t);
+
+            if (!inBounds(x, y, z)) continue;
+            VoxelBlockType type = getBlockType(x, y, z);
+            if (type.isLiquid()) {
+                return Optional.of(new BlockPos(x, y, z));
+            }
+            if (type.isSolid()) {
+                return Optional.empty();
+            }
         }
         return Optional.empty();
     }
