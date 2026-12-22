@@ -16,6 +16,7 @@ public final class PlayerConfig {
         public static final float JUMP_COOLDOWN_TIME = 0.20f; // Evitar o double jump
         public static final float MAX_VERTICAL_SPEED_TO_JUMP = 2.4f; // Velocidade vertical para o jogador poder saltar
         public static final float JUMP_FORCE = 670f; // impulso do salto em terra (8.4 m/s * 80 kg), antes era 540
+        public static final float WATER_JUMP_FORCE = 500f; // impulso de cada braçada para cima na água
 
         // Flutuar em líquidos (manter espaço)
         public static final float FLOAT_DEPTH = 1.3f;      // profundidade dos pés a flutuar: a cabeça fica de fora
