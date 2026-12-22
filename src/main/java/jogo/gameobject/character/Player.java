@@ -1,20 +1,29 @@
 package jogo.gameobject.character;
 
+import static jogo.config.PlayerConfig.Combat.*;
+
 import jogo.gameobject.item.ArmorItem;
+import jogo.gameobject.item.CactusItem;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.DiamondItem;
 import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.FurnaceItem;
-import jogo.gameobject.item.GravelItem;
 import jogo.gameobject.item.IronIngotItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.IceItem;
 import jogo.gameobject.item.SandItem;
+import jogo.gameobject.item.SnowItem;
+import jogo.gameobject.item.ToolItem;
+import jogo.gameobject.item.ToolMaterial;
+import jogo.gameobject.item.ToolType;
 import jogo.inventory.Container;
+import jogo.voxel.GrassPart;
+import jogo.voxel.GrassType;
+import jogo.voxel.StonePart;
+import jogo.voxel.StoneType;
 import jogo.voxel.WoodPart;
 import jogo.voxel.WoodType;
-import jogo.voxel.OrePart;
-import jogo.voxel.OreType;
 
 /**
  * Entidade lógica do jogador.
@@ -64,54 +73,39 @@ public class Player extends Character {
     private final Container personalInventory = new Container(INVENTORY_TITLE, PERSONAL_INV_TOTAL_SIZE);
 
     public Player() {
-        super("Player", 100);
+        super("Player", MAX_HEALTH);
         // Enquanto não existe crafting, o jogador começa com estes blocos
         hotbar.addItem(new ChestItem(4));
         hotbar.addItem(new CraftingTableItem(4));
         hotbar.addItem(new FurnaceItem(4));
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
-        hotbar.addItem(new SandItem(64));
         hotbar.addItem(new DiamondItem(64));
 
-        // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar
-        // árvores/minérios) =====
-        hotbar.addItem(new GravelItem(64));
-        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
-        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS, 64));
-        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LEAVES, 64));
+        personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.PICKAXE));
+        personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.SWORD));
         personalInventory.addItem(new IronIngotItem(64));
-        // personalInventory.addItem(OreType.IRON, OrePart, 64);
-        // hotbar.addItem(new CactusItem(64));
 
         // personalInventory.addItem(new CactusItem(64));
         // Tronco, tábuas e folhas de todas as madeiras exceto carvalho (que já está na
         // hotbar)
-        for (WoodType w : WoodType.values()) {
-            if (w == WoodType.OAK)
-                continue;
-            for (WoodPart p : WoodPart.values()) {
-                personalInventory.addItem(new FamilyItem<>(w, p, 64));
-            }
-        }
-        for (OreType o : OreType.values()) {
-            if (o == OreType.IRON)
-                continue;
-            for (OrePart p : OrePart.values()) {
-                personalInventory.addItem(new FamilyItem<>(o, p, 64));
-            }
-        }
-        // Pedras naturais exceto a normal (que se obtém a partir do terreno)
+        // for (WoodType w : WoodType.values()) {
+        //     if (w == WoodType.OAK)
+        //         continue;
+        //     for (WoodPart p : WoodPart.values()) {
+        //         personalInventory.addItem(new FamilyItem<>(w, p, 64));
+        //     }
+        // }
+        // // Pedras naturais exceto a normal (que se obtém a partir do terreno)
         // for (StoneType s : StoneType.values()) {
         //     if (s == StoneType.STONE)
         //         continue;
         //     personalInventory.addItem(new FamilyItem<>(s, StonePart.RAW, 64));
         // }
-        // Relvas de todos os biomas (ao partir dão terra, por isso só se obtêm aqui)
+        // // Relvas de todos os biomas (ao partir dão terra, por isso só se obtêm aqui)
         // for (GrassType g : GrassType.values()) {
         //     personalInventory.addItem(new FamilyItem<>(g, GrassPart.BLOCK, 64));
         // }
-        // personalInventory.addItem(new SnowItem(64));
-        // personalInventory.addItem(new IceItem(64));
+        personalInventory.addItem(new IceItem(64));
         // ===== FIM TESTE =====
     }
 
@@ -247,11 +241,6 @@ public class Player extends Character {
     public boolean hasOpenContainer() {
         return openContainer != null;
     }
-
-    /** Percentagem máxima de dano que a armadura pode absorver. */
-    private static final float MAX_ARMOR_REDUCTION = 0.8f;
-    /** Defesa total que corresponde à redução máxima (ex.: conjunto completo de diamante). */
-    private static final float FULL_ARMOR_DEFENSE = 40f;
 
     @Override
     public void takeDamage(int amount) {

@@ -70,6 +70,39 @@ public class PerlinNoise {
                 linearInterpolation (v, dotBottomRight, dotTopRight));
     }
 
+    // Produto escalar com um dos 12 gradientes 3D (arestas de um cubo), escolhido pelo hash
+    private static double dotConstantVector3D(int hash, double dx, double dy, double dz) {
+        int h = hash & 15;
+        double u = h < 8 ? dx : dy;
+        double v = h < 4 ? dy : (h == 12 || h == 14 ? dx : dz);
+        return ((h & 1) == 0 ? u : -u) + ((h & 2) == 0 ? v : -v);
+    }
+
+    // Ruído Perlin 3D na posição (x,y,z), valor aproximadamente entre -1 e 1 (usado para as manchas de pedra)
+    public double noise(double x, double y, double z) {
+        double floorX = Math.floor(x), floorY = Math.floor(y), floorZ = Math.floor(z);
+        int X = (int) floorX & 255, Y = (int) floorY & 255, Z = (int) floorZ & 255; // célula da grelha
+        double xf = x - floorX, yf = y - floorY, zf = z - floorZ;                  // posição dentro da célula
+
+        // Valor da tabela para cada um dos 8 cantos do cubo
+        int a = permutation[X] + Y, b = permutation[X + 1] + Y;
+        int aa = permutation[a] + Z, ab = permutation[a + 1] + Z;
+        int ba = permutation[b] + Z, bb = permutation[b + 1] + Z;
+
+        double u = fade(xf), v = fade(yf), w = fade(zf);
+
+        // Interpola primeiro em x (4 arestas), depois em y (2 faces) e por fim em z
+        double x1 = linearInterpolation(u, dotConstantVector3D(permutation[aa], xf, yf, zf),
+                                           dotConstantVector3D(permutation[ba], xf - 1, yf, zf));
+        double x2 = linearInterpolation(u, dotConstantVector3D(permutation[ab], xf, yf - 1, zf),
+                                           dotConstantVector3D(permutation[bb], xf - 1, yf - 1, zf));
+        double x3 = linearInterpolation(u, dotConstantVector3D(permutation[aa + 1], xf, yf, zf - 1),
+                                           dotConstantVector3D(permutation[ba + 1], xf - 1, yf, zf - 1));
+        double x4 = linearInterpolation(u, dotConstantVector3D(permutation[ab + 1], xf, yf - 1, zf - 1),
+                                           dotConstantVector3D(permutation[bb + 1], xf - 1, yf - 1, zf - 1));
+        return linearInterpolation(w, linearInterpolation(v, x1, x2), linearInterpolation(v, x3, x4));
+    }
+
    // Combina as várias oitavas de ruído Perlin para criar um padrão mais complexo e natural. O resultado está em [-1, 1].
     public double fractalBrownianMotion(double x, double y, int octaves, double persistence, double lacunarity) {
         double result = 0.0;

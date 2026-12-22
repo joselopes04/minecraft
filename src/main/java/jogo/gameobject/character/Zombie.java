@@ -1,21 +1,23 @@
 package jogo.gameobject.character;
 
+import static jogo.config.MobConfig.Npc.*;
+import static jogo.config.MobConfig.Zombie.*;
+
 import jogo.framework.world.WorldQuery;
 
 public class Zombie extends Enemy {
 
-    private static final int MAX_HEALTH = 100;
-    private static final int ATTACK_DAMAGE = 10;
-    private static final float ATTACK_RANGE = 1.6f;
-    private static final float ATTACK_COOLDOWN = 1f;
-
-    private static final float DETECT_DIST = 150f; // distância a que começa a perseguir
-    private static final float LOSE_DIST = 200f; // distância a que desiste da perseguição
-    private static final float CHASE_SPEED = 3f;
-    private static final float MIN_GROAN_INTERVAL = 3.0f;
-    private static final float MAX_GROAN_INTERVAL = 12.0f;
-
     private float groanTimer = randomGroanInterval();
+    private Character target; // alvo alternativo ao jogador (villager ou cão domado), definido pelo NpcAppState
+
+    public static float getAllyDetectDist() {
+        return ALLY_DETECT_DIST;
+    }
+
+    // Define um alvo que não o jogador (null = atacar o jogador)
+    public void setTarget(Character target) {
+        this.target = target;
+    }
 
     public enum Sound {
         NONE, GROAN, ATTACK
@@ -75,12 +77,13 @@ public class Zombie extends Enemy {
             return;
         updateCooldown(tpf);
 
-        float distance = distanceTo(player);
+        Character victim = (target != null && target.isAlive()) ? target : player;
+        float distance = distanceTo(victim);
         boolean alreadyChasing = state == State.CHASING || state == State.ATTACKING;
         boolean shouldChase = alreadyChasing ? distance <= LOSE_DIST : distance <= DETECT_DIST;
 
         if (shouldChase) {
-            chase(tpf, player, world, distance);
+            chase(tpf, victim, world, distance);
         } else {
             if (alreadyChasing) {
                 resetWanderingHere(); // perdeu o jogador: recomeça a vaguear aqui

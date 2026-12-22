@@ -12,7 +12,10 @@ import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
 
-import jogo.WorldConfig;
+import jogo.config.WorldConfig;
+
+import static jogo.config.PlayerConfig.Movement.*;
+import static jogo.config.PlayerConfig.Physics.*;
 import jogo.gameobject.character.Player;
 import jogo.voxel.VoxelWorld;
 
@@ -33,28 +36,14 @@ public class PlayerAppState extends BaseAppState {
     private float pitch = 0f;
 
     // tuning
-    private float moveSpeed = 4.5f; // m/s
-    private float sprintMultiplier = 1.5f;
-    private float mouseSensitivity = 30f; // degrees per mouse analog unit
-    private float eyeHeight = 1.7f;
+    private float moveSpeed = MOVE_SPEED;
+    private float sprintMultiplier = SPRINT_MULTIPLIER;
+    private float mouseSensitivity = MOUSE_SENSITIVITY;
+    private float eyeHeight = EYE_HEIGHT;
 
-    private static final float JUMP_COOLDOWN_TIME = 0.20f; // Evitar o double jump
     private float jumpCooldownTimer = 0f; // Temporizador para o cooldown do salto
-    private static final float MAX_VERTICAL_SPEED_TO_JUMP = 2.4f; // Velocidade vertical para o jogador poder saltar
     private final Vector3f velocidadeTmp = new Vector3f(); // Vetor para ler a velocidade do jogador
 
-    private static final Vector3f GRAVITY_GROUND = new Vector3f(0, -28f, 0); // ADICIONADO: gravidade em terra estilo Minecraft (~1.25 blocos de salto, ~0.6s no ar)
-    private static final Vector3f GRAVITY_WATER = new Vector3f(0, -12f, 0); // ADICIONADO: gravidade na água (mesmo valor que já era usado)
-    private static final float JUMP_FORCE = 670f; // ADICIONADO: impulso do salto em terra (8.4 m/s * 80 kg), antes era 540
-
-    // Flutuar em líquidos (manter espaço)
-    private static final float FLOAT_DEPTH = 1.3f;      // profundidade dos pés a flutuar: a cabeça fica de fora
-    private static final float FLOAT_MARGIN = 0.15f;    // folga para continuar a flutuar à superfície
-    private static final float FLOAT_MAX_SPEED = 3f;    // velocidade de subida (m/s)
-    private static final float FLOAT_CLIMB_SPEED = 5f;  // subida contra a margem, para conseguir sair do líquido
-
-    private static final float PLAYER_MASS = 80f;          // massa do PlayerCharacterControl
-    private static final float KNOCKBACK_DURATION = 0.25f; // segundos
     private float knockbackTimer = 0f;
     private final Vector3f knockbackVel = new Vector3f();
 
@@ -138,7 +127,7 @@ public class PlayerAppState extends BaseAppState {
         }
 
         cam.setFrustumPerspective(60f, (float) cam.getWidth() / cam.getHeight(), 0.05f,
-                WorldConfig.Terrain.RENDER_DISTANCE * 16f + 16f);
+                WorldConfig.World.RENDER_DISTANCE * 16f + 16f);
         applyViewToCamera();
     }
 

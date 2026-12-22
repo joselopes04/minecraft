@@ -1,16 +1,11 @@
 package jogo.gameobject.character;
 
+import static jogo.config.MobConfig.Npc.*;
+
 import jogo.framework.world.WorldQuery;
 
 public abstract class Npc extends Character {
     private float heading; // Direção para a qual o NPC está virado, em radianos
-
-    // Configurações padrão para o comportamento de wandering
-    protected static final float DEFAULT_WANDER_SPEED = 2.0f;
-    protected static final float DEFAULT_WANDER_RADIUS = 3.5f;
-    protected static final float DEFAULT_MAX_JUMP = 1.5f;
-    private static final float MIN_WANDER_WAIT = 2.0f;
-    private static final float MAX_WANDER_WAIT = 5.0f;
 
     // Estado interno do wandering
     private float wanderCenterX = Float.NaN;

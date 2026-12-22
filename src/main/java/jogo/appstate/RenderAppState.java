@@ -27,6 +27,7 @@ import jogo.gameobject.character.BabyZombie;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Player;
+import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
 import jogo.gameobject.item.Item;
 
@@ -196,7 +197,9 @@ public class RenderAppState extends BaseAppState {
             return g;
         } else if (obj instanceof Dog) {
             return loadModelWithFallback(obj, "Models/wolf.gltf");
-        }else if (obj instanceof BabyZombie) {
+        } else if (obj instanceof Villager) {
+            return loadModelWithFallback(obj, "Models/villager.gltf");
+        } else if (obj instanceof BabyZombie) {
             return loadModelWithFallback(obj, "Models/babyZombie.gltf"); 
         } else if (obj instanceof Zombie) {
             return loadModelWithFallback(obj, "Models/zombie.gltf");

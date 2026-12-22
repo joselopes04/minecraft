@@ -1,9 +1,8 @@
 package jogo.gameobject.character;
 
-public abstract class Enemy extends Npc {
+import static jogo.config.MobConfig.Enemy.*;
 
-    private static final float KNOCKBACK_HORIZONTAL = 9f;  // velocidade horizontal do empurrão (m/s)
-    private static final float KNOCKBACK_VERTICAL = 3.75f; // velocidade do saltinho (m/s)
+public abstract class Enemy extends Npc {
 
     private final int attackDamage;
     private final float attackRange;
@@ -33,10 +32,10 @@ public abstract class Enemy extends Npc {
 
     // Hits the target and restarts the cooldown.
     protected void attack(Character target) {
-        target.takeDamage(attackDamage);
-        if (target.isAlive()) {
-            target.knockbackFrom(position.x, position.z, KNOCKBACK_HORIZONTAL, KNOCKBACK_VERTICAL);
-        }
+        // hit() aplica o dano (com armadura, no caso do jogador), chama onHit (ex.: o cão chora) e faz knockback
+        float dirX = target.getPosition().x - position.x;
+        float dirZ = target.getPosition().z - position.z;
+        target.hit(attackDamage, dirX, dirZ, KNOCKBACK_HORIZONTAL, KNOCKBACK_VERTICAL);
         cooldownTimer = attackCooldown;
     }
 }

@@ -1,5 +1,6 @@
 package jogo.inventory;
 
+import jogo.config.WorldConfig;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.SmeltingManager;
 import jogo.voxel.blocks.FurnaceBlockType;
@@ -52,7 +53,7 @@ public class FurnaceContainer extends Container {
         }
 
         smeltProgress += tpf;
-        if (smeltProgress >= SmeltingManager.SMELT_TIME_SECONDS) {
+        if (smeltProgress >= WorldConfig.Crafting.SMELT_TIME_SECONDS) {
             smeltProgress = 0f;
             consumeOne(FurnaceBlockType.INPUT_SLOT, null);
             if (result == null) {
@@ -88,7 +89,7 @@ public class FurnaceContainer extends Container {
     public float getBurnRatio() { return maxBurn > 0f ? burnRemaining / maxBurn : 0f; }
 
     /** Progresso da fundição atual, de 0 a 1. */
-    public float getSmeltRatio() { return smeltProgress / SmeltingManager.SMELT_TIME_SECONDS; }
+    public float getSmeltRatio() { return smeltProgress / WorldConfig.Crafting.SMELT_TIME_SECONDS; }
 
     public int getRevision() { return revision; }
 }

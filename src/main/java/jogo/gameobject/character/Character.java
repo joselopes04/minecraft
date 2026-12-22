@@ -1,6 +1,6 @@
 package jogo.gameobject.character;
 
-import jogo.WorldConfig;
+import jogo.config.WorldConfig;
 import jogo.gameobject.GameObject;
 
 public abstract class Character extends GameObject {

@@ -31,15 +31,38 @@ public class ChunkColumn {
             for (int z = 0; z < Chunk.SIZE; z++) {
                 int surfaceHeight = gen.generateTerrainHeight(baseX + x, baseZ + z);
                 Biome biome = gen.getBiome(baseX + x, baseZ + z);
+                TerrainGenerator.LavaLake lake = gen.getLavaLake(baseX + x, baseZ + z);
                 int maxBlockY = Math.min(gen.getHighestBlockY(surfaceHeight), sizeY - 1);
                 for (int y = 0; y <= maxBlockY; y++) {
-                    byte blockId = gen.chooseBlockId(y, surfaceHeight, biome);
+                    byte blockId = gen.chooseBlockId(baseX + x, y, baseZ + z, surfaceHeight, biome);
+                    if (lake != null && y > lake.bottom()) {
+                        if (y <= lake.level()) blockId = VoxelPalette.LAVA_ID;               // Enche a bacia de lava
+                        else if (y <= surfaceHeight) blockId = VoxelPalette.AIR_ID;          // Escava o terreno acima da lava
+                    }
                     if (blockId != VoxelPalette.AIR_ID) {
                         chunks[y / Chunk.SIZE].set(x, y % Chunk.SIZE, z, blockId);
                     }
                 }
             }
         }
+
+        // Árvores: o gerador desenha árvores inteiras (também as das colunas vizinhas que
+        // chegam aqui) e só se guardam os blocos que caem dentro desta coluna.
+        gen.generateTrees(baseX, baseZ, Chunk.SIZE, (wx, y, wz, id, overwriteLeaves) -> {
+            int lx = wx - baseX, lz = wz - baseZ;
+            if (lx < 0 || lx >= Chunk.SIZE || lz < 0 || lz >= Chunk.SIZE || y < 0 || y >= sizeY) return;
+            Chunk c = chunks[y / Chunk.SIZE];
+            int ly = y % Chunk.SIZE;
+            byte cur = c.get(lx, ly, lz);
+            if (cur == VoxelPalette.AIR_ID || (overwriteLeaves && isLeaves(cur))) {
+                c.set(lx, ly, lz, id);
+            }
+        });
+    }
+
+    private static boolean isLeaves(byte id) {
+        int i = Byte.toUnsignedInt(id);
+        return i >= VoxelPalette.LEAVES_START && i <= VoxelPalette.LEAVES_END;
     }
 
     /** Copia todos os blocos da coluna para um array (para gravar). */

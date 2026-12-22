@@ -1,18 +1,11 @@
 package jogo.voxel.terrainGenerator;
 
+import static jogo.config.TerrainConfig.Biomes.*;
+
 // Decide o bioma em cada ponto (x,z) a partir de dois mapas de Perlin: temperatura e humidade.
 public class BiomeGenerator {
 
     private static final Biome[] BIOMES = Biome.values();
-
-    // Frequência muito baixa (comparada com o relevo) para os biomas terem centenas de blocos
-    private static final double BIOME_SCALE = 0.0015;
-    private static final int OCTAVES = 3;
-    private static final double PERSISTENCE = 0.5;
-    private static final double LACUNARITY = 2.0;
-
-    // Quanto maior, mais estreitas as transições entre biomas
-    private static final double BLEND_POWER = 4.0;
 
     private final PerlinNoise temperatureNoise;
     private final PerlinNoise humidityNoise;

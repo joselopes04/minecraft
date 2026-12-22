@@ -17,6 +17,7 @@ import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.VoxelWorld;
+import jogo.config.PlayerConfig;
 
 /**
  * AppState responsável pela deteção e coordenação de interações (tecla 'E').
@@ -31,7 +32,7 @@ public class InteractionAppState extends BaseAppState {
     private final RenderIndex renderIndex;
     private final WorldAppState world;
     private final Player player;
-    private float reach = 5.5f; // Alcance máximo do raio de interação em metros
+    private float reach = PlayerConfig.Interaction.REACH; // Alcance máximo do raio de interação em metros
 
     public InteractionAppState(Node rootNode, Camera cam, InputAppState input, RenderIndex renderIndex, WorldAppState world, Player player) {
         this.rootNode = rootNode;
