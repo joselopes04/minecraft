@@ -3,8 +3,10 @@ package jogo.voxel.blocks;
 import com.jme3.asset.AssetManager;
 import com.jme3.material.Material;
 
+import jogo.config.BlockConfig;
 import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolType;
 import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
 import jogo.inventory.FurnaceContainer;
@@ -52,4 +54,13 @@ public class FurnaceBlockType extends BlocoInteragivel {
     public Item createDrop() {
         return new FurnaceItem();
     }
+
+    @Override
+    public int getHardness() { return BlockConfig.Mining.CLICKS_STONE; }
+
+    @Override
+    public ToolType getPreferredTool() { return ToolType.PICKAXE; }
+
+    @Override
+    public int getRequiredTier() { return 0; }
 }

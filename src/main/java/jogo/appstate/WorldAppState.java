@@ -31,29 +31,13 @@ import jogo.gameobject.item.BucketItem;
 import jogo.gameobject.item.DroppedItem;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.ToolItem;
-import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
 import jogo.interaction.BlockPos;
 import jogo.save.SaveGame;
-import jogo.voxel.BlockFamily;
 import jogo.voxel.Chunk;
-import jogo.voxel.GrassType;
-import jogo.voxel.OreType;
-import jogo.voxel.StoneType;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
-import jogo.voxel.WoodPart;
-import jogo.voxel.WoodType;
-import jogo.voxel.blocks.ChestBlockType;
-import jogo.voxel.blocks.CraftingTableBlockType;
-import jogo.voxel.blocks.DirtBlockType;
-import jogo.voxel.blocks.FamilyBlockType;
-import jogo.voxel.blocks.FurnaceBlockType;
-import jogo.voxel.blocks.GravelBlockType;
-import jogo.voxel.blocks.SandBlockType;
-import jogo.voxel.blocks.SnowBlockType;
-import jogo.voxel.blocks.WoodBlockType;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
 
 public class WorldAppState extends BaseAppState {
@@ -252,7 +236,7 @@ public class WorldAppState extends BaseAppState {
             if (!hitEntity) {
                 hit.ifPresent(cell -> {
                     VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
-                    int required = requiredClicksToBreak(brokenType, held);
+                    int required = brokenType.clicksToBreak(held); // cada bloco sabe a sua dureza
                     if (required < 0) {
                         miningTarget = null;
                         miningClicks = 0;
@@ -472,75 +456,6 @@ public class WorldAppState extends BaseAppState {
         return pMaxX > bx && pMinX < (bx + 1f)
                 && pMaxY > by && pMinY < (by + 1f)
                 && pMaxZ > bz && pMinZ < (bz + 1f);
-    }
-
-    // Cliques base de cada categoria de bloco (à mão ou com a ferramenta errada).
-    private static final int CLICKS_ORE       = 12; // ferro, ouro, diamante, esmeralda
-    private static final int CLICKS_DEEPSLATE = 12; // deepslate (mais duro que a pedra normal)
-    private static final int CLICKS_STONE     = 8;  // pedras, carvão, fornalha
-    private static final int CLICKS_WOOD      = 6;  // troncos, tábuas, baú, crafting table
-    private static final int CLICKS_SOFT      = 3;  // terra, areia, gravilha, neve, relva
-    private static final int CLICKS_OTHER     = 2;  // folhas, cacto, gelo, ...
-
-    /**
-     * Número de cliques necessários para partir o bloco com o item na mão.
-     * A categoria vem da família do bloco (StoneType, OreType, WoodType...) e não do nome.
-     * A ferramenta certa divide os cliques pelo seu miningSpeed.
-     * Retorna -1 se o item/picareta for insuficiente (o bloco não parte).
-     */
-    private int requiredClicksToBreak(VoxelBlockType type, Item held) {
-        if (!type.isBreakable()) {
-            return -1; // bloco inquebrável (ex. bedrock): nenhuma ferramenta o parte
-        }
-        ToolItem tool = (held instanceof ToolItem t) ? t : null;
-        boolean isPickaxe = tool != null && tool.getType() == ToolType.PICKAXE;
-        if (tool != null && tool.getType() == ToolType.SWORD) {
-            return -1; // com a espada na mão não parte nenhum bloco
-        }
-
-        FamilyBlockType<?> fb = (type instanceof FamilyBlockType<?> f) ? f : null;
-        BlockFamily<?> family = (fb != null) ? fb.getFamily() : null;
-        Object part = (fb != null) ? fb.getPart() : null;
-
-        int base;
-        ToolType bestTool;
-
-        if (family instanceof OreType ore && ore != OreType.COAL) {
-            // Minérios (normais, de deepslate e blocos de recurso): picareta do tier adequado
-            if (!isPickaxe) return -1;
-            ToolMaterial mat = tool.getMaterial();
-            boolean tierOk = (ore == OreType.IRON)
-                    ? (mat == ToolMaterial.STONE || mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND)
-                    : (mat == ToolMaterial.IRON || mat == ToolMaterial.DIAMOND);
-            if (!tierOk) return -1;
-            base = CLICKS_ORE;
-            bestTool = ToolType.PICKAXE;
-        } else if (family == StoneType.DEEPSLATE) {
-            if (!isPickaxe) return -1; // deepslate exige picareta e é mais duro
-            base = CLICKS_DEEPSLATE;
-            bestTool = ToolType.PICKAXE;
-        } else if (family instanceof StoneType || family == OreType.COAL || type instanceof FurnaceBlockType) {
-            if (!isPickaxe) return -1; // pedras e carvão exigem qualquer picareta
-            base = CLICKS_STONE;
-            bestTool = ToolType.PICKAXE;
-        } else if ((family instanceof WoodType && part != WoodPart.LEAVES) || type instanceof WoodBlockType
-                || type instanceof ChestBlockType || type instanceof CraftingTableBlockType) {
-            base = CLICKS_WOOD;
-            bestTool = ToolType.AXE;
-        } else if (family instanceof GrassType || type instanceof DirtBlockType || type instanceof SandBlockType
-                || type instanceof GravelBlockType || type instanceof SnowBlockType) {
-            base = CLICKS_SOFT;
-            bestTool = ToolType.SHOVEL;
-        } else {
-            base = CLICKS_OTHER; // folhas, cacto, gelo...
-            bestTool = null; // nenhuma ferramenta acelera
-        }
-
-        // Ferramenta certa: divide os cliques pela velocidade do material (mínimo 1)
-        if (tool != null && tool.getType() == bestTool) {
-            return Math.max(1, (int) Math.ceil(base / tool.getMiningSpeed()));
-        }
-        return base;
     }
 
     private GameObject findRegistered(Spatial s) {
