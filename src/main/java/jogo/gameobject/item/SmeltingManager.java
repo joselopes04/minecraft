@@ -86,7 +86,7 @@ public class SmeltingManager {
     private static void addOreRecipe(OreType ore, Supplier<Item> factory, int min, int max) {
         RECIPES.add(new SmeltRecipe(
             item -> item instanceof FamilyItem<?> f && f.getFamily() == ore
-                    && (f.getPart() == OrePart.ORE || f.getPart() == OrePart.DEEPSLATE_ORE),
+                    && f.getPart() instanceof OrePart p && p.isRawOre(),
             () -> {
                 Item result = factory.get();
                 result.setQuantity(ThreadLocalRandom.current().nextInt(min, max + 1));

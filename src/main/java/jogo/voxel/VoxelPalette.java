@@ -107,8 +107,12 @@ public class VoxelPalette {
      * A relva das planícies é a relva original e mantém o id 3 (saves antigos continuam válidos).
      */
     public static byte grassId(GrassType g) {
-        if (g == GrassType.PLAINS) return GRASS_ID;
-        return (byte) (GRASS_START + g.index());
+        if (g == GrassType.PLAINS) return GRASS_ID; // exceção: relva original, fica no id 3
+        int id = GRASS_START + g.index();
+        if (id > GRASS_END)
+            throw new IllegalStateException("Relva " + g + " com índice " + g.index()
+                    + " fora da faixa " + GRASS_START + "–" + GRASS_END);
+        return (byte) id;
     }
 
     // Atalhos com nome para cada relva (o valor vem sempre de grassId, não mudar à mão)
@@ -170,6 +174,11 @@ public class VoxelPalette {
             case DEEPSLATE_ORE -> ORE_DEEPSLATE_START;
             case BLOCK         -> ORE_BLOCK_START;
         };
+        // Só cabem 5 minérios (0–4): um 6.º com index 5 daria 35, o id do deepslate_coal_ore
+        int maxIndex = ORE_DEEPSLATE_START - ORE_START - 1;
+        if (o.index() < 0 || o.index() > maxIndex)
+            throw new IllegalStateException("Minério " + o + " com índice " + o.index()
+                    + " fora do intervalo 0–" + maxIndex);
         return (byte) (start + o.index());
     }
 
