@@ -4,8 +4,6 @@ import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
 import com.jme3.bullet.PhysicsSpace;
-import com.jme3.light.PointLight;
-import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
@@ -52,7 +50,6 @@ public class PlayerAppState extends BaseAppState {
     private final Vector3f knockbackVel = new Vector3f();
 
     private Vector3f spawnPosition = new Vector3f(25.5f, 12f, 25.5f);
-    private PointLight playerLight;
     private boolean wasInWater = false;
 
     public PlayerAppState(Node rootNode, AssetManager assetManager, Camera cam, InputAppState input, PhysicsSpace physicsSpace, WorldAppState world, Player player) {
@@ -123,11 +120,6 @@ public class PlayerAppState extends BaseAppState {
         physicsSpace.add(characterControl);
         characterControl.setGravity(GRAVITY_GROUND); // ALTERADO: usa GRAVITY_GROUND (-28) em vez de -20, para ser igual à gravidade ao sair da água
 
-        playerLight = new PointLight();
-        playerLight.setColor(new ColorRGBA(0.6f, 0.55f, 0.5f, 1f));
-        playerLight.setRadius(12f);
-        //rootNode.addLight(playerLight);
-
         if (loadedPosition != null) {
             characterControl.warp(loadedPosition);
             playerNode.setLocalTranslation(loadedPosition); // a câmara usa já esta posição neste frame
@@ -172,7 +164,6 @@ public class PlayerAppState extends BaseAppState {
         if (!input.isMouseCaptured()) {
             characterControl.setWalkDirection(Vector3f.ZERO);
             characterControl.stopFloating();
-            if (playerLight != null) playerLight.setPosition(playerNode.getWorldTranslation().add(0, eyeHeight, 0));
             applyViewToCamera();
             return;
         }
@@ -251,7 +242,6 @@ public class PlayerAppState extends BaseAppState {
         applyViewToCamera();
 
         if (player != null && playerNode != null) {Vector3f p = playerNode.getWorldTranslation(); player.setPosition(p.x, p.y, p.z);}
-        if (playerLight != null) playerLight.setPosition(playerNode.getWorldTranslation().add(0, eyeHeight, 0));
     }
 
     /**
@@ -366,10 +356,6 @@ public class PlayerAppState extends BaseAppState {
             }
             playerNode.removeFromParent();
             playerNode = null;
-        }
-        if (playerLight != null) {
-            rootNode.removeLight(playerLight);
-            playerLight = null;
         }
     }
 
