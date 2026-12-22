@@ -18,7 +18,7 @@ import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 
-import jogo.WorldConfig;
+import jogo.config.WorldConfig;
 import jogo.engine.RenderIndex;
 import jogo.gameobject.GameObject;
 import jogo.gameobject.character.Ally;
@@ -95,9 +95,9 @@ public class WorldAppState extends BaseAppState {
         // Voxel world infinito: as colunas são geradas à medida que o jogador se
         // aproxima
         // Mundo carregado usa a seed com que foi criado, para o terreno não alterado sair igual
-        seed = (save != null) ? save.seed() : WorldConfig.Terrain.SEED;
+        seed = (save != null) ? save.seed() : WorldConfig.World.SEED;
         TerrainGenerator generator = new TerrainGenerator(seed);
-        voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.HEIGHT, generator);
+        voxelWorld = new VoxelWorld(assetManager, WorldConfig.World.HEIGHT, generator);
         if (save != null) {
             voxelWorld.importColumns(save.columns());
             voxelWorld.getContainers().putAll(save.containers());

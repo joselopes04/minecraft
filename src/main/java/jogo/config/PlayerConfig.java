@@ -1,0 +1,36 @@
+package jogo.config;
+
+import com.jme3.math.Vector3f;
+
+// Parâmetros do jogador: movimento, física, combate e interação
+public class PlayerConfig {
+
+    public static final class Movement {
+        public static final float MOVE_SPEED = 4.5f; // m/s
+        public static final float SPRINT_MULTIPLIER = 1.5f;
+        public static final float MOUSE_SENSITIVITY = 30f; // degrees per mouse analog unit
+        public static final float EYE_HEIGHT = 1.7f;
+        public static final float JUMP_COOLDOWN_TIME = 0.20f; // Evitar o double jump
+        public static final float MAX_VERTICAL_SPEED_TO_JUMP = 2.4f; // Velocidade vertical para o jogador poder saltar
+        public static final float JUMP_FORCE = 670f; // impulso do salto em terra (8.4 m/s * 80 kg), antes era 540
+    }
+
+    public static final class Physics {
+        public static final Vector3f GRAVITY_GROUND = new Vector3f(0, -28f, 0); // gravidade em terra estilo Minecraft (~1.25 blocos de salto, ~0.6s no ar)
+        public static final Vector3f GRAVITY_WATER = new Vector3f(0, -12f, 0); // gravidade na água
+        public static final float PLAYER_MASS = 80f;          // massa do PlayerCharacterControl
+        public static final float KNOCKBACK_DURATION = 0.25f; // segundos
+    }
+
+    public static final class Combat {
+        public static final int MAX_HEALTH = 100;
+        /** Percentagem máxima de dano que a armadura pode absorver. */
+        public static final float MAX_ARMOR_REDUCTION = 0.8f;
+        /** Defesa total que corresponde à redução máxima (ex.: conjunto completo de diamante). */
+        public static final float FULL_ARMOR_DEFENSE = 40f;
+    }
+
+    public static final class Interaction {
+        public static final float REACH = 5.5f; // Alcance máximo do raio de interação em metros
+    }
+}

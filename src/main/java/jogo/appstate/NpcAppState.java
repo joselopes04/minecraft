@@ -2,7 +2,7 @@ package jogo.appstate;
 
 import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
-import jogo.WorldConfig;
+import jogo.config.WorldConfig;
 import jogo.engine.GameRegistry;
 import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;

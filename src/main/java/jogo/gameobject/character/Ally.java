@@ -1,5 +1,8 @@
 package jogo.gameobject.character;
 
+import static jogo.config.MobConfig.Npc.*;
+import static jogo.config.MobConfig.Ally.*;
+
 import jogo.framework.world.WorldQuery;
 import jogo.interaction.Interactable;
 import jogo.interaction.InteractionContext;
@@ -7,11 +10,6 @@ import jogo.interaction.InteractionResult;
 
 // Aliado (villager, cão...): vagueia sozinho até o jogador interagir com ele; a partir daí segue o jogador
 public abstract class Ally extends Npc implements Interactable {
-
-    private static final float FOLLOW_SPEED = 6.5f;
-    private static final float START_FOLLOW_DIST = 10f;
-    private static final float STOP_DIST = 2f;
-    private static final float TELEPORT_DIST = 40f;
 
     private final float personalAngle = (float) (Math.random() * Math.PI * 2);
     private final float personalStopDist = STOP_DIST + (float) (Math.random() * 2.5f);

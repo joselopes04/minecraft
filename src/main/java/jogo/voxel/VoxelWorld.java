@@ -20,12 +20,11 @@ import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.texture.Texture2D;
 
-import jogo.WorldConfig;
+import jogo.config.WorldConfig;
 import jogo.interaction.BlockPos;
 import jogo.inventory.Container;
 import jogo.util.ProcTextures;
 import jogo.voxel.terrainGenerator.TerrainGenerator;
-
 
 public class VoxelWorld {
     private final AssetManager assetManager;
@@ -140,7 +139,7 @@ public class VoxelWorld {
      */
     public void update(Vector3f playerPos, PhysicsSpace space) {
         ChunkPos center = columnOf(playerPos);
-        int r = WorldConfig.Terrain.RENDER_DISTANCE;
+        int r = WorldConfig.World.RENDER_DISTANCE;
         if (!center.equals(lastPlayerColumn)) {
             lastPlayerColumn = center;
             unloadFarColumns(center, r + 2, space);
@@ -148,7 +147,7 @@ public class VoxelWorld {
         }
 
         // 1. Dados dos blocos (raio R+1)
-        int budget = WorldConfig.Terrain.COLUMNS_PER_FRAME;
+        int budget = WorldConfig.World.COLUMNS_PER_FRAME;
         while (budget > 0 && !toGenerate.isEmpty()) {
             ChunkPos p = toGenerate.poll();
             if (!columns.containsKey(p)) {
@@ -158,7 +157,7 @@ public class VoxelWorld {
         }
 
         // 2. Malha + física (raio R), só quando as 4 vizinhas já têm dados
-        budget = WorldConfig.Terrain.COLUMNS_PER_FRAME;
+        budget = WorldConfig.World.COLUMNS_PER_FRAME;
         Iterator<ChunkPos> it = toMesh.iterator();
         while (budget > 0 && it.hasNext()) {
             ChunkPos p = it.next();
@@ -353,7 +352,7 @@ public class VoxelWorld {
         int cx = chunkSize / 2;
         int cz = chunkSize / 2;
         int ty = getTopSolidY(cx, cz);
-        if (ty < 0) ty = WorldConfig.Terrain.SPAWN_LEVEL;
+        if (ty < 0) ty = WorldConfig.World.SPAWN_LEVEL;
         return new Vector3f(cx + 0.5f, ty + 3.0f, cz + 0.5f);
     }
 

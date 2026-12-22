@@ -1,6 +1,8 @@
 package jogo.gameobject.character;
 
-import jogo.WorldConfig;
+import static jogo.config.MobConfig.Npc.*;
+import static jogo.config.MobConfig.Villager.*;
+
 import jogo.framework.world.WorldQuery;
 import jogo.interaction.InteractionContext;
 
@@ -10,15 +12,10 @@ import jogo.interaction.InteractionContext;
  */
 public class Villager extends Ally {
 
-    private static final float FLEE_DIST = 8f; // distância a que começa a fugir de um zombie
-    private static final float FLEE_SPEED = 5f;
-    // Desvios (em radianos) tentados se a direção oposta ao zombie estiver bloqueada
-    private static final float[] FLEE_ANGLES = { 0f, 0.785f, -0.785f, 1.571f, -1.571f };
-
     private Zombie threat; // zombie de quem foge (definido pelo NpcAppState)
 
     public Villager() {
-        super("Villager", 60);
+        super("Villager", MAX_HEALTH);
     }
 
     public static float getFleeDist() {
@@ -66,8 +63,8 @@ public class Villager extends Ally {
     protected void onInteract(InteractionContext ctx) {
         Player player = ctx.player();
         if (player == null || player.isDead()) return;
-        player.heal(WorldConfig.Spawning.VILLAGER_HEAL);
-        System.out.println("[Villager] Curou o jogador +" + WorldConfig.Spawning.VILLAGER_HEAL
+        player.heal(HEAL);
+        System.out.println("[Villager] Curou o jogador +" + HEAL
                 + " | Vida: " + player.getHealth() + "/" + player.getMaxHealth());
     }
 }

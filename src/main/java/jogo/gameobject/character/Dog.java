@@ -1,18 +1,13 @@
 package jogo.gameobject.character;
 
+import static jogo.config.MobConfig.Npc.*;
+import static jogo.config.MobConfig.Dog.*;
+
 import jogo.framework.world.WorldQuery;
 import jogo.interaction.InteractionContext;
 
 /** Cão: vagueia até o jogador interagir com ele; depois segue o jogador e ataca zombies próximos. */
 public class Dog extends Ally {
-
-    private static final int ATTACK_DAMAGE = 15;
-    private static final float ATTACK_RANGE = 1.6f;
-    private static final float ATTACK_COOLDOWN = 0.8f;
-    private static final float CHASE_SPEED = 7f;
-    private static final float DETECT_DIST = 12f; // zombies a esta distância do jogador são atacados
-    private static final float KNOCKBACK_H = 6f;
-    private static final float KNOCKBACK_V = 3f;
 
     public enum Sound {
         NONE, BARK, ANGRY_BARK, CRY
@@ -23,7 +18,7 @@ public class Dog extends Ally {
     private float cooldownTimer = 0f;
 
     public Dog() {
-        super("Dog", 80);
+        super("Dog", MAX_HEALTH);
     }
 
     public static float getDetectDist() {

@@ -1,5 +1,9 @@
 package jogo.voxel.terrainGenerator;
 
+import static jogo.config.TerrainConfig.Ocean.*;
+import static jogo.config.TerrainConfig.Relief.*;
+import static jogo.config.TerrainConfig.LavaLakes.*;
+
 import jogo.voxel.OrePart;
 import jogo.voxel.OreType;
 import jogo.voxel.StoneType;
@@ -15,35 +19,6 @@ public class TerrainGenerator {
     private final PerlinNoise continentNoise; // Decide onde há terra e onde há oceano
     private final BiomeGenerator biomes;
     private final TreeGenerator trees;
-
-    // Parâmetros dos oceanos
-    private static final double CONTINENT_SCALE = 0.0007; // Frequência muito baixa = oceanos e continentes com milhares de blocos
-    private static final double OCEAN_THRESHOLD = -0.05;  // Abaixo deste valor de ruído é oceano (maior = mais oceano)
-    private static final double COAST_WIDTH = 0.12;  // Largura da transição terra/mar (maior = costas mais suaves)
-    private static final int OCEAN_FLOOR = 44;// Altura média do fundo do oceano
-    private static final int OCEAN_FLOOR_AMPLITUDE = 8;   // Variação do fundo do oceano
-
-    // Parâmetros do terreno (a altura média e a amplitude vêm de cada Biome)
-    private static final double SCALE = 0.008;// Controlando a frequência do relevo, menor valor = colinas mais largas e suaves
-
-    // Parâmetros do Perlin Noise
-    private static final int OCTAVES = 4; // Número de camadas de detalhe somadas
-    private static final double PERSISTENCE = 0.5; // Peso de cada oitava seguinte na altura
-    private static final double LACUNARITY = 2.0; // Frequência de cada oitava seguinte em relação à anterior
-
-    // Parâmetros adicionais
-    public static final int SEA_LEVEL = 64;
-    private static final int PEAK_HEIGHT = 105; // Altura a partir da qual o terreno é desenhado por pedras
-    private static final int DEEPSLATE_LEVEL = 20; // Abaixo desta altura a pedra (e os minérios) passam a deepslate
-
-    // Parâmetros dos lagos de lava
-    private static final int LAVA_CELL = 64;              // O mundo é dividido em células de 64x64; cada uma tem no máximo 1 lago
-    private static final double LAVA_LAKE_CHANCE = 0.5;   // Probabilidade de uma célula ter lago 1 em 2
-    private static final int LAVA_MIN_RADIUS = 4;
-    private static final int LAVA_MAX_RADIUS = 8;
-    private static final int LAVA_MIN_DEPTH = 2;
-    private static final int LAVA_MAX_DEPTH = 4;
-    private static final int LAVA_MARGIN = LAVA_MAX_RADIUS + 3; // Mantém o lago (com a borda irregular) dentro da sua célula
 
     // Coluna de um lago de lava: lava em (bottom, level], ar em (level, superfície]
     public record LavaLake(int level, int bottom) { }
@@ -170,7 +145,7 @@ public class TerrainGenerator {
         }
 
         boolean peak = surfaceHeight >= PEAK_HEIGHT; // Determina se o ponto é considerado um pico de montanha
-        boolean snowPeak = surfaceHeight >= PEAK_HEIGHT+25;  
+        boolean snowPeak = surfaceHeight >= PEAK_HEIGHT + SNOW_PEAK_OFFSET;  
         int depth = surfaceHeight - y; // Calcula a profundidade do bloco em relação à superfície
         boolean bellowBeachLine = surfaceHeight <= SEA_LEVEL+2; // Determina se o ponto está abaixo do nível do mar
         // Areia/gravilha na costa e no fundo da água; no SNOW só debaixo de água (a costa fica nevada)

@@ -2,6 +2,9 @@ package jogo.voxel.terrainGenerator;
 
 import java.util.Random;
 
+import static jogo.config.TerrainConfig.Trees.*;
+import static jogo.config.TerrainConfig.Relief.SEA_LEVEL;
+
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.WoodType;
 
@@ -21,10 +24,6 @@ public class TreeGenerator {
     public interface BlockSink {
         void set(int worldX, int y, int worldZ, byte id, boolean overwriteLeaves);
     }
-
-    private static final int CELL = 7;       // Tamanho de cada célula de árvores (no máximo 1 árvore por célula)
-    public static final int MAX_REACH = 5;   // Distância máxima de um bloco da árvore ao seu tronco (acácia: desvio 2 + copa 3)
-    private static final double FOREST_OAK_CHANCE = 0.25; // Na floresta, parte das árvores são carvalhos
 
     // Como tratar os cantos de uma camada de folhas
     private static final int KEEP = 0, RANDOM = 1, CUT = 2;
@@ -61,12 +60,12 @@ public class TreeGenerator {
         if (chance >= biome.treeDensity) return; // Esta célula não tem árvore
 
         int h = terrain.generateTerrainHeight(x, z);
-        if (h < TerrainGenerator.SEA_LEVEL) return;                         // Debaixo de água
+        if (h < SEA_LEVEL) return;                         // Debaixo de água
         if (terrain.chooseBlockId(x, h, z, h, biome) != biome.surfaceBlock) return; // Praia, pico de pedra/neve...
         if (terrain.getLavaLake(x, z) != null) return;                        // Dentro de um lago de lava
 
         if (biome.tree == null) {
-            if (h <= TerrainGenerator.SEA_LEVEL + 2) return; // Nada de cactos na praia
+            if (h <= SEA_LEVEL + 2) return; // Nada de cactos na praia
             cactus(sink, x, h, z, rnd);
             return;
         }

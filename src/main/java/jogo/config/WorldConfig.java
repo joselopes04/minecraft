@@ -1,12 +1,16 @@
-package jogo;
+package jogo.config;
 
-// Este ficheiro contém constantes de vários parâmetros do jogo
+import com.jme3.math.ColorRGBA;
+
+// Este ficheiro contém constantes gerais do mundo: ciclo dia/noite, spawns, dimensões e crafting
 public class WorldConfig {
     public static final class DayNight {
         public static final float CYCLE_SECONDS = 300f; // Duração do ciclo dia e noite 5min
         public static final float MIN_BRIGHTNESS = 0.05f; // luminosidade mínima
         public static final float NIGHT_THRESHOLD = 0.25f; // abaixo disto é noite
+        public static final ColorRGBA SKY_DAY = new ColorRGBA(0.6f, 0.75f, 1f, 1f); // Cor do céu
     }
+
     public static final class Spawning {
         public static final float INTERVAL = 7f; // segundos entre spawns na primeira noite
         public static final float DIFFICULTY_FACTOR = 0.85f; // intervalo × 0.85 por cada dia que passa
@@ -16,14 +20,17 @@ public class WorldConfig {
         public static final float MAX_DIST = 100f; // distância máxima ao jogador
         public static final int ATTEMPTS = 6; // tentativas para encontrar chão válido
         public static final float ALLY_INTERVAL = 25f; // segundos entre spawns de villagers (e de cães) durante o dia
-        public static final int VILLAGER_HEAL = 10; // vida curada ao interagir com um villager
     }
 
-    public static final class Terrain {
+    public static final class World {
         public static final long SEED = 222; // seed para geração do terreno
         public static final int HEIGHT = 256; // altura máxima do terreno em blocos
         public static final int SPAWN_LEVEL = 80; // Altura z onde o jogador vai nascer
-        public static final int RENDER_DISTANCE = 18; // Distância de renderização 
+        public static final int RENDER_DISTANCE = 18; // Distância de renderização
         public static final int COLUMNS_PER_FRAME = 2; // colunas geradas / construídas por frame (evita engasgos)
+    }
+
+    public static final class Crafting {
+        public static final float SMELT_TIME_SECONDS = 5.0f; // Tempo para fundir 1 unidade
     }
 }

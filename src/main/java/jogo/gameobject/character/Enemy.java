@@ -1,9 +1,8 @@
 package jogo.gameobject.character;
 
-public abstract class Enemy extends Npc {
+import static jogo.config.MobConfig.Enemy.*;
 
-    private static final float KNOCKBACK_HORIZONTAL = 9f;  // velocidade horizontal do empurrão (m/s)
-    private static final float KNOCKBACK_VERTICAL = 3.75f; // velocidade do saltinho (m/s)
+public abstract class Enemy extends Npc {
 
     private final int attackDamage;
     private final float attackRange;
