@@ -6,9 +6,11 @@ import jogo.WorldConfig;
 import jogo.engine.GameRegistry;
 import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
+import jogo.gameobject.character.Ally;
 import jogo.gameobject.character.BabyZombie;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
+import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
@@ -26,6 +28,8 @@ public class NpcAppState extends BaseAppState {
     private final List<Npc> npcs = new ArrayList<>(); // Lista de NPCs ativos no jogo
     private WorldQuery groundHeightProvider; // Interface para consulta de informações do mundo
     private float spawnTimer = WorldConfig.Spawning.INTERVAL; // tempo até ao próximo spawn de zombie
+    private float villagerSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo villager
+    private float dogSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo cão
 
     // Construtor
     public NpcAppState(GameRegistry registry, PlayerAppState playerState, WorldAppState worldState) {
@@ -70,6 +74,13 @@ public class NpcAppState extends BaseAppState {
                 it.remove();
                 continue;
             }
+            if (npc instanceof Dog dog && dog.isTamed()) {
+                dog.setTarget(findZombieTarget(dog));
+            } else if (npc instanceof Villager villager) {
+                villager.setThreat(findThreat(villager));
+            } else if (npc instanceof Zombie zombie) {
+                zombie.setTarget(findAllyTarget(zombie));
+            }
             npc.updateAI(tpf, playerState.getPlayer(), groundHeightProvider);
         }
 
@@ -84,7 +95,85 @@ public class NpcAppState extends BaseAppState {
                 trySpawnZombie();
                 spawnTimer = dayNight.getSpawnInterval();
             }
+        } else if (dayNight != null) {
+            // Spawn de villagers e cães: só de dia, com a mesma taxa (timers independentes)
+            villagerSpawnTimer -= tpf;
+            if (villagerSpawnTimer <= 0f) {
+                trySpawnAlly(new Villager());
+                villagerSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL;
+            }
+            dogSpawnTimer -= tpf;
+            if (dogSpawnTimer <= 0f) {
+                trySpawnAlly(new Dog());
+                dogSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL;
+            }
         }
+    }
+
+    // Zombie vivo mais próximo do cão, entre os que estão perto do jogador (null se nenhum)
+    private Zombie findZombieTarget(Dog dog) {
+        Vec3 p = playerState.getPlayer().getPosition();
+        float maxDistSq = Dog.getDetectDist() * Dog.getDetectDist();
+        Zombie best = null;
+        float bestDistSq = Float.MAX_VALUE;
+        for (Npc npc : npcs) {
+            if (!(npc instanceof Zombie zombie) || zombie.isDead()) continue;
+            float pdx = zombie.getPosition().x - p.x;
+            float pdz = zombie.getPosition().z - p.z;
+            if (pdx * pdx + pdz * pdz > maxDistSq) continue;
+            float ddx = zombie.getPosition().x - dog.getPosition().x;
+            float ddz = zombie.getPosition().z - dog.getPosition().z;
+            float d = ddx * ddx + ddz * ddz;
+            if (d < bestDistSq) {
+                bestDistSq = d;
+                best = zombie;
+            }
+        }
+        return best;
+    }
+
+    // Zombie vivo mais próximo do villager, dentro da distância de fuga (null se nenhum)
+    private Zombie findThreat(Villager villager) {
+        Vec3 v = villager.getPosition();
+        float maxDist = Villager.getFleeDist();
+        float bestDistSq = maxDist * maxDist;
+        Zombie best = null;
+        for (Npc npc : npcs) {
+            if (!(npc instanceof Zombie zombie) || zombie.isDead()) continue;
+            float dx = zombie.getPosition().x - v.x;
+            float dz = zombie.getPosition().z - v.z;
+            float d = dx * dx + dz * dz;
+            if (d < bestDistSq) {
+                bestDistSq = d;
+                best = zombie;
+            }
+        }
+        return best;
+    }
+
+    // Aliado vivo mais próximo do zombie (cão domado ou qualquer villager), se estiver
+    // mais perto do que o jogador (null = atacar o jogador)
+    private Ally findAllyTarget(Zombie zombie) {
+        Vec3 z = zombie.getPosition();
+        Vec3 p = playerState.getPlayer().getPosition();
+        float pdx = p.x - z.x;
+        float pdz = p.z - z.z;
+        float maxDist = Zombie.getAllyDetectDist();
+        float bestDistSq = Math.min(maxDist * maxDist, pdx * pdx + pdz * pdz);
+        Ally best = null;
+        for (Npc npc : npcs) {
+            if (!(npc instanceof Ally ally) || ally.isDead()) continue;
+            boolean isTarget = ally instanceof Villager || (ally instanceof Dog && ally.isTamed());
+            if (!isTarget) continue;
+            float dx = ally.getPosition().x - z.x;
+            float dz = ally.getPosition().z - z.z;
+            float d = dx * dx + dz * dz;
+            if (d < bestDistSq) {
+                bestDistSq = d;
+                best = ally;
+            }
+        }
+        return best;
     }
 
     // Colisões entre NPCs: se dois estiverem mais próximos (no plano XZ) do que a
@@ -124,8 +213,8 @@ public class NpcAppState extends BaseAppState {
         }
     }
 
-    // Tenta criar um zombie à volta do jogador, em chão firme e fora de água
-    private void trySpawnZombie() {
+    // Procura uma posição à volta do jogador, em chão firme e fora de água (null se falhar)
+    private Vec3 findSpawnPosition() {
         Vec3 p = playerState.getPlayer().getPosition();
         for (int i = 0; i < WorldConfig.Spawning.ATTEMPTS; i++) {
             double ang = Math.random() * Math.PI * 2;
@@ -138,13 +227,32 @@ public class NpcAppState extends BaseAppState {
             if (y < 0) continue; // coluna ainda não carregada
             if (worldState.getBlockAt(x, y + 1, z) == VoxelPalette.WATER_ID) continue; // não nasce na água
 
-            boolean baby = Math.random() < WorldConfig.Spawning.BABY_CHANCE;
-            Zombie zombie = baby ? new BabyZombie() : new Zombie();
-            zombie.setPosition(x + 0.5f, y + 1f, z + 0.5f);
-            addNpc(zombie);
-            System.out.println("[Spawn] " + (baby ? "BabyZombie" : "Zombie") + " em (" + x + ", " + (y + 1) + ", " + z + ")");
-            return;
+            return new Vec3(x + 0.5f, y + 1f, z + 0.5f);
         }
+        return null;
+    }
+
+    // Coloca o NPC numa posição de spawn válida e adiciona-o ao jogo
+    private void spawnAt(Npc npc, Vec3 pos) {
+        npc.setPosition(pos.x, pos.y, pos.z);
+        addNpc(npc);
+        System.out.println("[Spawn] " + npc.getName() + " em (" + (int) Math.floor(pos.x) + ", " + (int) pos.y
+                + ", " + (int) Math.floor(pos.z) + ")");
+    }
+
+    // Tenta criar um zombie à volta do jogador
+    private void trySpawnZombie() {
+        Vec3 pos = findSpawnPosition();
+        if (pos == null) return;
+        boolean baby = Math.random() < WorldConfig.Spawning.BABY_CHANCE;
+        spawnAt(baby ? new BabyZombie() : new Zombie(), pos);
+    }
+
+    // Tenta criar um aliado (villager ou cão) à volta do jogador
+    private void trySpawnAlly(Npc ally) {
+        Vec3 pos = findSpawnPosition();
+        if (pos == null) return;
+        spawnAt(ally, pos);
     }
 
     // Remove todos os zombies (usado quando o jogador morre)

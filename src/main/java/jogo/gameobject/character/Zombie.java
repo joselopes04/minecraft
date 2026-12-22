@@ -15,7 +15,19 @@ public class Zombie extends Enemy {
     private static final float MIN_GROAN_INTERVAL = 3.0f;
     private static final float MAX_GROAN_INTERVAL = 12.0f;
 
+    private static final float ALLY_DETECT_DIST = 10f; // distância a que um aliado (villager ou cão domado) passa a ser alvo
+
     private float groanTimer = randomGroanInterval();
+    private Character target; // alvo alternativo ao jogador (villager ou cão domado), definido pelo NpcAppState
+
+    public static float getAllyDetectDist() {
+        return ALLY_DETECT_DIST;
+    }
+
+    // Define um alvo que não o jogador (null = atacar o jogador)
+    public void setTarget(Character target) {
+        this.target = target;
+    }
 
     public enum Sound {
         NONE, GROAN, ATTACK
@@ -75,12 +87,13 @@ public class Zombie extends Enemy {
             return;
         updateCooldown(tpf);
 
-        float distance = distanceTo(player);
+        Character victim = (target != null && target.isAlive()) ? target : player;
+        float distance = distanceTo(victim);
         boolean alreadyChasing = state == State.CHASING || state == State.ATTACKING;
         boolean shouldChase = alreadyChasing ? distance <= LOSE_DIST : distance <= DETECT_DIST;
 
         if (shouldChase) {
-            chase(tpf, player, world, distance);
+            chase(tpf, victim, world, distance);
         } else {
             if (alreadyChasing) {
                 resetWanderingHere(); // perdeu o jogador: recomeça a vaguear aqui
