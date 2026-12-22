@@ -20,5 +20,15 @@ public class RenderIndex {
     public synchronized GameObject lookup(Spatial spatial) {
         return bySpatial.get(spatial);
     }
+
+    // GameObject dono do spatial: sobe pelos pais até encontrar um registado
+    // (o raio acerta numa geometria do modelo, mas quem está registado é o nó do topo)
+    public synchronized GameObject lookupHierarchy(Spatial spatial) {
+        for (Spatial cur = spatial; cur != null; cur = cur.getParent()) {
+            GameObject obj = bySpatial.get(cur);
+            if (obj != null) return obj;
+        }
+        return null;
+    }
 }
 

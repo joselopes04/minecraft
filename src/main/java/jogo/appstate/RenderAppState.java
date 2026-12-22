@@ -29,6 +29,7 @@ import jogo.gameobject.character.Player;
 import jogo.gameobject.character.Zombie;
 import jogo.gameobject.item.Item;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -168,6 +169,7 @@ public class RenderAppState extends BaseAppState {
         if (obj instanceof Zombie zombie && !zombie.isDead()) {
             return switch (zombie.consumeSound()) {
                 case GROAN -> "Sounds/zombie/groan.ogg";
+                case ATTACK -> "Sounds/zombie/attack.ogg";
                 default -> null;
             };
         }
@@ -233,6 +235,7 @@ public class RenderAppState extends BaseAppState {
             @Override
             public void visit(Geometry g) {
                 Material old = g.getMaterial(); // Preserva a textura e a cor do material antigo
+                if (old == null) return; // geometria sem material: ignora-a em vez de descartar o modelo todo
 
                 MatParam texParam = old.getParam("BaseColorMap");
                 if (texParam == null) {
@@ -278,7 +281,8 @@ public class RenderAppState extends BaseAppState {
             gameNode = null;
         }
         instances.clear();
-        entitySounds.clear();
+        // Para e desliga da cena todos os sons ativos (cópia das chaves: cleanupSounds remove do mapa)
+        new ArrayList<>(entitySounds.keySet()).forEach(this::cleanupSounds);
     }
 
     @Override

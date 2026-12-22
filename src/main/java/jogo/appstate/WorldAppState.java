@@ -202,14 +202,14 @@ public class WorldAppState extends BaseAppState {
                     .orElse(6f);
 
             Spatial gameObjects = rootNode.getChild("GameObjects");
-            if (gameObjects != null) {
+            if (gameObjects != null && renderIndex != null) {
                 Ray ray = new Ray(cam.getLocation(), cam.getDirection().normalize());
                 ray.setLimit(6f);
                 CollisionResults results = new CollisionResults();
                 gameObjects.collideWith(ray, results);
                 if (results.size() > 0 && results.getClosestCollision().getDistance() <= maxEntityDist) {
                     Spatial hitSpatial = results.getClosestCollision().getGeometry();
-                    GameObject obj = findRegistered(hitSpatial);
+                    GameObject obj = renderIndex.lookupHierarchy(hitSpatial);
                     if (obj instanceof Npc npc) {
                         Vector3f camDir = cam.getDirection();
                         npc.hit(damage, camDir.x, camDir.z);
@@ -219,7 +219,7 @@ public class WorldAppState extends BaseAppState {
                         if (isSword && gameObjects instanceof Node goNode) {
                             Vector3f hitPoint = results.getClosestCollision().getContactPoint();
                             for (Spatial child : goNode.getChildren()) {
-                                GameObject other = findRegistered(child);
+                                GameObject other = renderIndex.lookupHierarchy(child);
                                 if (other instanceof Npc otherNpc && !(otherNpc instanceof Ally) && otherNpc != npc) {
                                     if (child.getWorldTranslation().distance(hitPoint) <= 3.0f) {
                                         otherNpc.hit(damage, camDir.x, camDir.z);
@@ -449,19 +449,6 @@ public class WorldAppState extends BaseAppState {
      */
     private boolean overlapsPlayer(int bx, int by, int bz) {
         return playerAppState != null && playerAppState.overlapsBlock(bx, by, bz);
-    }
-
-    private GameObject findRegistered(Spatial s) {
-        if (renderIndex == null)
-            return null;
-        Spatial cur = s;
-        while (cur != null) {
-            GameObject obj = renderIndex.lookup(cur);
-            if (obj != null)
-                return obj;
-            cur = cur.getParent();
-        }
-        return null;
     }
 
     @Override
