@@ -88,4 +88,9 @@ public class Dog extends Ally {
     protected void onHit() {
         pendingSound = Sound.CRY;
     }
+
+    @Override
+    public String getModelPath() {
+        return "Models/wolf.gltf";
+    }
 }

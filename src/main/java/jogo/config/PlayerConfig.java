@@ -3,9 +3,12 @@ package jogo.config;
 import com.jme3.math.Vector3f;
 
 // Parâmetros do jogador: movimento, física, combate e interação
-public class PlayerConfig {
+public final class PlayerConfig {
+    private PlayerConfig() {} // só constantes: não se instancia
+
 
     public static final class Movement {
+        private Movement() {}
         public static final float MOVE_SPEED = 4.5f; // m/s
         public static final float SPRINT_MULTIPLIER = 1.5f;
         public static final float MOUSE_SENSITIVITY = 30f; // degrees per mouse analog unit
@@ -22,6 +25,7 @@ public class PlayerConfig {
     }
 
     public static final class Physics {
+        private Physics() {}
         public static final Vector3f GRAVITY_GROUND = new Vector3f(0, -28f, 0); // gravidade em terra estilo Minecraft (~1.25 blocos de salto, ~0.6s no ar)
         public static final Vector3f GRAVITY_WATER = new Vector3f(0, -12f, 0); // gravidade na água
         public static final float PLAYER_MASS = 80f;          // massa do PlayerCharacterControl
@@ -29,6 +33,7 @@ public class PlayerConfig {
     }
 
     public static final class Combat {
+        private Combat() {}
         public static final int MAX_HEALTH = 100;
         /** Percentagem máxima de dano que a armadura pode absorver. */
         public static final float MAX_ARMOR_REDUCTION = 0.8f;
@@ -37,6 +42,7 @@ public class PlayerConfig {
     }
 
     public static final class Interaction {
+        private Interaction() {}
         public static final float REACH = 5.5f; // Alcance máximo do raio de interação em metros
     }
 }

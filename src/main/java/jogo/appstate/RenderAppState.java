@@ -23,12 +23,9 @@ import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.framework.math.Vec3;
 import jogo.gameobject.GameObject;
-import jogo.gameobject.character.BabyZombie;
-import jogo.gameobject.character.ZombieVillager;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Player;
-import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
 import jogo.gameobject.item.Item;
 
@@ -196,16 +193,9 @@ public class RenderAppState extends BaseAppState {
             Geometry g = new Geometry(obj.getName(), new Cylinder(16, 16, 0.35f, 1.4f, true));
             g.setMaterial(colored(ColorRGBA.Green));
             return g;
-        } else if (obj instanceof Dog) {
-            return loadModelWithFallback(obj, "Models/wolf.gltf");
-        } else if (obj instanceof Villager) {
-            return loadModelWithFallback(obj, "Models/villager.gltf");
-        } else if (obj instanceof ZombieVillager) {
-            return loadModelWithFallback(obj, "Models/zombie_villager.gltf");
-        } else if (obj instanceof BabyZombie) {
-            return loadModelWithFallback(obj, "Models/babyZombie.gltf"); 
-        } else if (obj instanceof Zombie) {
-            return loadModelWithFallback(obj, "Models/zombie.gltf");
+        } else if (obj instanceof Npc npc) {
+            // Cada NPC sabe qual é o seu modelo (polimorfismo)
+            return loadModelWithFallback(obj, npc.getModelPath());
         } else if (obj instanceof Item) {
             Geometry g = new Geometry(obj.getName(), new Box(0.3f, 0.3f, 0.3f));
             g.setMaterial(colored(ColorRGBA.Yellow));

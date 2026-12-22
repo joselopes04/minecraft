@@ -3,8 +3,11 @@ package jogo.config;
 import com.jme3.math.ColorRGBA;
 
 // Este ficheiro contém constantes gerais do mundo: ciclo dia/noite, spawns, dimensões e crafting
-public class WorldConfig {
+public final class WorldConfig {
+    private WorldConfig() {} // só constantes: não se instancia
+
     public static final class DayNight {
+        private DayNight() {}
         public static final float CYCLE_SECONDS = 300f; // Duração do ciclo dia e noite 5min
         public static final float MIN_BRIGHTNESS = 0.05f; // luminosidade mínima
         public static final float NIGHT_THRESHOLD = 0.25f; // abaixo disto é noite
@@ -12,6 +15,7 @@ public class WorldConfig {
     }
 
     public static final class Spawning {
+        private Spawning() {}
         public static final float INTERVAL = 7f; // segundos entre spawns na primeira noite
         public static final float DIFFICULTY_FACTOR = 0.85f; // intervalo × 0.85 por cada dia que passa
         public static final float MIN_INTERVAL = 1.5f; // intervalo mínimo
@@ -23,11 +27,13 @@ public class WorldConfig {
     }
 
     public static final class Lava {
+        private Lava() {}
         public static final int DAMAGE = 10; // vida perdida de cada vez que a lava queima
         public static final float DAMAGE_INTERVAL = 0.5f; // segundos entre queimaduras
     }
 
     public static final class World {
+        private World() {}
         public static final long SEED = 222; // seed para geração do terreno
         public static final int HEIGHT = 256; // altura máxima do terreno em blocos
         public static final int SPAWN_LEVEL = 80; // Altura z onde o jogador vai nascer
@@ -36,6 +42,7 @@ public class WorldConfig {
     }
 
     public static final class Crafting {
+        private Crafting() {}
         public static final float SMELT_TIME_SECONDS = 5.0f; // Tempo para fundir 1 unidade
     }
 }

@@ -38,7 +38,7 @@ import jogo.voxel.Chunk;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
-import jogo.voxel.terrainGenerator.TerrainGenerator;
+import jogo.voxel.terrain.TerrainGenerator;
 
 public class WorldAppState extends BaseAppState {
 

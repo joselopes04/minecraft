@@ -3,8 +3,8 @@ package jogo.voxel;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.scene.Node;
 
-import jogo.voxel.terrainGenerator.Biome;
-import jogo.voxel.terrainGenerator.TerrainGenerator;
+import jogo.voxel.terrain.Biome;
+import jogo.voxel.terrain.TerrainGenerator;
 
 /** Uma coluna vertical de chunks (toda a altura do mundo) na posição (cx, cz). */
 public class ChunkColumn {

@@ -1,4 +1,4 @@
-package jogo.voxel.terrainGenerator;
+package jogo.voxel.terrain;
 
 import java.util.Random;
 

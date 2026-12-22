@@ -1,10 +1,13 @@
 package jogo.config;
 
 // Parâmetros dos NPCs (inimigos e aliados)
-public class MobConfig {
+public final class MobConfig {
+    private MobConfig() {} // só constantes: não se instancia
+
 
     // Configurações padrão para o comportamento de wandering (todos os NPCs)
     public static final class Npc {
+        private Npc() {}
         public static final float DEFAULT_WANDER_SPEED = 2.0f;
         public static final float DEFAULT_WANDER_RADIUS = 3.5f;
         public static final float DEFAULT_MAX_JUMP = 1.5f;
@@ -13,11 +16,13 @@ public class MobConfig {
     }
 
     public static final class Enemy {
+        private Enemy() {}
         public static final float KNOCKBACK_HORIZONTAL = 9f;  // velocidade horizontal do empurrão (m/s)
         public static final float KNOCKBACK_VERTICAL = 3.75f; // velocidade do saltinho (m/s)
     }
 
     public static final class Zombie {
+        private Zombie() {}
         public static final int MAX_HEALTH = 100;
         public static final int ATTACK_DAMAGE = 10;
         public static final float ATTACK_RANGE = 1.6f;
@@ -31,11 +36,13 @@ public class MobConfig {
     }
 
     public static final class BabyZombie {
+        private BabyZombie() {}
         public static final float CHASE_SPEED = 4.5f;
     }
 
     // Aliados (villager, cão...): comportamento de seguir o jogador
     public static final class Ally {
+        private Ally() {}
         public static final float FOLLOW_SPEED = 6.5f;
         public static final float START_FOLLOW_DIST = 10f;
         public static final float STOP_DIST = 2f;
@@ -43,6 +50,7 @@ public class MobConfig {
     }
 
     public static final class Dog {
+        private Dog() {}
         public static final int MAX_HEALTH = 80;
         public static final int ATTACK_DAMAGE = 15;
         public static final float ATTACK_RANGE = 1.6f;
@@ -54,6 +62,7 @@ public class MobConfig {
     }
 
     public static final class Villager {
+        private Villager() {}
         public static final int MAX_HEALTH = 60;
         public static final int HEAL = 10; // vida curada ao interagir com um villager
         public static final float FLEE_DIST = 8f; // distância a que começa a fugir de um zombie
