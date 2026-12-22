@@ -5,7 +5,7 @@ import static jogo.config.MobConfig.BabyZombie.*;
 public class BabyZombie extends Zombie {
 
     public BabyZombie() {
-        super("Baby Zombie");
+        super("Baby Zombie", ATTACK_DAMAGE, ATTACK_COOLDOWN); // mais fraco, mas ataca mais depressa
     }
 
     @Override
