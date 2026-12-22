@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
@@ -138,6 +139,8 @@ public class HudAppState extends BaseAppState {
 
     // Cache de materiais de textura para ícones de itens
     private final Map<String, Material> itemIconMaterials = new HashMap<>();
+    private final Map<ColorRGBA, Material> colorMaterials = new HashMap<>();
+    private static final ColorRGBA DURABILITY_BG = new ColorRGBA(0.05f, 0.05f, 0.05f, 0.9f);
 
     public HudAppState(Node guiNode, AssetManager assetManager, InputAppState input, Player player) {
         this.guiNode = guiNode;
@@ -377,6 +380,31 @@ public class HudAppState extends BaseAppState {
      * ou da hotbar, permitindo pegar, largar, dividir e empilhar itens ao estilo
      * Minecraft.
      */
+    /**
+     * Clique no slot de resultado de uma grelha de crafting (mesa ou inventário pessoal):
+     * fabrica o item para a mão, ou junta-o ao que já está na mão se for do mesmo tipo e couber.
+     * @param craft     consome os ingredientes e devolve o item fabricado
+     * @param findMatch calcula o próximo resultado com o que sobrou na grelha
+     */
+    private void handleCraftingResultClick(Container grid, Item slotItem, int resultSlot,
+            Function<Container, Item> craft, Function<Container, Item> findMatch) {
+        if (slotItem == null) return;
+        if (heldItem == null) {
+            heldItem = craft.apply(grid);
+        } else if (heldItem.canStackWith(slotItem)
+                && heldItem.getQuantity() + slotItem.getQuantity() <= heldItem.getMaxStackSize()) {
+            Item crafted = craft.apply(grid);
+            if (crafted != null) {
+                heldItem.addQuantity(crafted.getQuantity());
+            }
+        }
+        // Recalcula o próximo resultado caso ainda sobrem ingredientes na grelha
+        grid.setItem(resultSlot, findMatch.apply(grid));
+        showContainerUI(grid);
+        forceRebuildHotbar();
+        rebuildHeldItemUI();
+    }
+
     private void handleInventoryClick(Container openContainer, boolean isLeftClick) {
         if (getApplication() == null)
             return;
@@ -396,41 +424,14 @@ public class HudAppState extends BaseAppState {
                 && openContainer.getSize() == FurnaceBlockType.SIZE;
 
         if (isCraftingTable && targetContainer == openContainer && slotIdx == CraftingTableBlockType.RESULT_SLOT) {
-            if (slotItem != null) {
-                if (heldItem == null) {
-                    heldItem = CraftingManager.craft(openContainer);
-                } else if (heldItem.canStackWith(slotItem)
-                        && heldItem.getQuantity() + slotItem.getQuantity() <= heldItem.getMaxStackSize()) {
-                    Item crafted = CraftingManager.craft(openContainer);
-                    if (crafted != null) {
-                        heldItem.addQuantity(crafted.getQuantity());
-                    }
-                }
-                // Recalcula o próximo resultado caso ainda sobrem ingredientes na grelha
-                openContainer.setItem(CraftingTableBlockType.RESULT_SLOT, CraftingManager.findMatch(openContainer));
-                showContainerUI(openContainer);
-                forceRebuildHotbar();
-                rebuildHeldItemUI();
-            }
+            handleCraftingResultClick(openContainer, slotItem, CraftingTableBlockType.RESULT_SLOT,
+                    CraftingManager::craft, CraftingManager::findMatch);
             return; // Impede colocar itens manualmente no slot 9
         }
 
         if (isPersonalInventory && targetContainer == openContainer && slotIdx == Player.CRAFT_RESULT_SLOT) {
-            if (slotItem != null) {
-                if (heldItem == null) {
-                    heldItem = CraftingManager.craftFromInventory(openContainer);
-                } else if (heldItem.canStackWith(slotItem)
-                        && heldItem.getQuantity() + slotItem.getQuantity() <= heldItem.getMaxStackSize()) {
-                    Item crafted = CraftingManager.craftFromInventory(openContainer);
-                    if (crafted != null) {
-                        heldItem.addQuantity(crafted.getQuantity());
-                    }
-                }
-                openContainer.setItem(Player.CRAFT_RESULT_SLOT, CraftingManager.findInventoryMatch(openContainer));
-                showContainerUI(openContainer);
-                forceRebuildHotbar();
-                rebuildHeldItemUI();
-            }
+            handleCraftingResultClick(openContainer, slotItem, Player.CRAFT_RESULT_SLOT,
+                    CraftingManager::craftFromInventory, CraftingManager::findInventoryMatch);
             return; // Impede colocar itens manualmente no slot de resultado do inventário
         }
 
@@ -1086,10 +1087,7 @@ public class HudAppState extends BaseAppState {
 
             // Fundo escuro da barra
             Geometry bgBar = new Geometry("DurabilityBG", new Quad(barW, barH));
-            Material bgBarMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-            bgBarMat.setColor("Color", new ColorRGBA(0.05f, 0.05f, 0.05f, 0.9f));
-            bgBarMat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
-            bgBar.setMaterial(bgBarMat);
+            bgBar.setMaterial(getColorMaterial(DURABILITY_BG));
             bgBar.setLocalTranslation(bx, by, zBase + 2);
             parent.attachChild(bgBar);
 
@@ -1100,12 +1098,24 @@ public class HudAppState extends BaseAppState {
                     : (durabilityRatio > 0.25f ? ColorRGBA.Yellow : ColorRGBA.Red);
 
             Geometry fillBar = new Geometry("DurabilityFill", new Quad(fillW, barH));
-            Material fillBarMat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-            fillBarMat.setColor("Color", barColor);
-            fillBar.setMaterial(fillBarMat);
+            fillBar.setMaterial(getColorMaterial(barColor));
             fillBar.setLocalTranslation(bx, by, zBase + 3);
             parent.attachChild(fillBar);
         }
+    }
+
+    /** Material Unshaded de cor sólida, criado uma vez por cor e reutilizado (ex. barras de durabilidade). */
+    private Material getColorMaterial(ColorRGBA color) {
+        Material mat = colorMaterials.get(color);
+        if (mat == null) {
+            mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+            mat.setColor("Color", color);
+            if (color.a < 1f) {
+                mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
+            }
+            colorMaterials.put(color.clone(), mat); // cópia: a chave não pode mudar depois
+        }
+        return mat;
     }
 
     /**
