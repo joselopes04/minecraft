@@ -10,24 +10,18 @@ import java.util.Map;
 import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
 import com.jme3.asset.AssetManager;
-import com.jme3.asset.AssetNotFoundException;
 import com.jme3.bullet.PhysicsSpace;
 import com.jme3.bullet.control.RigidBodyControl;
 import com.jme3.collision.CollisionResults;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
 import com.jme3.light.PointLight;
-import com.jme3.material.Material;
-import com.jme3.material.RenderState;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
-import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
-import com.jme3.scene.shape.Box;
-import com.jme3.texture.Texture;
 
 import jogo.WorldConfig;
 import jogo.engine.RenderIndex;
@@ -72,6 +66,7 @@ public class WorldAppState extends BaseAppState {
 
     // Itens dropados no chão
     private final List<DroppedItem> droppedItems = new ArrayList<>();
+    private DropVisualFactory dropVisuals;
 
     // Temporizador para queimar itens na lava em sequência
     private float lavaBurnCooldown = 0f;
@@ -127,10 +122,11 @@ public class WorldAppState extends BaseAppState {
         voxelWorld = new VoxelWorld(assetManager, WorldConfig.Terrain.HEIGHT, generator);
         if (save != null) {
             voxelWorld.importColumns(save.columns());
-            voxelWorld.getContainers().putAll(save.containers());
+            voxelWorld.importContainers(save.containers());
             save = null; // liberta a memória dos blocos
         }
         worldNode.attachChild(voxelWorld.getNode());
+        dropVisuals = new DropVisualFactory(assetManager, voxelWorld.getPalette());
     }
 
     // Ajusta as luzes do mundo à luminosidade do ciclo dia/noite (1 = dia)
@@ -185,6 +181,13 @@ public class WorldAppState extends BaseAppState {
 
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
         updateDroppedItems(tpf);
+
+        if (voxelWorld.updateFurnaces(tpf)) { // alguma fornalha acendeu ou apagou
+            voxelWorld.rebuildDirtyChunks(physicsSpace);
+            if (playerAppState != null) playerAppState.refreshPhysics();
+        }
+
+        if (input != null && input.consumeDropRequested()) dropSelectedItem();
 
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
             Item held = (playerAppState != null && playerAppState.getPlayer() != null)
@@ -315,8 +318,7 @@ public class WorldAppState extends BaseAppState {
     }
 
     /**
-     * Larga 1 unidade do item selecionado na hotbar à frente do jogador.
-     * Pode ser chamado a partir de uma tecla (ex.: Q).
+     * Larga 1 unidade do item selecionado na hotbar à frente do jogador (tecla Q).
      */
     public void dropSelectedItem() {
         if (playerAppState == null || playerAppState.getPlayer() == null) return;
@@ -330,34 +332,23 @@ public class WorldAppState extends BaseAppState {
             player.getHotbar().setItem(player.getSelectedSlot(), null);
         }
 
+        throwInFront(dropped);
+    }
+
+    /** Atira o item para a frente do jogador. */
+    private void throwInFront(Item item) {
         Vector3f spawnPos = cam.getLocation().add(cam.getDirection().mult(0.8f));
         Vector3f velocity = cam.getDirection().normalize().mult(5f);
         velocity.y = Math.max(velocity.y, 1.5f);
-        spawnDrop(dropped, spawnPos, velocity);
+        spawnDrop(item, spawnPos, velocity);
     }
 
     private void spawnDrop(Item item, Vector3f pos, Vector3f initialVelocity) {
         if (dropsNode == null || item == null) return;
-        Geometry geom = new Geometry("Drop_" + item.getName(), new Box(0.15f, 0.15f, 0.15f));
-        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
-        String texPath = item.getTexturePath();
-        if (texPath != null) {
-            try {
-                Texture tex = assetManager.loadTexture(texPath);
-                tex.setMagFilter(Texture.MagFilter.Nearest);
-                tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
-                mat.setTexture("ColorMap", tex);
-                mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
-            } catch (AssetNotFoundException e) {
-                mat.setColor("Color", ColorRGBA.Yellow);
-            }
-        } else {
-            mat.setColor("Color", ColorRGBA.Yellow);
-        }
-        geom.setMaterial(mat);
-        geom.setLocalTranslation(pos);
-        dropsNode.attachChild(geom);
-        droppedItems.add(new DroppedItem(item, geom, initialVelocity));
+        Spatial visual = dropVisuals.create(item);
+        visual.setLocalTranslation(pos);
+        dropsNode.attachChild(visual);
+        droppedItems.add(new DroppedItem(item, visual, initialVelocity));
     }
 
     private void updateDroppedItems(float tpf) {
@@ -416,47 +407,40 @@ public class WorldAppState extends BaseAppState {
 
     private void handleBucketInteraction(Player player, BucketItem bucket) {
         if (bucket.getContent() == BucketItem.Content.EMPTY) {
-            // Tenta apanhar um líquido (água ou lava)
-            var liquidHit = voxelWorld.pickFirstLiquid(cam, 6f);
-            liquidHit.ifPresent(cell -> {
-                VoxelBlockType targetType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
-                if (targetType == null) return;
-                String name = targetType.getName().toLowerCase();
-                BucketItem.Content filled = null;
-                if (name.contains("water")) {
-                    filled = BucketItem.Content.WATER_ID;
-                } else if (name.contains("lava")) {
-                    filled = BucketItem.Content.LAVA_ID;
-                }
-                if (filled != null && voxelWorld.breakAt(cell.x(), cell.y(), cell.z())) {
-                    removeBlockLight(cell.x(), cell.y(), cell.z());
-                    voxelWorld.rebuildDirtyChunks(physicsSpace);
-                    playerAppState.refreshPhysics();
-
-                    bucket.addQuantity(-1);
-                    BucketItem filledBucket = new BucketItem(filled);
-                    if (bucket.getQuantity() <= 0) {
-                        player.getHotbar().setItem(player.getSelectedSlot(), filledBucket);
-                    } else {
-                        player.collectItem(filledBucket);
-                    }
-                }
-            });
+            voxelWorld.pickFirstLiquid(cam, 6f).ifPresent(cell -> fillBucket(player, bucket, cell));
         } else {
-            // Despeja o líquido do balde no bloco adjacente
-            var target = voxelWorld.pickPlaceTarget(cam, 6f);
-            target.ifPresent(cell -> {
-                int liquidId = bucket.getContent().blockId;
-                if (liquidId >= 0 && voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), (byte) liquidId)) {
-                    if (bucket.getContent() == BucketItem.Content.LAVA_ID) {
-                        addBlockLight(cell.x(), cell.y(), cell.z(), new ColorRGBA(1.0f, 0.35f, 0.05f, 1f), 8f);
-                    }
-                    voxelWorld.rebuildDirtyChunks(physicsSpace);
-                    playerAppState.refreshPhysics();
-                    player.getHotbar().setItem(player.getSelectedSlot(), new BucketItem(BucketItem.Content.EMPTY));
-                }
-            });
+            voxelWorld.pickPlaceTarget(cam, 6f).ifPresent(cell -> emptyBucket(player, bucket, cell));
         }
+    }
+
+    /** Apanha o líquido da célula e troca um balde vazio por um cheio. */
+    private void fillBucket(Player player, BucketItem bucket, BlockPos cell) {
+        BucketItem.Content content = BucketItem.Content.fromBlockId(voxelWorld.getBlock(cell.x(), cell.y(), cell.z()));
+        if (content == BucketItem.Content.EMPTY || !voxelWorld.takeLiquidAt(cell.x(), cell.y(), cell.z())) return;
+
+        removeBlockLight(cell.x(), cell.y(), cell.z());
+        voxelWorld.applyGravity(cell.x(), cell.y() + 1, cell.z()); // areia por cima do líquido cai
+        voxelWorld.rebuildDirtyChunks(physicsSpace);
+        playerAppState.refreshPhysics();
+
+        bucket.addQuantity(-1);
+        BucketItem filledBucket = new BucketItem(content);
+        if (bucket.getQuantity() <= 0) {
+            player.getHotbar().setItem(player.getSelectedSlot(), filledBucket);
+        } else if (!player.collectItem(filledBucket)) {
+            throwInFront(filledBucket); // inventário cheio: o balde cai no chão em vez de desaparecer
+        }
+    }
+
+    /** Despeja o líquido do balde na célula, só se for ar (não substitui outro líquido). */
+    private void emptyBucket(Player player, BucketItem bucket, BlockPos cell) {
+        if (voxelWorld.getBlock(cell.x(), cell.y(), cell.z()) != VoxelPalette.AIR_ID) return;
+        if (!voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), (byte) bucket.getContent().blockId)) return;
+
+        handleLightOnPlace(cell.x(), cell.y(), cell.z(), voxelWorld.getBlockType(cell.x(), cell.y(), cell.z()));
+        voxelWorld.rebuildDirtyChunks(physicsSpace);
+        playerAppState.refreshPhysics();
+        player.getHotbar().setItem(player.getSelectedSlot(), new BucketItem(BucketItem.Content.EMPTY));
     }
 
     /**
@@ -589,6 +573,14 @@ public class WorldAppState extends BaseAppState {
 
     @Override
     protected void onDisable() {
+    }
+
+    /** A personagem com os pés nesta posição está dentro de lava (pés ou corpo)? */
+    public boolean isInLava(float x, float y, float z) {
+        int bx = (int) Math.floor(x);
+        int bz = (int) Math.floor(z);
+        return getBlockAt(bx, (int) Math.floor(y + 0.2f), bz) == VoxelPalette.LAVA_ID
+                || getBlockAt(bx, (int) Math.floor(y + 1.0f), bz) == VoxelPalette.LAVA_ID;
     }
 
     public byte getBlockAt(int x, int y, int z) {

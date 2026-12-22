@@ -14,6 +14,14 @@ public class BucketItem extends Item {
             this.itemName = itemName;
             this.blockId = blockId;
         }
+
+        /** Conteúdo que corresponde ao bloco líquido indicado, ou EMPTY se o balde não o puder apanhar. */
+        public static Content fromBlockId(int blockId) {
+            for (Content content : values()) {
+                if (content != EMPTY && content.blockId == blockId) return content;
+            }
+            return EMPTY;
+        }
     }
 
     private final Content content;

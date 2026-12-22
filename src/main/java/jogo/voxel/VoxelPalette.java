@@ -235,6 +235,7 @@ public class VoxelPalette {
     public static final byte CHEST_ID          = 90;
     public static final byte CRAFTING_TABLE_ID = 91;
     public static final byte FURNACE_ID        = 92;
+    public static final byte FURNACE_LIT_ID    = 93; // a mesma fornalha, enquanto está acesa
 
     public static VoxelPalette defaultPalette() {
         VoxelPalette p = new VoxelPalette();
@@ -271,7 +272,8 @@ public class VoxelPalette {
         // Interativos
         p.register(CHEST_ID,          new ChestBlockType());
         p.register(CRAFTING_TABLE_ID, new CraftingTableBlockType());
-        p.register(FURNACE_ID,        new FurnaceBlockType());
+        p.register(FURNACE_ID,        new FurnaceBlockType(false));
+        p.register(FURNACE_LIT_ID,    new FurnaceBlockType(true));
         return p;
     }
 }

@@ -1,0 +1,94 @@
+package jogo.inventory;
+
+import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SmeltingManager;
+import jogo.voxel.blocks.FurnaceBlockType;
+
+/**
+ * Contentor da fornalha: além dos 3 slots, guarda o estado da queima e da fundição.
+ * Cada fornalha tem o seu, por isso continua a trabalhar com a janela fechada
+ * e o progresso é gravado com o mundo.
+ */
+public class FurnaceContainer extends Container {
+    private static final long serialVersionUID = 1L;
+
+    private float burnRemaining = 0f;
+    private float maxBurn = 0f;
+    private float smeltProgress = 0f;
+
+    // Muda sempre que os itens mudam por causa da fundição, para a interface saber quando redesenhar
+    private transient int revision = 0;
+
+    public FurnaceContainer() {
+        super(FurnaceBlockType.CONTAINER_TITLE, FurnaceBlockType.SIZE);
+    }
+
+    /** Converte uma fornalha de um save antigo (Container simples), mantendo os itens. */
+    public static FurnaceContainer from(Container old) {
+        FurnaceContainer furnace = new FurnaceContainer();
+        for (int i = 0; i < furnace.getSize(); i++) {
+            furnace.setItem(i, old.getItem(i));
+        }
+        return furnace;
+    }
+
+    /** Avança a combustão e a fundição. */
+    public void tick(float tpf) {
+        burnRemaining = Math.max(0f, burnRemaining - tpf);
+
+        Item input = getItem(FurnaceBlockType.INPUT_SLOT);
+        Item result = getItem(FurnaceBlockType.RESULT_SLOT);
+        Item expected = SmeltingManager.findSmeltResult(input);
+        boolean canOutput = expected != null && (result == null
+                || (result.canStackWith(expected)
+                    && result.getQuantity() + expected.getQuantity() <= result.getMaxStackSize()));
+
+        // Só gasta combustível se houver algo válido para fundir
+        if (canOutput && !isLit()) igniteFuel();
+
+        if (!canOutput || !isLit()) {
+            smeltProgress = 0f;
+            return;
+        }
+
+        smeltProgress += tpf;
+        if (smeltProgress >= SmeltingManager.SMELT_TIME_SECONDS) {
+            smeltProgress = 0f;
+            consumeOne(FurnaceBlockType.INPUT_SLOT, null);
+            if (result == null) {
+                setItem(FurnaceBlockType.RESULT_SLOT, expected);
+            } else {
+                result.addQuantity(expected.getQuantity());
+            }
+            revision++;
+        }
+    }
+
+    private void igniteFuel() {
+        Item fuel = getItem(FurnaceBlockType.FUEL_SLOT);
+        float duration = SmeltingManager.getFuelDuration(fuel);
+        if (duration <= 0f) return;
+
+        burnRemaining = duration;
+        maxBurn = duration;
+        consumeOne(FurnaceBlockType.FUEL_SLOT, SmeltingManager.getFuelRemainder(fuel));
+        revision++;
+    }
+
+    /** Gasta 1 unidade do slot; quando a pilha acaba, fica lá o resto (ou nada, se for null). */
+    private void consumeOne(int slot, Item remainder) {
+        Item item = getItem(slot);
+        item.addQuantity(-1);
+        if (item.getQuantity() <= 0) setItem(slot, remainder);
+    }
+
+    public boolean isLit() { return burnRemaining > 0f; }
+
+    /** Combustível restante, de 0 a 1. */
+    public float getBurnRatio() { return maxBurn > 0f ? burnRemaining / maxBurn : 0f; }
+
+    /** Progresso da fundição atual, de 0 a 1. */
+    public float getSmeltRatio() { return smeltProgress / SmeltingManager.SMELT_TIME_SECONDS; }
+
+    public int getRevision() { return revision; }
+}

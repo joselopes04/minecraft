@@ -9,10 +9,12 @@ import jogo.voxel.VoxelBlockType;
 
 public abstract class LiquidBlockType extends VoxelBlockType {
     private final float opacity;
+    private final ColorRGBA screenTint;
 
-    protected LiquidBlockType(String name, float opacity) {
+    protected LiquidBlockType(String name, float opacity, ColorRGBA screenTint) {
         super(name, false);
         this.opacity = opacity;
+        this.screenTint = screenTint;
     }
 
     @Override
@@ -46,6 +48,11 @@ public abstract class LiquidBlockType extends VoxelBlockType {
             m.getAdditionalRenderState().setDepthWrite(false);
         }
         return m;
+    }
+
+    /** Cor do filtro que cobre o ecrã quando a câmara está dentro do líquido. */
+    public ColorRGBA getScreenTint() {
+        return screenTint;
     }
 
     public boolean isTransparent() {

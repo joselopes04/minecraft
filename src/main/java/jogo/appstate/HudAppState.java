@@ -17,9 +17,11 @@ import com.jme3.material.Material;
 import com.jme3.material.RenderState;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector2f;
+import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
+import com.jme3.scene.Spatial;
 import com.jme3.scene.shape.Quad;
 import com.jme3.texture.Image;
 import com.jme3.texture.Texture;
@@ -35,8 +37,12 @@ import jogo.gameobject.item.Item;
 import jogo.gameobject.item.SmeltingManager;
 import jogo.gameobject.item.ToolItem;
 import jogo.inventory.Container;
+import jogo.inventory.FurnaceContainer;
+import jogo.voxel.VoxelBlockType;
+import jogo.voxel.VoxelWorld;
 import jogo.voxel.blocks.CraftingTableBlockType;
 import jogo.voxel.blocks.FurnaceBlockType;
+import jogo.voxel.blocks.LiquidBlockType;
 
 /**
  * AppState da interface visual (HUD).
@@ -64,16 +70,18 @@ public class HudAppState extends BaseAppState {
 
     private BitmapFont font;
     private BitmapText crosshair;
+    private Geometry liquidOverlay; // filtro de ecrã dentro de água/lava
     private int lastCamW = -1, lastCamH = -1; // última resolução usada para centrar a mira
     private Container lastRenderedContainer = null;
     private Node containerNode;
 
-    // Estado de progresso da fornalha (combustível e fundição)
-    private float furnaceBurnRemaining = 0f;
-    private float furnaceMaxBurn = 0f;
-    private float furnaceSmeltProgress = 0f;
+    // Indicadores da janela da fornalha (o estado está no FurnaceContainer)
+    private static final String FURNACE_ICON = "Textures/Items/furnace.png";
+    private static final String FURNACE_LIT_ICON = "Textures/Items/furnace_lit.png";
+    private int lastFurnaceRevision = -1;
     private Geometry furnaceFlameFill;
     private Geometry furnaceArrowFill;
+    private Geometry furnaceStateIcon;
     // Barra de vida (corações estilo Minecraft)
     private static final int HEART_COUNT = 10;
     private static final float HEART_SIZE = 18f;
@@ -149,6 +157,36 @@ public class HudAppState extends BaseAppState {
         heartFullMat = createHeartMaterial(HEART_MASK[0].length()); // tudo vermelho
         heartHalfMat = createHeartMaterial(HEART_MASK[0].length() / 2 + 1); // metade esquerda
         heartEmptyMat = createHeartMaterial(0); // vazio
+        createLiquidOverlay();
+    }
+
+    /** Cria o filtro de ecrã dos líquidos (escondido), por trás de todo o HUD. */
+    private void createLiquidOverlay() {
+        Material mat = new Material(assetManager, "Common/MatDefs/Misc/Unshaded.j3md");
+        mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
+        liquidOverlay = new Geometry("LiquidOverlay", new Quad(1f, 1f));
+        liquidOverlay.setMaterial(mat);
+        liquidOverlay.setLocalTranslation(0, 0, -1);
+        liquidOverlay.setCullHint(Spatial.CullHint.Always);
+        guiNode.attachChild(liquidOverlay);
+    }
+
+    /** Mostra o filtro com a cor do líquido onde a câmara está, ou esconde-o fora de líquidos. */
+    private void updateLiquidOverlay(Camera cam) {
+        WorldAppState world = getState(WorldAppState.class);
+        VoxelWorld voxelWorld = world != null ? world.getVoxelWorld() : null;
+        if (voxelWorld != null) {
+            Vector3f eyes = cam.getLocation();
+            VoxelBlockType block = voxelWorld.getBlockType((int) Math.floor(eyes.x),
+                    (int) Math.floor(eyes.y), (int) Math.floor(eyes.z));
+            if (block instanceof LiquidBlockType liquid) {
+                liquidOverlay.getMaterial().setColor("Color", liquid.getScreenTint());
+                liquidOverlay.setLocalScale(cam.getWidth(), cam.getHeight(), 1f);
+                liquidOverlay.setCullHint(Spatial.CullHint.Inherit);
+                return;
+            }
+        }
+        liquidOverlay.setCullHint(Spatial.CullHint.Always);
     }
 
     private void centerCrosshair() {
@@ -171,6 +209,8 @@ public class HudAppState extends BaseAppState {
             lastCamH = c.getHeight();
             centerCrosshair();
         }
+
+        updateLiquidOverlay(c);
 
         if (player != null) {
             Container current = player.getOpenContainer();
@@ -239,8 +279,8 @@ public class HudAppState extends BaseAppState {
                 input.consumeUiRightClickRequested();
             }
 
-            // Atualiza a combustão e a fundição quando a fornalha está aberta
-            updateFurnace(tpf, current);
+            // Atualiza os indicadores quando a fornalha está aberta
+            updateFurnaceUI(current);
 
             // Atualiza a posição do ícone do item agarrado pelo cursor
             updateHeldItemPosition();
@@ -254,83 +294,29 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
-     * Atualiza o tempo de combustão e o progresso da fundição da fornalha aberta.
+     * Mostra o estado da fornalha aberta. Quem a faz trabalhar é o VoxelWorld;
+     * aqui só se redesenha a janela quando os itens mudam.
      */
-    private void updateFurnace(float tpf, Container openContainer) {
-        boolean isFurnaceOpen = openContainer != null
-                && FurnaceBlockType.CONTAINER_TITLE.equals(openContainer.getTitle())
-                && openContainer.getSize() == FurnaceBlockType.SIZE;
-
-        if (!isFurnaceOpen) return;
-
-        boolean changed = false;
-
-        if (furnaceBurnRemaining > 0f) {
-            furnaceBurnRemaining = Math.max(0f, furnaceBurnRemaining - tpf);
-        }
-
-        Item inputItem = openContainer.getItem(FurnaceBlockType.INPUT_SLOT);
-        Item fuelItem = openContainer.getItem(FurnaceBlockType.FUEL_SLOT);
-        Item resultItem = openContainer.getItem(FurnaceBlockType.RESULT_SLOT);
-
-        Item expectedResult = SmeltingManager.findSmeltResult(inputItem);
-        boolean canOutput = expectedResult != null && (
-                resultItem == null
-                || (resultItem.canStackWith(expectedResult)
-                    && resultItem.getQuantity() + expectedResult.getQuantity() <= resultItem.getMaxStackSize())
-        );
-
-        // Acende novo combustível se houver algo válido para fundir
-        if (canOutput && furnaceBurnRemaining <= 0f && fuelItem != null) {
-            float duration = SmeltingManager.getFuelDuration(fuelItem);
-            if (duration > 0f) {
-                furnaceBurnRemaining = duration;
-                furnaceMaxBurn = duration;
-                fuelItem.addQuantity(-1);
-                if (fuelItem.getQuantity() <= 0) {
-                    openContainer.setItem(FurnaceBlockType.FUEL_SLOT, null);
-                }
-                changed = true;
-            }
-        }
-
-        // Atualiza o progresso da fundição
-        if (canOutput && furnaceBurnRemaining > 0f) {
-            furnaceSmeltProgress += tpf;
-            if (furnaceSmeltProgress >= SmeltingManager.SMELT_TIME_SECONDS) {
-                furnaceSmeltProgress = 0f;
-
-                inputItem.addQuantity(-1);
-                if (inputItem.getQuantity() <= 0) {
-                    openContainer.setItem(FurnaceBlockType.INPUT_SLOT, null);
-                }
-
-                if (resultItem == null) {
-                    openContainer.setItem(FurnaceBlockType.RESULT_SLOT, expectedResult);
-                } else {
-                    resultItem.addQuantity(expectedResult.getQuantity());
-                }
-                changed = true;
-            }
+    private void updateFurnaceUI(Container openContainer) {
+        if (!(openContainer instanceof FurnaceContainer furnace)) return;
+        if (furnace.getRevision() != lastFurnaceRevision) {
+            showContainerUI(furnace);
         } else {
-            furnaceSmeltProgress = 0f;
-        }
-
-        if (changed) {
-            showContainerUI(openContainer);
-        } else {
-            updateFurnaceBars();
+            updateFurnaceIndicators(furnace);
         }
     }
 
-    private void updateFurnaceBars() {
+    /** Atualiza a chama, a seta e o ícone aceso/apagado. */
+    private void updateFurnaceIndicators(FurnaceContainer furnace) {
         if (furnaceFlameFill != null) {
-            float flameRatio = furnaceMaxBurn > 0f ? (furnaceBurnRemaining / furnaceMaxBurn) : 0f;
-            furnaceFlameFill.setLocalScale(1f, Math.max(0.01f, Math.min(1f, flameRatio)), 1f);
+            furnaceFlameFill.setLocalScale(1f, Math.max(0.01f, Math.min(1f, furnace.getBurnRatio())), 1f);
         }
         if (furnaceArrowFill != null) {
-            float smeltRatio = furnaceSmeltProgress / SmeltingManager.SMELT_TIME_SECONDS;
-            furnaceArrowFill.setLocalScale(Math.max(0.01f, Math.min(1f, smeltRatio)), 1f, 1f);
+            furnaceArrowFill.setLocalScale(Math.max(0.01f, Math.min(1f, furnace.getSmeltRatio())), 1f, 1f);
+        }
+        if (furnaceStateIcon != null) {
+            Material icon = getItemIconMaterial(furnace.isLit() ? FURNACE_LIT_ICON : FURNACE_ICON);
+            if (icon != null) furnaceStateIcon.setMaterial(icon);
         }
     }
 
@@ -679,7 +665,21 @@ public class HudAppState extends BaseAppState {
             furnaceArrowFill.setLocalTranslation(arrowX, arrowY, 2);
             containerNode.attachChild(furnaceArrowFill);
 
-            updateFurnaceBars();
+            // Ícone da fornalha por cima do resultado: aceso ou apagado
+            float stateIconSize = 32f;
+            Material stateIconMat = getItemIconMaterial(FURNACE_ICON);
+            if (stateIconMat != null) {
+                furnaceStateIcon = new Geometry("FurnaceStateIcon", new Quad(stateIconSize, stateIconSize));
+                furnaceStateIcon.setMaterial(stateIconMat);
+                furnaceStateIcon.setLocalTranslation(resultX + (slotSize - stateIconSize) / 2f,
+                        resultY + slotSize + 4f, 2);
+                containerNode.attachChild(furnaceStateIcon);
+            }
+
+            if (container instanceof FurnaceContainer furnace) {
+                lastFurnaceRevision = furnace.getRevision();
+                updateFurnaceIndicators(furnace);
+            }
         } else {
             for (int i = 0; i < displaySize; i++) {
                 float sx;
@@ -826,6 +826,7 @@ public class HudAppState extends BaseAppState {
         containerHitboxes.clear();
         furnaceFlameFill = null;
         furnaceArrowFill = null;
+        furnaceStateIcon = null;
         if (containerNode != null) {
             containerNode.removeFromParent();
             containerNode = null;
@@ -1111,6 +1112,10 @@ public class HudAppState extends BaseAppState {
         if (crosshair != null) {
             crosshair.removeFromParent();
             crosshair = null;
+        }
+        if (liquidOverlay != null) {
+            liquidOverlay.removeFromParent();
+            liquidOverlay = null;
         }
         hideContainerUI();
         hideHeldItemUI();

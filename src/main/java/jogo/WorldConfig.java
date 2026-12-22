@@ -17,6 +17,11 @@ public class WorldConfig {
         public static final int ATTEMPTS = 6; // tentativas para encontrar chão válido
     }
 
+    public static final class Lava {
+        public static final int DAMAGE = 10; // vida perdida de cada vez que a lava queima
+        public static final float DAMAGE_INTERVAL = 0.5f; // segundos entre queimaduras
+    }
+
     public static final class Terrain {
         public static final long SEED = 666666666; // seed para geração do terreno
         public static final int HEIGHT = 256; // altura máxima do terreno em blocos

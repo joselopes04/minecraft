@@ -93,7 +93,7 @@ public abstract class VoxelBlockType {
     }
 
     /** Carrega o material só na primeira vez; depois devolve sempre a mesma instância. */
-    private Material cachedMaterial(AssetManager assetManager, String texturePath) {
+    protected Material cachedMaterial(AssetManager assetManager, String texturePath) {
         Material m = materialCache.get(texturePath);
         if (m == null) {
             m = loadBlockMaterial(assetManager, texturePath); // Cutout/Liquid continuam a personalizar aqui
