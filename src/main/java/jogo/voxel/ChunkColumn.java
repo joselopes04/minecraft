@@ -45,6 +45,24 @@ public class ChunkColumn {
                 }
             }
         }
+
+        // Árvores: o gerador desenha árvores inteiras (também as das colunas vizinhas que
+        // chegam aqui) e só se guardam os blocos que caem dentro desta coluna.
+        gen.generateTrees(baseX, baseZ, Chunk.SIZE, (wx, y, wz, id, overwriteLeaves) -> {
+            int lx = wx - baseX, lz = wz - baseZ;
+            if (lx < 0 || lx >= Chunk.SIZE || lz < 0 || lz >= Chunk.SIZE || y < 0 || y >= sizeY) return;
+            Chunk c = chunks[y / Chunk.SIZE];
+            int ly = y % Chunk.SIZE;
+            byte cur = c.get(lx, ly, lz);
+            if (cur == VoxelPalette.AIR_ID || (overwriteLeaves && isLeaves(cur))) {
+                c.set(lx, ly, lz, id);
+            }
+        });
+    }
+
+    private static boolean isLeaves(byte id) {
+        int i = Byte.toUnsignedInt(id);
+        return i >= VoxelPalette.LEAVES_START && i <= VoxelPalette.LEAVES_END;
     }
 
     /** Copia todos os blocos da coluna para um array (para gravar). */

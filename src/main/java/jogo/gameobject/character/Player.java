@@ -7,7 +7,6 @@ import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.DiamondItem;
 import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.FurnaceItem;
-import jogo.gameobject.item.GravelItem;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.IceItem;
 import jogo.gameobject.item.SandItem;
@@ -79,13 +78,6 @@ public class Player extends Character {
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
         hotbar.addItem(new DiamondItem(64));
 
-        // ===== TESTE: blocos novos (apagar quando o TerrainGenerator gerar
-        // árvores/minérios) =====
-        hotbar.addItem(new GravelItem(64));
-        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
-        // hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS, 64));
-        // hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LEAVES, 64));
-        // hotbar.addItem(new CactusItem(64));
 
         personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.PICKAXE));
         personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.SWORD));
