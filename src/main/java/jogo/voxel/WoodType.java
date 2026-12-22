@@ -1,5 +1,8 @@
 package jogo.voxel;
 
+import jogo.config.BlockConfig;
+import jogo.gameobject.item.ToolType;
+
 /**
  * Tipos de madeira. Cada madeira tem um índice FIXO que define os ids dos seus blocos:
  *   log    = 50 + index
@@ -54,5 +57,16 @@ public enum WoodType implements BlockFamily<WoodPart> {
     @Override
     public boolean isOpaque(WoodPart part) {
         return part != WoodPart.LEAVES;
+    }
+
+    /** Tronco e tábuas são madeira; as folhas ficam com a dureza por omissão. */
+    @Override
+    public int getHardness(WoodPart part) {
+        return part == WoodPart.LEAVES ? BlockConfig.Mining.CLICKS_OTHER : BlockConfig.Mining.CLICKS_WOOD;
+    }
+
+    @Override
+    public ToolType getPreferredTool(WoodPart part) {
+        return part == WoodPart.LEAVES ? null : ToolType.AXE;
     }
 }

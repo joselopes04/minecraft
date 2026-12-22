@@ -1,8 +1,10 @@
 package jogo.voxel.blocks;
 
+import jogo.config.BlockConfig;
 import jogo.voxel.VoxelBlockType;
 import jogo.gameobject.item.DirtItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolType;
 
 public class DirtBlockType extends VoxelBlockType {
     public DirtBlockType() {
@@ -14,4 +16,10 @@ public class DirtBlockType extends VoxelBlockType {
     public Item createDrop() {
         return new DirtItem();
     }
+
+    @Override
+    public int getHardness() { return BlockConfig.Mining.CLICKS_SOFT; }
+
+    @Override
+    public ToolType getPreferredTool() { return ToolType.SHOVEL; }
 }

@@ -3,8 +3,10 @@ package jogo.voxel.blocks;
 import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
 import jogo.inventory.Container;
+import jogo.config.BlockConfig;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolType;
 
 public class CraftingTableBlockType extends BlocoInteragivel {
 
@@ -31,4 +33,10 @@ public class CraftingTableBlockType extends BlocoInteragivel {
     public Item createDrop() {
         return new CraftingTableItem();
     }
+
+    @Override
+    public int getHardness() { return BlockConfig.Mining.CLICKS_WOOD; }
+
+    @Override
+    public ToolType getPreferredTool() { return ToolType.AXE; }
 }

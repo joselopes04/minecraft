@@ -7,6 +7,9 @@ import static jogo.voxel.StonePart.BRICKS;
 import static jogo.voxel.StonePart.POLISHED;
 import static jogo.voxel.StonePart.RAW;
 
+import jogo.config.BlockConfig;
+import jogo.gameobject.item.ToolType;
+
 /**
  * Tipos de pedra. Cada pedra tem um índice FIXO (que define os ids dos blocos)
  * e a lista das variantes que tem.
@@ -74,4 +77,17 @@ public enum StoneType implements BlockFamily<StonePart> {
     public boolean isOpaque(StonePart part) {
         return true;
     }
+
+    /** O deepslate é mais duro do que as outras pedras. */
+    @Override
+    public int getHardness(StonePart part) {
+        return this == DEEPSLATE ? BlockConfig.Mining.CLICKS_DEEPSLATE : BlockConfig.Mining.CLICKS_STONE;
+    }
+
+    @Override
+    public ToolType getPreferredTool(StonePart part) { return ToolType.PICKAXE; }
+
+    /** Qualquer picareta serve. */
+    @Override
+    public int getRequiredTier(StonePart part) { return 0; }
 }

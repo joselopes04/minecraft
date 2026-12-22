@@ -10,7 +10,10 @@ import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.texture.Texture;
 
+import jogo.config.BlockConfig;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolItem;
+import jogo.gameobject.item.ToolType;
 import jogo.util.ProcTextures;
 
 public abstract class VoxelBlockType {
@@ -50,6 +53,39 @@ public abstract class VoxelBlockType {
 
     /** Se false, o bloco não pode ser partido (ex. bedrock). */
     public boolean isBreakable() { return true; }
+
+    /** Valor de getRequiredTier() quando o bloco parte sem ferramenta. */
+    public static final int NO_TOOL_REQUIRED = -1;
+
+    /** Cliques para partir à mão ou com a ferramenta errada. As subclasses redefinem. */
+    public int getHardness() { return BlockConfig.Mining.CLICKS_OTHER; }
+
+    /** Ferramenta que acelera este bloco (null = nenhuma). */
+    public ToolType getPreferredTool() { return null; }
+
+    /** Nível mínimo da ferramenta preferida (NO_TOOL_REQUIRED = parte à mão). */
+    public int getRequiredTier() { return NO_TOOL_REQUIRED; }
+
+    /**
+     * Template Method: cliques para partir este bloco com o item na mão.
+     * Usa os 3 métodos acima, que cada bloco redefine.
+     * @return número de cliques, ou -1 se não parte
+     */
+    public final int clicksToBreak(Item held) {
+        if (!isBreakable()) return -1;                      // ex. bedrock
+        ToolItem tool = (held instanceof ToolItem t) ? t : null;
+        if (tool != null && tool.getType() == ToolType.SWORD) return -1; // a espada não parte blocos
+
+        boolean rightTool = tool != null && tool.getType() == getPreferredTool();
+        if (getRequiredTier() != NO_TOOL_REQUIRED
+                && (!rightTool || tool.getMaterial().miningTier() < getRequiredTier())) {
+            return -1;                                      // ferramenta em falta ou fraca demais
+        }
+        if (rightTool) {
+            return Math.max(1, (int) Math.ceil(getHardness() / tool.getMiningSpeed()));
+        }
+        return getHardness();
+    }
 
     /**
      * Se false, o bloco tem partes transparentes (folhas, cacto, vidro) e os blocos

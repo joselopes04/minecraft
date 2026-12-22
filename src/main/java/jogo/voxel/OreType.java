@@ -2,8 +2,10 @@ package jogo.voxel;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+import jogo.config.BlockConfig;
 import jogo.gameobject.item.CoalItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolType;
 
 /**
  * Minérios e respetivos blocos de recurso.
@@ -61,5 +63,24 @@ public enum OreType implements BlockFamily<OrePart> {
             return new CoalItem(ThreadLocalRandom.current().nextInt(COAL_DROP_MIN, COAL_DROP_MAX + 1));
         }
         return BlockFamily.super.createDrop(part);
+    }
+
+    /** O carvão é tão duro como a pedra; os outros minérios são mais duros. */
+    @Override
+    public int getHardness(OrePart part) {
+        return this == COAL ? BlockConfig.Mining.CLICKS_STONE : BlockConfig.Mining.CLICKS_ORE;
+    }
+
+    @Override
+    public ToolType getPreferredTool(OrePart part) { return ToolType.PICKAXE; }
+
+    /** Carvão: qualquer picareta. Ferro: pedra ou melhor. Ouro/diamante/esmeralda: ferro ou melhor. */
+    @Override
+    public int getRequiredTier(OrePart part) {
+        return switch (this) {
+            case COAL -> 0;
+            case IRON -> 1;
+            default   -> 2;
+        };
     }
 }

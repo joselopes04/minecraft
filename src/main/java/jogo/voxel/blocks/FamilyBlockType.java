@@ -1,6 +1,7 @@
 package jogo.voxel.blocks;
 
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolType;
 import jogo.voxel.BlockFamily;
 import jogo.voxel.BlockPart;
 import jogo.voxel.VoxelBlockType;
@@ -26,4 +27,14 @@ public class FamilyBlockType<P extends BlockPart> extends VoxelBlockType {
     /** Factory Method: pergunta à família que item dá ao ser partido. */
     @Override
     public Item createDrop() { return family.createDrop(part); }
+
+    /** A dureza também é decidida pela família. */
+    @Override
+    public int getHardness() { return family.getHardness(part); }
+
+    @Override
+    public ToolType getPreferredTool() { return family.getPreferredTool(part); }
+
+    @Override
+    public int getRequiredTier() { return family.getRequiredTier(part); }
 }

@@ -2,8 +2,10 @@ package jogo.voxel.blocks;
 
 import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
+import jogo.config.BlockConfig;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.ToolType;
 
 /** Baú: guarda 27 itens, por posição no mundo. */
 public class ChestBlockType extends BlocoInteragivel {
@@ -26,4 +28,10 @@ public class ChestBlockType extends BlocoInteragivel {
     public Item createDrop() {
         return new ChestItem();
     }
+
+    @Override
+    public int getHardness() { return BlockConfig.Mining.CLICKS_WOOD; }
+
+    @Override
+    public ToolType getPreferredTool() { return ToolType.AXE; }
 }
