@@ -2,8 +2,11 @@ package jogo.voxel.terrainGenerator;
 
 import jogo.voxel.OrePart;
 import jogo.voxel.OreType;
+import jogo.voxel.StoneType;
 import jogo.voxel.VoxelPalette;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class TerrainGenerator {
@@ -45,6 +48,12 @@ public class TerrainGenerator {
     // Coluna de um lago de lava: lava em (bottom, level], ar em (level, superfície]
     public record LavaLake(int level, int bottom) { }
 
+    // Mancha de uma pedra no subsolo: aparece onde o ruído 3D passa o threshold, entre minY e maxY
+    // (scale menor = manchas maiores; threshold maior = manchas mais raras)
+    private record StoneVein(StoneType type, PerlinNoise noise, double scale, double threshold, int minY, int maxY) { }
+
+    private final List<StoneVein> veins = new ArrayList<>();
+
     private final long seed;
 
     // Construtor que recebe uma seed
@@ -54,6 +63,17 @@ public class TerrainGenerator {
         this.continentNoise = new PerlinNoise(seed *76);
         this.biomes = new BiomeGenerator(seed*6);
         this.trees = new TreeGenerator(this, seed);
+
+        addVein(StoneType.GRANITE,  0.06, 0.35, 30, 100);
+        addVein(StoneType.DIORITE,  0.06, 0.35, 30, 100);
+        addVein(StoneType.ANDESITE, 0.06, 0.35, 30, 100);
+        addVein(StoneType.TUFF,     0.07, 0.35, 2, 30);  // à volta da passagem para deepslate
+        addVein(StoneType.CALCITE,  0.09, 0.45, 10, 60); // rara e mais pequena
+    }
+
+    // Cada pedra tem o seu próprio ruído (seed diferente), para as manchas não coincidirem
+    private void addVein(StoneType type, double scale, double threshold, int minY, int maxY) {
+        veins.add(new StoneVein(type, new PerlinNoise(seed * 101 + type.index()), scale, threshold, minY, maxY));
     }
 
     // Desenha as árvores que tocam a coluna com canto (baseX, baseZ) e lado size
@@ -139,7 +159,7 @@ public class TerrainGenerator {
     }
 
     // Coloca o bloco correto na posição (x,y,z) do mundo, devolvendo o ID do bloco
-    public byte chooseBlockId(int y, int surfaceHeight, Biome biome) {
+    public byte chooseBlockId(int x, int y, int z, int surfaceHeight, Biome biome) {
        
         // Acima do terreno: água até ao nível do mar, ar daí para cima
         if (y > surfaceHeight) {
@@ -188,7 +208,24 @@ public class TerrainGenerator {
             return VoxelPalette.oreId(ore, deepslate ? OrePart.DEEPSLATE_ORE : OrePart.ORE);
         }
 
+        // Manchas de granito, diorito, andesito, tufo e calcite no meio da pedra
+        StoneType vein = chooseStoneVein(x, y, z);
+        if (vein != null) {
+            return VoxelPalette.stoneId(vein);
+        }
+
         return deepslate ? VoxelPalette.DEEPSLATE_ID : VoxelPalette.STONE_ID;
+    }
+
+    // Devolve a pedra da primeira mancha que contém (x,y,z), ou null se for pedra normal
+    private StoneType chooseStoneVein(int x, int y, int z) {
+        for (StoneVein v : veins) {
+            if (y > v.minY() && y < v.maxY()
+                    && v.noise().noise(x * v.scale(), y * v.scale(), z * v.scale()) > v.threshold()) {
+                return v.type();
+            }
+        }
+        return null;
     }
 
     // Devolve o minério a gerar nesta altura, ou null se não houver minério

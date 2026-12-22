@@ -62,7 +62,7 @@ public class TreeGenerator {
 
         int h = terrain.generateTerrainHeight(x, z);
         if (h < TerrainGenerator.SEA_LEVEL) return;                         // Debaixo de água
-        if (terrain.chooseBlockId(h, h, biome) != biome.surfaceBlock) return; // Praia, pico de pedra/neve...
+        if (terrain.chooseBlockId(x, h, z, h, biome) != biome.surfaceBlock) return; // Praia, pico de pedra/neve...
         if (terrain.getLavaLake(x, z) != null) return;                        // Dentro de um lago de lava
 
         if (biome.tree == null) {

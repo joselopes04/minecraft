@@ -34,7 +34,7 @@ public class ChunkColumn {
                 TerrainGenerator.LavaLake lake = gen.getLavaLake(baseX + x, baseZ + z);
                 int maxBlockY = Math.min(gen.getHighestBlockY(surfaceHeight), sizeY - 1);
                 for (int y = 0; y <= maxBlockY; y++) {
-                    byte blockId = gen.chooseBlockId(y, surfaceHeight, biome);
+                    byte blockId = gen.chooseBlockId(baseX + x, y, baseZ + z, surfaceHeight, biome);
                     if (lake != null && y > lake.bottom()) {
                         if (y <= lake.level()) blockId = VoxelPalette.LAVA_ID;               // Enche a bacia de lava
                         else if (y <= surfaceHeight) blockId = VoxelPalette.AIR_ID;          // Escava o terreno acima da lava
