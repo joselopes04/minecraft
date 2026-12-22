@@ -18,6 +18,12 @@ public class Vec3 implements java.io.Serializable {
         return dx * dx + dz * dz;
     }
 
+    // Distância ao quadrado até 'other' (sem raiz quadrada, para comparações)
+    public float distSq(Vec3 other) {
+        float dx = x - other.x, dy = y - other.y, dz = z - other.z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
     @Override
     public int hashCode() {
         int hash = 7;
