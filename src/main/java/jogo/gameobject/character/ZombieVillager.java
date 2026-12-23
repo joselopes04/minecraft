@@ -42,7 +42,7 @@ public class ZombieVillager extends Zombie implements Interactable {
         if (isDead() || cured || player == null) return InteractionResult.PASS;
 
         Item held = player.getSelectedItem();
-        if (!SimpleItemType.is(held, SimpleItemType.DIAMOND)) return InteractionResult.PASS; // is() com null dá false
+        if (!SimpleItemType.isAnyOf(held, SimpleItemType.DIAMOND)) return InteractionResult.PASS; // isAnyOf() com null dá false
 
         held.addQuantity(-1);
         if (held.getQuantity() <= 0) {

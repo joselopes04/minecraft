@@ -918,7 +918,7 @@ public class HudAppState extends BaseAppState {
         if (cursor.isEmpty())
             return;
         heldItemNode = new Node("HeldItemUI");
-        attachItemVisual(heldItemNode, cursor.getHeld(), -20f, -20f, 40f, 10);
+        attachItemVisual(heldItemNode, cursor.getCursorItem(), -20f, -20f, 40f, 10);
         guiNode.attachChild(heldItemNode);
         updateHeldItemPosition();
     }

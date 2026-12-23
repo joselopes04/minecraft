@@ -9,13 +9,13 @@ public enum ToolMaterial {
     /** Madeira: feita com qualquer tábua; nível 0. */
     WOOD("wood", CraftingRecipe.anyPlanks(), 2f, 1.0f, 59, 0),
     /** Pedra: nível 1. */
-    STONE("stone", CraftingRecipe.exact("stone"), 4f, 1.5f, 131, 1),
+    STONE("stone", CraftingRecipe.named("stone"), 4f, 1.5f, 131, 1),
     /** Ferro: nível 2. */
-    IRON("iron", CraftingRecipe.exact("iron_ingot"), 6f, 2.0f, 250, 2),
+    IRON("iron", CraftingRecipe.named("iron_ingot"), 6f, 2.0f, 250, 2),
     /** Ouro: muito rápido mas pouco durável; nível 0. */
-    GOLD("gold", CraftingRecipe.exact("gold_ingot"), 4f, 12.0f, 32, 0),
+    GOLD("gold", CraftingRecipe.named("gold_ingot"), 4f, 12.0f, 32, 0),
     /** Diamante: nível 3. */
-    DIAMOND("diamond", CraftingRecipe.exact("diamond"), 8f, 8.0f, 1561, 3);
+    DIAMOND("diamond", CraftingRecipe.named("diamond"), 8f, 8.0f, 1561, 3);
 
     private final String id;
     private final Predicate<Item> ingredient;

@@ -280,7 +280,7 @@ public class WorldAppState extends BaseAppState {
     }
 
     /** O item na mão do jogador, ou null. */
-    private Item currentHeldItem() {
+    private Item selectedItem() {
         return (playerAppState != null && playerAppState.getPlayer() != null)
                 ? playerAppState.getPlayer().getSelectedItem()
                 : null;
@@ -288,7 +288,7 @@ public class WorldAppState extends BaseAppState {
 
     /** Botão esquerdo: ataca o NPC na mira ou, se não houver nenhum à frente do bloco, parte o bloco. */
     private void handleBreakRequest() {
-        Item held = currentHeldItem();
+        Item held = selectedItem();
         var hit = voxelWorld.pickFirstSolid(cam, BREAK_REACH);
         float maxEntityDist = hit
                 .map(cell -> cam.getLocation().distance(new Vector3f(cell.x() + 0.5f, cell.y() + 0.5f, cell.z() + 0.5f)))

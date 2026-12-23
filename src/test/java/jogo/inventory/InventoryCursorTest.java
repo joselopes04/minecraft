@@ -55,7 +55,7 @@ class InventoryCursorTest {
         Item pile = stone(10);
         chest.setItem(0, pile);
         cursor.click(chest, chest, 0, LEFT);
-        assertSame(pile, cursor.getHeld());
+        assertSame(pile, cursor.getCursorItem());
         assertNull(chest.getItem(0));
 
         cursor.click(chest, chest, 5, LEFT);
@@ -70,7 +70,7 @@ class InventoryCursorTest {
         cursor.click(chest, chest, 1, LEFT);
         cursor.click(chest, chest, 0, LEFT);
         assertEquals(64, chest.getItem(0).getQuantity());
-        assertEquals(6, cursor.getHeld().getQuantity());
+        assertEquals(6, cursor.getCursorItem().getQuantity());
     }
 
     @Test
@@ -82,14 +82,14 @@ class InventoryCursorTest {
         cursor.click(chest, chest, 0, LEFT);
         cursor.click(chest, chest, 1, LEFT);
         assertSame(s, chest.getItem(1));
-        assertSame(l, cursor.getHeld());
+        assertSame(l, cursor.getCursorItem());
     }
 
     @Test
     void direitoTiraMetadeArredondadaParaCima() {
         chest.setItem(0, stone(5));
         cursor.click(chest, chest, 0, RIGHT);
-        assertEquals(3, cursor.getHeld().getQuantity());
+        assertEquals(3, cursor.getCursorItem().getQuantity());
         assertEquals(2, chest.getItem(0).getQuantity());
     }
 
@@ -102,7 +102,7 @@ class InventoryCursorTest {
         cursor.click(chest, chest, 1, RIGHT); // pilha igual
         assertEquals(1, chest.getItem(2).getQuantity());
         assertEquals(3, chest.getItem(1).getQuantity());
-        assertEquals(2, cursor.getHeld().getQuantity());
+        assertEquals(2, cursor.getCursorItem().getQuantity());
     }
 
     @Test
@@ -145,13 +145,13 @@ class InventoryCursorTest {
         FurnaceContainer furnace = new FurnaceContainer();
         furnace.setItem(FurnaceBlockType.RESULT_SLOT, stone(10));
         cursor.click(furnace, furnace, FurnaceBlockType.RESULT_SLOT, LEFT);
-        assertEquals(10, cursor.getHeld().getQuantity());
+        assertEquals(10, cursor.getCursorItem().getQuantity());
         assertNull(furnace.getItem(FurnaceBlockType.RESULT_SLOT));
 
-        cursor.getHeld().setQuantity(60);
+        cursor.getCursorItem().setQuantity(60);
         furnace.setItem(FurnaceBlockType.RESULT_SLOT, stone(10));
         cursor.click(furnace, furnace, FurnaceBlockType.RESULT_SLOT, LEFT);
-        assertEquals(64, cursor.getHeld().getQuantity());
+        assertEquals(64, cursor.getCursorItem().getQuantity());
         assertEquals(6, furnace.getItem(FurnaceBlockType.RESULT_SLOT).getQuantity());
     }
 
@@ -165,12 +165,12 @@ class InventoryCursorTest {
         assertEquals(4, result.getQuantity()); // tábuas calculadas ao pousar o tronco
 
         cursor.click(inv, inv, PlayerInventoryLayout.CRAFT_RESULT_SLOT, LEFT);
-        assertEquals(4, cursor.getHeld().getQuantity());
+        assertEquals(4, cursor.getCursorItem().getQuantity());
         assertEquals(1, inv.getItem(PlayerInventoryLayout.CRAFT_GRID_START).getQuantity());
         assertEquals(4, inv.getItem(PlayerInventoryLayout.CRAFT_RESULT_SLOT).getQuantity()); // sobra um tronco
 
         cursor.click(inv, inv, PlayerInventoryLayout.CRAFT_RESULT_SLOT, LEFT); // junta à mão
-        assertEquals(8, cursor.getHeld().getQuantity());
+        assertEquals(8, cursor.getCursorItem().getQuantity());
         assertNull(inv.getItem(PlayerInventoryLayout.CRAFT_RESULT_SLOT));
     }
 

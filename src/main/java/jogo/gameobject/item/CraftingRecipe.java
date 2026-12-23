@@ -97,7 +97,7 @@ public class CraftingRecipe {
      * @param name nome do item
      * @return a regra
      */
-    public static Predicate<Item> exact(String name) {
+    public static Predicate<Item> named(String name) {
         return item -> item != null && name.equals(item.getName());
     }
 
@@ -121,7 +121,7 @@ public class CraftingRecipe {
         }
         List<Predicate<Item>> predicates = new ArrayList<>(9);
         for (int i = 0; i < 9; i++) {
-            predicates.add(names[i] == null ? null : exact(names[i]));
+            predicates.add(names[i] == null ? null : named(names[i]));
         }
         return predicates;
     }

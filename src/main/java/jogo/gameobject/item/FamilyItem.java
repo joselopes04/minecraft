@@ -38,7 +38,7 @@ public class FamilyItem<P extends BlockPart> extends Item {
      * @throws NullPointerException se family ou part forem null
      */
     public FamilyItem(BlockFamily<P> family, P part, int quantity) {
-        super(validName(family, part), DEFAULT_MAX_STACK, quantity);
+        super(requireValidName(family, part), DEFAULT_MAX_STACK, quantity);
         this.family = family;
         this.part = part;
     }
@@ -48,7 +48,7 @@ public class FamilyItem<P extends BlockPart> extends Item {
      * no VoxelPalette e o bloco colocado passava a ser ar sem aviso.
      * @throws IllegalArgumentException se a família não tiver esta variante
      */
-    private static <P extends BlockPart> String validName(BlockFamily<P> family, P part) {
+    private static <P extends BlockPart> String requireValidName(BlockFamily<P> family, P part) {
         Objects.requireNonNull(family, "family");
         Objects.requireNonNull(part, "part");
         if (!family.hasPart(part)) {

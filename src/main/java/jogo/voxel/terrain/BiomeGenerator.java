@@ -56,7 +56,7 @@ public class BiomeGenerator {
      * @return o bioma com mais peso nesse ponto
      */
     public Biome getBiome(int x, int z) {
-        return dominant(getWeights(x, z));
+        return dominantBiome(getWeights(x, z));
     }
 
     /**
@@ -65,7 +65,7 @@ public class BiomeGenerator {
      * @param weights pesos pela ordem de {@link #biomes()}
      * @return o bioma de maior peso
      */
-    public static Biome dominant(double[] weights) {
+    public static Biome dominantBiome(double[] weights) {
         int best = 0;
         for (int i = 1; i < weights.length; i++) {
             if (weights[i] > weights[best]) best = i;

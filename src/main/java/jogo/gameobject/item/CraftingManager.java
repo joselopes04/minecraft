@@ -34,7 +34,7 @@ public class CraftingManager {
     static {
         // Regra reutilizável que aceita qualquer tipo de tábua de madeira (mesmo misturadas na mesma receita)
         Predicate<Item> planks = CraftingRecipe.anyPlanks();
-        Predicate<Item> stick = CraftingRecipe.exact("stick");
+        Predicate<Item> stick = CraftingRecipe.named("stick");
 
         // Receita 1: 4 Tábuas de Madeira (quaisquer) -> 1 Mesa de Crafting
         RECIPES.add(new CraftingRecipe(
@@ -189,7 +189,7 @@ public class CraftingManager {
         Item result = findMatch(grid);
         if (result == null) return null;
 
-        consumeRange(grid, 0, 8);
+        consumeOneFromEachSlot(grid, 0, 8);
         return result;
     }
 
@@ -249,12 +249,12 @@ public class CraftingManager {
         Item result = findInventoryMatch(inventory);
         if (result == null) return null;
 
-        consumeRange(inventory, CRAFT_GRID_START, CRAFT_GRID_START + CRAFT_GRID_SIZE - 1);
+        consumeOneFromEachSlot(inventory, CRAFT_GRID_START, CRAFT_GRID_START + CRAFT_GRID_SIZE - 1);
         return result;
     }
 
     /** Consome 1 unidade de cada slot ocupado entre start e end (inclusive), limpando o slot se chegar a zero. */
-    private static void consumeRange(Container container, int start, int end) {
+    private static void consumeOneFromEachSlot(Container container, int start, int end) {
         for (int i = start; i <= end; i++) {
             Item ingredient = container.getItem(i);
             if (ingredient != null) {

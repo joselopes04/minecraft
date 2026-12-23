@@ -8,11 +8,11 @@ import java.util.function.Predicate;
  */
 public enum ArmorMaterial {
     /** Ferro: feito com lingotes de ferro. */
-    IRON("iron", CraftingRecipe.exact("iron_ingot"), 15, 2.0f),
+    IRON("iron", CraftingRecipe.named("iron_ingot"), 15, 2.0f),
     /** Ouro: pouca durabilidade e defesa. */
-    GOLD("gold", CraftingRecipe.exact("gold_ingot"), 7, 1.5f),
+    GOLD("gold", CraftingRecipe.named("gold_ingot"), 7, 1.5f),
     /** Diamante: o mais durável e o que mais protege. */
-    DIAMOND("diamond", CraftingRecipe.exact("diamond"), 33, 3.0f);
+    DIAMOND("diamond", CraftingRecipe.named("diamond"), 33, 3.0f);
 
     private final String id;
     private final Predicate<Item> ingredient;

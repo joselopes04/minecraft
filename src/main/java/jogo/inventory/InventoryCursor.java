@@ -25,7 +25,7 @@ import jogo.voxel.blocks.FurnaceBlockType;
  */
 public class InventoryCursor {
 
-    private Item held;
+    private Item cursorItem;
 
     /** Cria um cursor sem nenhum item na mão. */
     public InventoryCursor() {}
@@ -35,8 +35,8 @@ public class InventoryCursor {
      *
      * @return o item na mão, ou null
      */
-    public Item getHeld() {
-        return held;
+    public Item getCursorItem() {
+        return cursorItem;
     }
 
     /**
@@ -45,7 +45,7 @@ public class InventoryCursor {
      * @return true se não há nenhum item na mão
      */
     public boolean isEmpty() {
-        return held == null;
+        return cursorItem == null;
     }
 
     /**
@@ -77,17 +77,17 @@ public class InventoryCursor {
      * @return true se o item foi todo guardado (a mão fica vazia)
      */
     public boolean putBack(Predicate<Item> collect, Container previous) {
-        if (held == null) return true;
-        boolean collectedAll = collect.test(held);
+        if (cursorItem == null) return true;
+        boolean collectedAll = collect.test(cursorItem);
         if (!collectedAll && previous != null && previous.getKind() != ContainerKind.INVENTORY) {
             collectedAll = switch (previous.getKind()) {
-                case CRAFTING_TABLE -> previous.addItem(held, CraftingTableBlockType.RESULT_SLOT);
-                case FURNACE -> previous.addItem(held, FurnaceBlockType.RESULT_SLOT);
-                default -> previous.addItem(held);
+                case CRAFTING_TABLE -> previous.addItem(cursorItem, CraftingTableBlockType.RESULT_SLOT);
+                case FURNACE -> previous.addItem(cursorItem, FurnaceBlockType.RESULT_SLOT);
+                default -> previous.addItem(cursorItem);
             };
         }
         if (collectedAll) {
-            held = null;
+            cursorItem = null;
         }
         return collectedAll;
     }
@@ -120,7 +120,7 @@ public class InventoryCursor {
                     takeFurnaceResult(open, slotItem);
                     return true;
                 }
-                return slot == FurnaceBlockType.FUEL_SLOT && held != null && !SmeltingManager.isFuel(held);
+                return slot == FurnaceBlockType.FUEL_SLOT && cursorItem != null && !SmeltingManager.isFuel(cursorItem);
             }
             default -> {
             }
@@ -137,13 +137,13 @@ public class InventoryCursor {
     private void takeCraftingResult(Container grid, Item slotItem, int resultSlot,
             Function<Container, Item> craft, Function<Container, Item> findMatch) {
         if (slotItem == null) return;
-        if (held == null) {
-            held = craft.apply(grid);
-        } else if (held.canStackWith(slotItem)
-                && held.getQuantity() + slotItem.getQuantity() <= held.getMaxStackSize()) {
+        if (cursorItem == null) {
+            cursorItem = craft.apply(grid);
+        } else if (cursorItem.canStackWith(slotItem)
+                && cursorItem.getQuantity() + slotItem.getQuantity() <= cursorItem.getMaxStackSize()) {
             Item crafted = craft.apply(grid);
             if (crafted != null) {
-                held.addQuantity(crafted.getQuantity());
+                cursorItem.addQuantity(crafted.getQuantity());
             }
         }
         // Recalcula o próximo resultado caso ainda sobrem ingredientes na grelha
@@ -153,14 +153,14 @@ public class InventoryCursor {
     /** Tira o resultado da fornalha para a mão, ou junta-o ao que já está na mão até ao limite da pilha. */
     private void takeFurnaceResult(Container furnace, Item slotItem) {
         if (slotItem == null) return;
-        if (held == null) {
-            held = slotItem;
+        if (cursorItem == null) {
+            cursorItem = slotItem;
             furnace.setItem(FurnaceBlockType.RESULT_SLOT, null);
-        } else if (held.canStackWith(slotItem)) {
-            int space = held.getMaxStackSize() - held.getQuantity();
+        } else if (cursorItem.canStackWith(slotItem)) {
+            int space = cursorItem.getMaxStackSize() - cursorItem.getQuantity();
             int toMove = Math.min(space, slotItem.getQuantity());
             if (toMove > 0) {
-                held.addQuantity(toMove);
+                cursorItem.addQuantity(toMove);
                 slotItem.addQuantity(-toMove);
                 if (slotItem.getQuantity() <= 0) {
                     furnace.setItem(FurnaceBlockType.RESULT_SLOT, null);
@@ -172,8 +172,8 @@ public class InventoryCursor {
     /** Nos slots de armadura só se pode pousar a peça correspondente. */
     private boolean isArmorSlotRejected(int slot) {
         boolean isArmorSlot = slot >= ARMOR_SLOT_START && slot <= BOOTS_SLOT;
-        return isArmorSlot && held != null
-                && !(held instanceof ArmorItem armor && isMatchingArmorSlot(armor, slot));
+        return isArmorSlot && cursorItem != null
+                && !(cursorItem instanceof ArmorItem armor && isMatchingArmorSlot(armor, slot));
     }
 
     private static boolean isMatchingArmorSlot(ArmorItem armor, int slot) {
@@ -189,34 +189,34 @@ public class InventoryCursor {
     /** Botão esquerdo: pega na pilha, pousa-a, junta-a à do slot ou troca as duas. */
     private void leftClick(Container target, int slot) {
         Item slotItem = target.getItem(slot);
-        if (held == null) {
+        if (cursorItem == null) {
             if (slotItem != null) { // Pegar na pilha inteira do slot
-                held = slotItem;
+                cursorItem = slotItem;
                 target.setItem(slot, null);
             }
         } else if (slotItem == null) { // Colocar a pilha agarrada no slot vazio
-            target.setItem(slot, held);
-            held = null;
+            target.setItem(slot, cursorItem);
+            cursorItem = null;
         } else if (canStackHeldInto(slotItem)) { // Empilhar no slot existente até ao limite máximo
             int space = slotItem.getMaxStackSize() - slotItem.getQuantity();
-            int toMove = Math.min(space, held.getQuantity());
+            int toMove = Math.min(space, cursorItem.getQuantity());
             slotItem.addQuantity(toMove);
             decrementHeld(toMove);
         } else { // Trocar o item agarrado com o item do slot
-            target.setItem(slot, held);
-            held = slotItem;
+            target.setItem(slot, cursorItem);
+            cursorItem = slotItem;
         }
     }
 
     /** Botão direito: com a mão vazia tira metade da pilha; com um item na mão pousa 1 unidade. */
     private void rightClick(Container target, int slot) {
         Item slotItem = target.getItem(slot);
-        if (held == null) {
+        if (cursorItem == null) {
             if (slotItem != null) {
                 takeHalf(target, slot, slotItem);
             }
         } else if (slotItem == null) {
-            target.setItem(slot, held.copyWithQuantity(1));
+            target.setItem(slot, cursorItem.copyWithQuantity(1));
             decrementHeld(1);
         } else if (canStackHeldInto(slotItem)) {
             slotItem.addQuantity(1);
@@ -229,7 +229,7 @@ public class InventoryCursor {
         int total = slotItem.getQuantity();
         int take = (total + 1) / 2;
         int remain = total - take;
-        held = slotItem.copyWithQuantity(take);
+        cursorItem = slotItem.copyWithQuantity(take);
         if (remain > 0) {
             slotItem.setQuantity(remain);
         } else {
@@ -239,14 +239,14 @@ public class InventoryCursor {
 
     /** O item na mão pode juntar-se à pilha do slot, e esta ainda não está cheia? */
     private boolean canStackHeldInto(Item slotItem) {
-        return slotItem.canStackWith(held) && slotItem.getQuantity() < slotItem.getMaxStackSize();
+        return slotItem.canStackWith(cursorItem) && slotItem.getQuantity() < slotItem.getMaxStackSize();
     }
 
     /** Tira unidades do item na mão; a mão fica vazia quando chega a 0. */
     private void decrementHeld(int amount) {
-        held.addQuantity(-amount);
-        if (held.getQuantity() <= 0) {
-            held = null;
+        cursorItem.addQuantity(-amount);
+        if (cursorItem.getQuantity() <= 0) {
+            cursorItem = null;
         }
     }
 

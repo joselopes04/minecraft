@@ -34,14 +34,14 @@ class SimpleItemTest {
     @Test
     void copiaMantemOTipo() {
         Item copy = new SimpleItem(SimpleItemType.SAND, 10).copyWithQuantity(4);
-        assertTrue(SimpleItemType.is(copy, SimpleItemType.SAND));
+        assertTrue(SimpleItemType.isAnyOf(copy, SimpleItemType.SAND));
         assertEquals(4, copy.getQuantity());
     }
 
     @Test
     void isAceitaVariosTiposENull() {
         Item charcoal = new SimpleItem(SimpleItemType.CHARCOAL);
-        assertTrue(SimpleItemType.is(charcoal, SimpleItemType.COAL, SimpleItemType.CHARCOAL));
-        assertFalse(SimpleItemType.is(null, SimpleItemType.COAL));
+        assertTrue(SimpleItemType.isAnyOf(charcoal, SimpleItemType.COAL, SimpleItemType.CHARCOAL));
+        assertFalse(SimpleItemType.isAnyOf(null, SimpleItemType.COAL));
     }
 }

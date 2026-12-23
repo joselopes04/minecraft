@@ -96,7 +96,7 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
         while (it.hasNext()) {
             Npc npc = it.next();
             if (npc instanceof ZombieVillager zv && zv.isCured()) { // curado com diamante: volta a villager
-                toSpawn.add(placedAt(new Villager(), zv.getPosition()));
+                toSpawn.add(positionedAt(new Villager(), zv.getPosition()));
                 registry.remove(npc);
                 it.remove();
                 continue;
@@ -105,7 +105,7 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
                 if (npc instanceof Zombie) { // inclui BabyZombie e ZombieVillager
                     scores.addKill();
                 } else if (npc instanceof Villager v && v.wasKilledByZombie()) { // morto por zombie: vira zombie villager
-                    toSpawn.add(placedAt(new ZombieVillager(), v.getPosition()));
+                    toSpawn.add(positionedAt(new ZombieVillager(), v.getPosition()));
                 }
                 registry.remove(npc);
                 it.remove();
@@ -241,7 +241,7 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
     }
 
     // Coloca o NPC na mesma posição de outro (usado nas transformações villager <-> zombie villager)
-    private static Npc placedAt(Npc npc, Vec3 pos) {
+    private static Npc positionedAt(Npc npc, Vec3 pos) {
         npc.setPosition(pos.x, pos.y, pos.z);
         return npc;
     }

@@ -247,7 +247,7 @@ public class VoxelWorld {
         Iterator<Map.Entry<ChunkPos, ChunkColumn>> it = columns.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<ChunkPos, ChunkColumn> e = it.next();
-            if (e.getKey().chebyshev(center) > maxDist) {
+            if (e.getKey().chebyshevDistance(center) > maxDist) {
                 ChunkColumn col = e.getValue();
                 col.unload(space);
                 if (col.isModified()) savedColumns.put(e.getKey(), col); // não perder blocos alterados
