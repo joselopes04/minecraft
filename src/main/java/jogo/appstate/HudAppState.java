@@ -903,8 +903,7 @@ public class HudAppState extends BaseAppState {
             tex.setMinFilter(Texture.MinFilter.NearestNoMipMaps);
             Material mat = new Material(assetManager, UNSHADED);
             mat.setTexture("ColorMap", tex);
-            // A linha 596 foi adicionada para garantir que a textura do item seja
-            // COMPLETAMENTE transparente.
+            // Mistura alfa: as zonas transparentes da textura do ícone ficam mesmo transparentes.
             mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
             itemIconMaterials.put(texturePath, mat);
             return mat;

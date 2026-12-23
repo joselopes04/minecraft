@@ -2,7 +2,7 @@ package jogo.voxel;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.bullet.PhysicsSpace;
-import com.jme3.bullet.collision.shapes.MeshCollisionShape; // ALTERADO: forma de malha do Bullet, com filtro de arestas (substitui CollisionShape + CollisionShapeFactory)
+import com.jme3.bullet.collision.shapes.MeshCollisionShape;
 import com.jme3.bullet.control.RigidBodyControl;
 import com.jme3.material.Material;
 import com.jme3.renderer.queue.RenderQueue;
@@ -11,9 +11,9 @@ import com.jme3.scene.Mesh;
 import com.jme3.scene.Node;
 import jogo.voxel.blocks.LiquidBlockType;
 
-import java.util.ArrayList; // ADICIONADO: lista para juntar as malhas da chunk
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
-import java.util.List; // ADICIONADO: tipo da lista
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -193,22 +193,18 @@ public class Chunk {
             return; // sem física (testes / modo headless): só a malha visual
         }
         if (solidNode.getQuantity() > 0) {
-            if (node.getParent() == null) {
-                // System.out.println("Warning: Chunk node [" + chunkX + "," + chunkY + "," + chunkZ + "] not attached to world node before physics update!");
-            }
-            List<Mesh> meshes = new ArrayList<>(); // ADICIONADO: junta as malhas de todos os blocos sólidos da chunk
+            List<Mesh> meshes = new ArrayList<>(); // junta as malhas de todos os blocos sólidos da chunk
             for (int i = 0; i < solidNode.getQuantity(); i++) {
                 if (solidNode.getChild(i) instanceof Geometry g) {
-                    meshes.add(g.getMesh()); // ALTERADO: usa a malha diretamente em vez de clonar a geometria para um tempNode
+                    meshes.add(g.getMesh()); // usa a malha diretamente, sem clonar a geometria
                 }
             }
-            if (!meshes.isEmpty()) { // ALTERADO: verifica a lista em vez do tempNode
-                MeshCollisionShape shape = new MeshCollisionShape(meshes.toArray(new Mesh[0])); // ALTERADO: UMA só malha de colisão por chunk (antes era uma por tipo de bloco/face)
-                shape.setContactFilterEnabled(true); // ADICIONADO: liga o filtro de arestas internas do Bullet, que evita os "saltinhos" nas junções entre blocos
+            if (!meshes.isEmpty()) {
+                MeshCollisionShape shape = new MeshCollisionShape(meshes.toArray(new Mesh[0])); // UMA só malha de colisão por chunk
+                shape.setContactFilterEnabled(true); // filtro de arestas internas do Bullet: evita os "saltinhos" nas junções entre blocos
                 rigidBody = new RigidBodyControl(shape, 0f);
                 node.addControl(rigidBody);
                 space.add(rigidBody);
-                // System.out.println("Added new RigidBodyControl for chunk [" + chunkX + "," + chunkY + "," + chunkZ + "]");
             }
         }
     }
