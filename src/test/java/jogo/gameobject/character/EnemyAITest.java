@@ -12,14 +12,36 @@ class EnemyAITest {
 
     private static final WorldQuery FLAT = (x, z) -> 0; // chão plano: os pés ficam em y = 1
 
+    // Parede de 3 blocos (y = 1 a 3) na coluna x = wallX; como no VoxelWorld, o chão dessa coluna é o topo da parede
+    private static WorldQuery wallAtX(int wallX) {
+        return new WorldQuery() {
+            @Override public int getGroundHeight(int x, int z) { return x == wallX ? 3 : 0; }
+            @Override public boolean isSolid(int x, int y, int z) { return x == wallX && y >= 1 && y <= 3; }
+        };
+    }
+
+    // Teto (bloco sólido em y = 3) por cima de tudo: quem anda por cima fica com os pés em y = 4
+    private static final WorldQuery CEILING = new WorldQuery() {
+        @Override public int getGroundHeight(int x, int z) { return 3; }
+        @Override public boolean isSolid(int x, int y, int z) { return y == 3; }
+    };
+
     private static Zombie victimAt(float z) {
+        return victimAt(0.5f, 1f, z);
+    }
+
+    private static Zombie victimAt(float x, float y, float z) {
         Zombie victim = new Zombie(); // qualquer Character serve de vítima
-        victim.setPosition(0.5f, 1f, z);
+        victim.setPosition(x, y, z);
         return victim;
     }
 
     private static void tick(Zombie enemy, Character victim, int frames, float tpf) {
-        for (int i = 0; i < frames; i++) enemy.updateAI(tpf, victim, FLAT);
+        tick(enemy, victim, frames, tpf, FLAT);
+    }
+
+    private static void tick(Zombie enemy, Character victim, int frames, float tpf, WorldQuery world) {
+        for (int i = 0; i < frames; i++) enemy.updateAI(tpf, victim, world);
     }
 
     @Test
@@ -78,5 +100,43 @@ class EnemyAITest {
             zombie.updateAI(0.05f, victim, FLAT);
             assertEquals(1f, zombie.getPosition().y, 1e-4f);
         }
+    }
+
+    // Encostado a uma parede de 1 bloco, a vítima fica a ~1.3 m (dentro do alcance de 1.6 m), mas tapada
+    @Test
+    void zombieNaoAtacaAtravesDaParede() {
+        Zombie zombie = new Zombie();
+        zombie.setPosition(0.5f, 1f, 0.5f);
+        Zombie victim = victimAt(1.8f, 1f, 0.5f);
+        int health = victim.getHealth();
+
+        tick(zombie, victim, 100, 0.05f, wallAtX(1));
+
+        assertEquals(health, victim.getHealth());
+    }
+
+    // Zombie no telhado, exatamente por cima da vítima: a distância XZ é 0, mas está 3 m acima
+    @Test
+    void zombieNaoAtacaPeloTeto() {
+        Zombie zombie = new Zombie();
+        zombie.setPosition(0.5f, 4f, 0.5f);
+        Zombie victim = victimAt(0.5f, 1f, 0.5f);
+        int health = victim.getHealth();
+
+        tick(zombie, victim, 100, 0.05f, CEILING);
+
+        assertEquals(health, victim.getHealth());
+    }
+
+    @Test
+    void zombieAtacaSemObstaculos() {
+        Zombie zombie = new Zombie();
+        zombie.setPosition(0.5f, 1f, 0.5f);
+        Zombie victim = victimAt(1.8f, 1f, 0.5f);
+        int health = victim.getHealth();
+
+        tick(zombie, victim, 100, 0.05f, FLAT);
+
+        assertTrue(victim.getHealth() < health, "devia ter levado dano");
     }
 }
