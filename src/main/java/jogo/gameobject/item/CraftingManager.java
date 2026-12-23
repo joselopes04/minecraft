@@ -30,8 +30,6 @@ public class CraftingManager {
     private static final List<CraftingRecipe> RECIPES = new ArrayList<>();
 
     // É aqui que são definidas as receitas de crafting. Cada receita é uma instância de CraftingRecipe.
-    // Na versão atual, como não existe o bloco de madeira gerado no mundo, é utilizada a terra (dirt).
-    // A grass é como se fosse o tronco de madeira.
 
     static {
         // Regra reutilizável que aceita qualquer tipo de tábua de madeira (mesmo misturadas na mesma receita)
@@ -95,7 +93,7 @@ public class CraftingManager {
             }
         }
 
-        // Receita 6: 2 Tábuas de Madeira (quaisquer) na vertical -> 4 Paus (Sticks)
+        // Receita 5: 2 Tábuas de Madeira (quaisquer) na vertical -> 4 Paus (Sticks)
         RECIPES.add(new CraftingRecipe(
             Arrays.asList(
                 planks, null, null,
@@ -106,7 +104,7 @@ public class CraftingManager {
             4
         ));
 
-        // Receita 7: Balde (3 barras de ferro em V -> 1 balde vazio)
+        // Receita 6: Balde (3 barras de ferro em V -> 1 balde vazio)
         RECIPES.add(new CraftingRecipe(
             new String[] {
                 "iron_ingot", null,         "iron_ingot",
@@ -164,17 +162,6 @@ public class CraftingManager {
             result,
             4
         ));
-    }
-
-    /**
-     * Acrescenta uma receita às registadas.
-     *
-     * @param recipe a receita (null é ignorado)
-     */
-    public static void registerRecipe(CraftingRecipe recipe) {
-        if (recipe != null) {
-            RECIPES.add(recipe);
-        }
     }
 
     /**
