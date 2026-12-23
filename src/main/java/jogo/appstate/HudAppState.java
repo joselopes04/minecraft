@@ -546,7 +546,7 @@ public class HudAppState extends BaseAppState {
         float resultY = inputY - (SLOT_SIZE + FLAME_AREA_H) / 2f;
 
         float[][] coords = { { inputX, inputY }, { inputX, fuelY }, { resultX, resultY } };
-        for (int i = 0; i < FurnaceBlockType.SIZE; i++) {
+        for (int i = 0; i < FurnaceBlockType.SLOT_COUNT; i++) {
             attachContainerSlot("FurnaceSlot_" + i, container, i, coords[i][0], coords[i][1], l);
         }
         drawFurnaceFlame(inputX, fuelY, l.slotMat());
@@ -918,7 +918,7 @@ public class HudAppState extends BaseAppState {
         if (cursor.isEmpty())
             return;
         heldItemNode = new Node("HeldItemUI");
-        attachItemVisual(heldItemNode, cursor.getHeld(), -20f, -20f, 40f, 10);
+        attachItemVisual(heldItemNode, cursor.getCursorItem(), -20f, -20f, 40f, 10);
         guiNode.attachChild(heldItemNode);
         updateHeldItemPosition();
     }

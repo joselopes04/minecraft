@@ -20,7 +20,7 @@ import java.util.Scanner;
 public final class Leaderboard {
 
     /** Número máximo de pontuações guardadas. */
-    public static final int MAX = 10;
+    public static final int MAX_ENTRIES = 10;
     /** Ficheiro usado no jogo (os testes usam outro). */
     public static final Path DEFAULT_PATH = Paths.get("saves", "highscores.txt");
 
@@ -42,7 +42,7 @@ public final class Leaderboard {
     public void add(ScoreEntry e) {
         if (e == null || e.kills() <= 0) return;
         queue.offer(e);
-        if (queue.size() > MAX) queue.poll();
+        if (queue.size() > MAX_ENTRIES) queue.poll();
     }
 
     /**

@@ -160,7 +160,7 @@ public class PlayerAppState extends BaseAppState {
     }
 
     /** Vetor de gravidade do jogador (novo a cada chamada: as constantes são float e não podem ser alteradas). */
-    private static Vector3f gravity(boolean inWater) {
+    private static Vector3f gravityFor(boolean inWater) {
         return new Vector3f(0, inWater ? GRAVITY_WATER_Y : GRAVITY_GROUND_Y, 0);
     }
 
@@ -184,7 +184,7 @@ public class PlayerAppState extends BaseAppState {
         characterControl.getRigidBody().setFriction(0f); // sem atrito, o jogador não fica colado às paredes dos blocos
         playerNode.addControl(characterControl);
         physicsSpace.add(characterControl);
-        characterControl.setGravity(gravity(false)); // usa GRAVITY_GROUND_Y (-28), a mesma gravidade de quando sai da água
+        characterControl.setGravity(gravityFor(false)); // usa GRAVITY_GROUND_Y (-28), a mesma gravidade de quando sai da água
 
         if (loadedPosition != null) {
             characterControl.warp(loadedPosition);
@@ -297,7 +297,7 @@ public class PlayerAppState extends BaseAppState {
     /** Gravidade mais fraca na água (para afundar devagar), trocada só quando se entra ou sai. */
     private void updateWaterGravity(boolean inWater) {
         if (inWater != wasInWater) {
-            characterControl.setGravity(gravity(inWater));
+            characterControl.setGravity(gravityFor(inWater));
             wasInWater = inWater;
         }
     }
@@ -463,7 +463,7 @@ public class PlayerAppState extends BaseAppState {
         if (characterControl != null) {
             physicsSpace.remove(characterControl);
             physicsSpace.add(characterControl);
-            characterControl.setGravity(gravity(wasInWater)); // ao re-adicionar, o corpo herda a gravidade do PhysicsSpace (-9.81) e o salto ficaria "lunar"; repõe a gravidade do jogador
+            characterControl.setGravity(gravityFor(wasInWater)); // ao re-adicionar, o corpo herda a gravidade do PhysicsSpace (-9.81) e o salto ficaria "lunar"; repõe a gravidade do jogador
         }
     }
 }

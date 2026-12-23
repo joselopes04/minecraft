@@ -25,7 +25,7 @@ public record ChunkPos(int x, int z) implements java.io.Serializable {
      * @param o a outra coluna
      * @return max(|dx|, |dz|), em chunks
      */
-    public int chebyshev(ChunkPos o) {
+    public int chebyshevDistance(ChunkPos o) {
         return Math.max(Math.abs(x - o.x), Math.abs(z - o.z));
     }
 }

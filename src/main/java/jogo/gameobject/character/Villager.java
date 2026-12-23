@@ -92,8 +92,8 @@ public class Villager extends Ally {
     protected void onInteract(InteractionContext ctx) {
         Player player = ctx.player();
         if (player == null || player.isDead()) return;
-        player.heal(HEAL);
-        System.out.println("[Villager] Curou o jogador +" + HEAL
+        player.heal(HEAL_AMOUNT);
+        System.out.println("[Villager] Curou o jogador +" + HEAL_AMOUNT
                 + " | Vida: " + player.getHealth() + "/" + player.getMaxHealth());
     }
 

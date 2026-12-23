@@ -11,7 +11,7 @@ import jogo.voxel.WoodType;
 /**
  * Gera as árvores (e os cactos do deserto) de cada bioma.
  *
- * O mundo é dividido em células de CELL x CELL blocos; cada célula tem no máximo uma árvore,
+ * O mundo é dividido em células de TREE_CELL x TREE_CELL blocos; cada célula tem no máximo uma árvore,
  * com posição e forma tiradas de um Random que só depende da seed e da célula. Assim, cada
  * coluna de chunks consegue desenhar a sua parte de uma árvore que está na coluna vizinha,
  * sem precisar que esta já exista: desenha-se a árvore inteira e o BlockSink ignora os
@@ -34,8 +34,15 @@ public class TreeGenerator {
         void set(int worldX, int y, int worldZ, byte id, boolean overwriteLeaves);
     }
 
-    // Como tratar os cantos de uma camada de folhas
-    private static final int KEEP = 0, RANDOM = 1, CUT = 2;
+    /** Como tratar os cantos de uma camada de folhas. */
+    private enum LeafCorners {
+        /** Mantém os quatro cantos. */
+        KEEP,
+        /** Cada canto fica ou não, ao acaso (com o Random da árvore). */
+        RANDOM,
+        /** Tira os quatro cantos. */
+        CUT
+    }
 
     private final TerrainGenerator terrain;
     private final long seed;
@@ -60,10 +67,10 @@ public class TreeGenerator {
      * @param sink recebe cada bloco das árvores (e ignora os que caem fora da coluna)
      */
     public void generateTrees(int baseX, int baseZ, int size, BlockSink sink) {
-        int minCellX = Math.floorDiv(baseX - MAX_REACH, CELL);
-        int maxCellX = Math.floorDiv(baseX + size - 1 + MAX_REACH, CELL);
-        int minCellZ = Math.floorDiv(baseZ - MAX_REACH, CELL);
-        int maxCellZ = Math.floorDiv(baseZ + size - 1 + MAX_REACH, CELL);
+        int minCellX = Math.floorDiv(baseX - MAX_TREE_RADIUS, TREE_CELL);
+        int maxCellX = Math.floorDiv(baseX + size - 1 + MAX_TREE_RADIUS, TREE_CELL);
+        int minCellZ = Math.floorDiv(baseZ - MAX_TREE_RADIUS, TREE_CELL);
+        int maxCellZ = Math.floorDiv(baseZ + size - 1 + MAX_TREE_RADIUS, TREE_CELL);
         for (int cx = minCellX; cx <= maxCellX; cx++) {
             for (int cz = minCellZ; cz <= maxCellZ; cz++) {
                 generateCell(cx, cz, sink);
@@ -74,8 +81,8 @@ public class TreeGenerator {
     // A árvore (se houver) de uma célula. Tem de fazer sempre os mesmos sorteios pela mesma ordem.
     private void generateCell(int cellX, int cellZ, BlockSink sink) {
         Random rnd = new Random(seed ^ (cellX * 341873128712L) ^ (cellZ * 132897987541L) ^ 0x54524545L);
-        int x = cellX * CELL + rnd.nextInt(CELL);
-        int z = cellZ * CELL + rnd.nextInt(CELL);
+        int x = cellX * TREE_CELL + rnd.nextInt(TREE_CELL);
+        int z = cellZ * TREE_CELL + rnd.nextInt(TREE_CELL);
         double chance = rnd.nextDouble();
 
         Biome biome = terrain.getBiome(x, z);
@@ -114,47 +121,47 @@ public class TreeGenerator {
     // ---------- Formas ----------
 
     // Carvalho e bétula: tronco reto, copa de 2 camadas largas e 2 estreitas
-    private void oak(BlockSink s, int x, int h, int z, Random rnd, WoodType wood, int minTrunk) {
+    private void oak(BlockSink sink, int x, int h, int z, Random rnd, WoodType wood, int minTrunk) {
         int top = h + minTrunk + rnd.nextInt(3);
         byte leaves = VoxelPalette.leavesId(wood);
-        trunk(s, x, z, h + 1, top, VoxelPalette.logId(wood));
-        layer(s, x, z, 2, top - 2, leaves, RANDOM, rnd);
-        layer(s, x, z, 2, top - 1, leaves, RANDOM, rnd);
-        layer(s, x, z, 1, top, leaves, RANDOM, rnd);
-        layer(s, x, z, 1, top + 1, leaves, CUT, rnd);
+        trunk(sink, x, z, h + 1, top, VoxelPalette.logId(wood));
+        layer(sink, x, z, 2, top - 2, leaves, LeafCorners.RANDOM, rnd);
+        layer(sink, x, z, 2, top - 1, leaves, LeafCorners.RANDOM, rnd);
+        layer(sink, x, z, 1, top, leaves, LeafCorners.RANDOM, rnd);
+        layer(sink, x, z, 1, top + 1, leaves, LeafCorners.CUT, rnd);
     }
 
     // Abeto: tronco alto e cone de folhas com raio a alternar entre 1 e 2
-    private void spruce(BlockSink s, int x, int h, int z, Random rnd) {
+    private void spruce(BlockSink sink, int x, int h, int z, Random rnd) {
         int top = h + 6 + rnd.nextInt(4);
         byte leaves = VoxelPalette.SPRUCE_LEAVES_ID;
-        trunk(s, x, z, h + 1, top, VoxelPalette.SPRUCE_LOG_ID);
-        s.set(x, top + 1, z, leaves, false);
-        layer(s, x, z, 1, top, leaves, CUT, rnd);
+        trunk(sink, x, z, h + 1, top, VoxelPalette.SPRUCE_LOG_ID);
+        sink.set(x, top + 1, z, leaves, false);
+        layer(sink, x, z, 1, top, leaves, LeafCorners.CUT, rnd);
         for (int y = top - 1; y >= h + 3; y--) {
             int r = ((top - y) % 2 == 1) ? 2 : 1;
             if (r == 2 && y < h + 5 && top - h > 7) r = 3; // A base das árvores maiores é mais larga
-            layer(s, x, z, r, y, leaves, CUT, rnd);
+            layer(sink, x, z, r, y, leaves, LeafCorners.CUT, rnd);
         }
     }
 
     // Selva: tronco muito alto e copa larga no topo
-    private void jungle(BlockSink s, int x, int h, int z, Random rnd) {
+    private void jungle(BlockSink sink, int x, int h, int z, Random rnd) {
         int top = h + 9 + rnd.nextInt(5);
         byte leaves = VoxelPalette.JUNGLE_LEAVES_ID;
-        trunk(s, x, z, h + 1, top, VoxelPalette.JUNGLE_LOG_ID);
-        layer(s, x, z, 3, top - 1, leaves, CUT, rnd);
-        layer(s, x, z, 3, top, leaves, RANDOM, rnd);
-        layer(s, x, z, 2, top + 1, leaves, RANDOM, rnd);
-        layer(s, x, z, 1, top + 2, leaves, CUT, rnd);
+        trunk(sink, x, z, h + 1, top, VoxelPalette.JUNGLE_LOG_ID);
+        layer(sink, x, z, 3, top - 1, leaves, LeafCorners.CUT, rnd);
+        layer(sink, x, z, 3, top, leaves, LeafCorners.RANDOM, rnd);
+        layer(sink, x, z, 2, top + 1, leaves, LeafCorners.RANDOM, rnd);
+        layer(sink, x, z, 1, top + 2, leaves, LeafCorners.CUT, rnd);
     }
 
     // Acácia: tronco que se inclina na diagonal e copa achatada
-    private void acacia(BlockSink s, int x, int h, int z, Random rnd) {
+    private void acacia(BlockSink sink, int x, int h, int z, Random rnd) {
         byte log = VoxelPalette.ACACIA_LOG_ID;
         byte leaves = VoxelPalette.ACACIA_LEAVES_ID;
         int straight = h + 4 + rnd.nextInt(2);
-        trunk(s, x, z, h + 1, straight, log);
+        trunk(sink, x, z, h + 1, straight, log);
 
         int dx = rnd.nextBoolean() ? 1 : -1;
         int dz = rnd.nextBoolean() ? 1 : -1;
@@ -162,48 +169,48 @@ public class TreeGenerator {
         int y = straight;
         for (int i = 0; i < bend; i++) {
             x += dx; z += dz; y++;
-            s.set(x, y, z, log, true);
+            sink.set(x, y, z, log, true);
         }
-        layer(s, x, z, 3, y + 1, leaves, CUT, rnd);
-        layer(s, x, z, 1, y + 2, leaves, KEEP, rnd);
+        layer(sink, x, z, 3, y + 1, leaves, LeafCorners.CUT, rnd);
+        layer(sink, x, z, 1, y + 2, leaves, LeafCorners.KEEP, rnd);
     }
 
     // Carvalho escuro: tronco 2x2 e copa larga e baixa
-    private void darkOak(BlockSink s, int x, int h, int z, Random rnd) {
+    private void darkOak(BlockSink sink, int x, int h, int z, Random rnd) {
         int top = h + 5 + rnd.nextInt(3);
         byte log = VoxelPalette.DARK_OAK_LOG_ID;
         byte leaves = VoxelPalette.DARK_OAK_LEAVES_ID;
         for (int ox = 0; ox <= 1; ox++)
             for (int oz = 0; oz <= 1; oz++)
-                trunk(s, x + ox, z + oz, h + 1, top, log);
-        rect(s, x - 2, x + 3, z - 2, z + 3, top - 1, leaves, CUT, rnd);
-        rect(s, x - 2, x + 3, z - 2, z + 3, top, leaves, RANDOM, rnd);
-        rect(s, x - 1, x + 2, z - 1, z + 2, top + 1, leaves, CUT, rnd);
+                trunk(sink, x + ox, z + oz, h + 1, top, log);
+        rect(sink, x - 2, x + 3, z - 2, z + 3, top - 1, leaves, LeafCorners.CUT, rnd);
+        rect(sink, x - 2, x + 3, z - 2, z + 3, top, leaves, LeafCorners.RANDOM, rnd);
+        rect(sink, x - 1, x + 2, z - 1, z + 2, top + 1, leaves, LeafCorners.CUT, rnd);
     }
 
     // Cacto: coluna de 1 a 3 blocos
-    private void cactus(BlockSink s, int x, int h, int z, Random rnd) {
+    private void cactus(BlockSink sink, int x, int h, int z, Random rnd) {
         int height = 1 + rnd.nextInt(3);
-        for (int y = h + 1; y <= h + height; y++) s.set(x, y, z, VoxelPalette.CACTUS_ID, false);
+        for (int y = h + 1; y <= h + height; y++) sink.set(x, y, z, VoxelPalette.CACTUS_ID, false);
     }
 
     // ---------- Ajudas ----------
 
-    private void trunk(BlockSink s, int x, int z, int fromY, int toY, byte log) {
-        for (int y = fromY; y <= toY; y++) s.set(x, y, z, log, true);
+    private void trunk(BlockSink sink, int x, int z, int fromY, int toY, byte log) {
+        for (int y = fromY; y <= toY; y++) sink.set(x, y, z, log, true);
     }
 
     // Camada quadrada de folhas com raio r à volta de (x, z)
-    private void layer(BlockSink s, int x, int z, int r, int y, byte leaves, int corners, Random rnd) {
-        rect(s, x - r, x + r, z - r, z + r, y, leaves, corners, rnd);
+    private void layer(BlockSink sink, int x, int z, int r, int y, byte leaves, LeafCorners corners, Random rnd) {
+        rect(sink, x - r, x + r, z - r, z + r, y, leaves, corners, rnd);
     }
 
-    private void rect(BlockSink s, int x0, int x1, int z0, int z1, int y, byte leaves, int corners, Random rnd) {
+    private void rect(BlockSink sink, int x0, int x1, int z0, int z1, int y, byte leaves, LeafCorners corners, Random rnd) {
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 boolean corner = (x == x0 || x == x1) && (z == z0 || z == z1);
-                if (corner && (corners == CUT || (corners == RANDOM && rnd.nextBoolean()))) continue;
-                s.set(x, y, z, leaves, false);
+                if (corner && (corners == LeafCorners.CUT || (corners == LeafCorners.RANDOM && rnd.nextBoolean()))) continue;
+                sink.set(x, y, z, leaves, false);
             }
         }
     }

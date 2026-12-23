@@ -15,7 +15,7 @@ public class Dog extends Ally {
 
     /** Ataque corpo a corpo do cão. */
     private final MeleeAttack melee = new MeleeAttack(ATTACK_DAMAGE, ATTACK_RANGE, ATTACK_COOLDOWN,
-            KNOCKBACK_H, KNOCKBACK_V);
+            KNOCKBACK_HORIZONTAL, KNOCKBACK_VERTICAL);
     /** Zombie a atacar (escolhido em chooseTarget). */
     private Zombie target;
 

@@ -76,8 +76,8 @@ public class WorldAppState extends BaseAppState {
     private DropVisualFactory dropVisuals;
 
     // Temporizador para queimar itens na lava em sequência
-    private float lavaBurnCooldown = 0f;
-    private static final float LAVA_BURN_INTERVAL = 0.25f;
+    private float itemBurnCooldown = 0f;
+    private static final float ITEM_BURN_INTERVAL = 0.25f;
 
     private final int saveSlot;
     private SaveGame save; // null = mundo novo
@@ -248,8 +248,8 @@ public class WorldAppState extends BaseAppState {
     public void update(float tpf) {
         if (input != null && input.consumeSaveRequested()) saveNow();
 
-        if (lavaBurnCooldown > 0f) {
-            lavaBurnCooldown -= tpf;
+        if (itemBurnCooldown > 0f) {
+            itemBurnCooldown -= tpf;
         }
 
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
@@ -280,7 +280,7 @@ public class WorldAppState extends BaseAppState {
     }
 
     /** O item na mão do jogador, ou null. */
-    private Item currentHeldItem() {
+    private Item selectedItem() {
         return (playerAppState != null && playerAppState.getPlayer() != null)
                 ? playerAppState.getPlayer().getSelectedItem()
                 : null;
@@ -288,7 +288,7 @@ public class WorldAppState extends BaseAppState {
 
     /** Botão esquerdo: ataca o NPC na mira ou, se não houver nenhum à frente do bloco, parte o bloco. */
     private void handleBreakRequest() {
-        Item held = currentHeldItem();
+        Item held = selectedItem();
         var hit = voxelWorld.pickFirstSolid(cam, BREAK_REACH);
         float maxEntityDist = hit
                 .map(cell -> cam.getLocation().distance(new Vector3f(cell.x() + 0.5f, cell.y() + 0.5f, cell.z() + 0.5f)))
@@ -529,7 +529,7 @@ public class WorldAppState extends BaseAppState {
      * @return true se a interação foi consumida pela lava.
      */
     private boolean tryBurnItemInLava(Player player, Item selected) {
-        if (lavaBurnCooldown > 0f) return false;
+        if (itemBurnCooldown > 0f) return false;
         var liquidHit = voxelWorld.pickFirstLiquid(cam, BREAK_REACH);
         if (liquidHit.isEmpty()) return false;
 
@@ -540,7 +540,7 @@ public class WorldAppState extends BaseAppState {
         if (selected.getQuantity() <= 0) {
             player.getHotbar().setItem(player.getSelectedSlot(), null);
         }
-        lavaBurnCooldown = LAVA_BURN_INTERVAL;
+        itemBurnCooldown = ITEM_BURN_INTERVAL;
         return true;
     }
 

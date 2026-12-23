@@ -12,44 +12,44 @@ public enum ToolType {
     /** Picareta: parte pedra e minérios. */
     PICKAXE("pickaxe", 0f) {
         @Override
-        public List<Predicate<Item>> pattern(Predicate<Item> m, Predicate<Item> s) {
+        public List<Predicate<Item>> pattern(Predicate<Item> material, Predicate<Item> stick) {
             return Arrays.asList(
-                m,    m, m,
-                null, s, null,
-                null, s, null
+                material, material, material,
+                null,     stick,    null,
+                null,     stick,    null
             );
         }
     },
     /** Espada: arma de combate. */
     SWORD("sword", 3f) {
         @Override
-        public List<Predicate<Item>> pattern(Predicate<Item> m, Predicate<Item> s) {
+        public List<Predicate<Item>> pattern(Predicate<Item> material, Predicate<Item> stick) {
             return Arrays.asList(
-                m, null, null,
-                m, null, null,
-                s, null, null
+                material, null,     null,
+                material, null,     null,
+                stick,    null,     null
             );
         }
     },
     /** Pá: parte terra, areia e gravilha. */
     SHOVEL("shovel", 1.5f) {
         @Override
-        public List<Predicate<Item>> pattern(Predicate<Item> m, Predicate<Item> s) {
+        public List<Predicate<Item>> pattern(Predicate<Item> material, Predicate<Item> stick) {
             return Arrays.asList(
-                m, null, null,
-                s, null, null,
-                s, null, null
+                material, null,     null,
+                stick,    null,     null,
+                stick,    null,     null
             );
         }
     },
     /** Machado: parte madeira. */
     AXE("axe", 3f) {
         @Override
-        public List<Predicate<Item>> pattern(Predicate<Item> m, Predicate<Item> s) {
+        public List<Predicate<Item>> pattern(Predicate<Item> material, Predicate<Item> stick) {
             return Arrays.asList(
-                m, m, null,
-                m, s, null,
-                null, s, null
+                material, material, null,
+                material, stick,    null,
+                null,     stick,    null
             );
         }
     };

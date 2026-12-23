@@ -80,7 +80,7 @@ public enum SimpleItemType {
      * @param types tipos aceites
      * @return true se item é um SimpleItem de um dos tipos indicados
      */
-    public static boolean is(Item item, SimpleItemType... types) {
+    public static boolean isAnyOf(Item item, SimpleItemType... types) {
         if (!(item instanceof SimpleItem simple)) return false;
         for (SimpleItemType type : types) {
             if (simple.getType() == type) return true;

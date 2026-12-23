@@ -78,7 +78,7 @@ public class DayNightAppState extends BaseAppState {
      * @return segundos entre spawns
      */
     public float getSpawnInterval() {
-        float interval =  WorldConfig.Spawning.INTERVAL * (float) Math.pow(WorldConfig.Spawning.DIFFICULTY_FACTOR, day - 1);
+        float interval =  WorldConfig.Spawning.ZOMBIE_INTERVAL * (float) Math.pow(WorldConfig.Spawning.DIFFICULTY_FACTOR, day - 1);
         return Math.max(WorldConfig.Spawning.MIN_INTERVAL, interval);
     }
 

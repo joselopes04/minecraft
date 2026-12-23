@@ -59,7 +59,7 @@ public class SmeltingManager {
 
         // --- COMBUSTÍVEIS (tempo em segundos que 1 unidade mantém a fornalha acesa) ---
         // Paus: 0.5x de uma fundição
-        FUELS.add(new FuelEntry(item -> SimpleItemType.is(item, SimpleItemType.STICK), SMELT_TIME_SECONDS * 0.5f));
+        FUELS.add(new FuelEntry(item -> SimpleItemType.isAnyOf(item, SimpleItemType.STICK), SMELT_TIME_SECONDS * 0.5f));
         // Qualquer tábua de madeira: 1.5x
         FUELS.add(new FuelEntry(
             item -> item instanceof FamilyItem<?> f && f.getPart() == WoodPart.PLANKS,
@@ -72,7 +72,7 @@ public class SmeltingManager {
         ));
         // Carvão e carvão vegetal: 8x
         FUELS.add(new FuelEntry(
-            item -> SimpleItemType.is(item, SimpleItemType.COAL, SimpleItemType.CHARCOAL),
+            item -> SimpleItemType.isAnyOf(item, SimpleItemType.COAL, SimpleItemType.CHARCOAL),
             SMELT_TIME_SECONDS * 8.0f
         ));
         // Bloco de carvão: 32x

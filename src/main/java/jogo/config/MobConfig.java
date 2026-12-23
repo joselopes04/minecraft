@@ -118,9 +118,9 @@ public final class MobConfig {
         /** Zombies a esta distância do jogador são atacados. */
         public static final float DETECT_DIST = 12f;
         /** Velocidade horizontal do empurrão que dá ao zombie (m/s). */
-        public static final float KNOCKBACK_H = 6f;
+        public static final float KNOCKBACK_HORIZONTAL = 6f;
         /** Velocidade vertical do empurrão que dá ao zombie (m/s). */
-        public static final float KNOCKBACK_V = 3f;
+        public static final float KNOCKBACK_VERTICAL = 3f;
     }
 
     /** Parâmetros do villager (aliado que cura o jogador e foge dos zombies). */
@@ -129,7 +129,7 @@ public final class MobConfig {
         /** Vida máxima. */
         public static final int MAX_HEALTH = 60;
         /** Vida curada ao interagir com um villager. */
-        public static final int HEAL = 10;
+        public static final int HEAL_AMOUNT = 10;
         /** Distância a que começa a fugir de um zombie. */
         public static final float FLEE_DIST = 8f;
         /** Velocidade a fugir (m/s). */

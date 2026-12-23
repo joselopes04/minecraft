@@ -11,14 +11,14 @@ import java.util.PriorityQueue;
  * Pontuações do jogo (sem jME, por isso testável): os zombies mortos na ronda atual, as melhores
  * rondas deste mundo e o registo na {@link Leaderboard} comum a todos os mundos.
  *
- * Há duas tabelas porque servem para coisas diferentes: a fila do mundo (até {@link #WORLD_MAX})
- * vai no save do mundo e dá o "Recorde" do HUD; a leaderboard (até {@link Leaderboard#MAX}) junta
+ * Há duas tabelas porque servem para coisas diferentes: a fila do mundo (até {@link #MAX_WORLD_SCORES})
+ * vai no save do mundo e dá o "Recorde" do HUD; a leaderboard (até {@link Leaderboard#MAX_ENTRIES}) junta
  * todos os mundos, e as pontuações de um mundo podem sair dela quando outros mundos a enchem.
  */
 public final class ScoreTracker {
 
     /** Tamanho máximo da fila de pontuações do mundo. */
-    public static final int WORLD_MAX = 5;
+    public static final int MAX_WORLD_SCORES = 5;
 
     private final Path leaderboardFile;
     private int currentKills = 0; // zombies mortos desde a última morte do jogador
@@ -95,7 +95,7 @@ public final class ScoreTracker {
     private void addWorldScore(int kills) {
         if (kills <= 0) return;
         worldTop.offer(kills);
-        if (worldTop.size() > WORLD_MAX) worldTop.poll();
+        if (worldTop.size() > MAX_WORLD_SCORES) worldTop.poll();
     }
 
     /**

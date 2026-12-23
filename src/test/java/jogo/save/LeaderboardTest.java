@@ -23,11 +23,11 @@ class LeaderboardTest {
     @Test
     void mantemSoAsMelhoresPorOrdemDecrescente() {
         Leaderboard lb = new Leaderboard();
-        for (int k = 1; k <= Leaderboard.MAX + 2; k++) lb.add(new ScoreEntry(k, 1, 1)); // 1..12
+        for (int k = 1; k <= Leaderboard.MAX_ENTRIES + 2; k++) lb.add(new ScoreEntry(k, 1, 1)); // 1..12
 
         List<ScoreEntry> ranking = lb.ranking();
-        assertEquals(Leaderboard.MAX, ranking.size());
-        assertEquals(Leaderboard.MAX + 2, ranking.get(0).kills()); // a melhor primeiro
+        assertEquals(Leaderboard.MAX_ENTRIES, ranking.size());
+        assertEquals(Leaderboard.MAX_ENTRIES + 2, ranking.get(0).kills()); // a melhor primeiro
         assertEquals(3, ranking.get(ranking.size() - 1).kills());  // saíram o 1 e o 2
         for (int i = 1; i < ranking.size(); i++) {
             assertTrue(ranking.get(i - 1).kills() >= ranking.get(i).kills());
@@ -57,12 +57,12 @@ class LeaderboardTest {
     @Test
     void desempataPeloDia() {
         Leaderboard lb = new Leaderboard();
-        for (int i = 0; i < Leaderboard.MAX - 1; i++) lb.add(new ScoreEntry(10, 5, 1));
+        for (int i = 0; i < Leaderboard.MAX_ENTRIES - 1; i++) lb.add(new ScoreEntry(10, 5, 1));
         lb.add(new ScoreEntry(3, 2, 1));
         lb.add(new ScoreEntry(3, 7, 2)); // a tabela passa de 10: sai o 3 do dia 2
 
         List<ScoreEntry> ranking = lb.ranking();
-        assertEquals(Leaderboard.MAX, ranking.size());
+        assertEquals(Leaderboard.MAX_ENTRIES, ranking.size());
         assertEquals(new ScoreEntry(3, 7, 2), ranking.get(ranking.size() - 1));
     }
 
