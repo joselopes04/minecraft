@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPOutputStream;
+import java.util.zip.ZipException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -96,7 +97,7 @@ class SaveGameLoadTest {
     @Test
     void recusaClassesForaDoJogo() throws IOException {
         Path file = write(new java.net.InetSocketAddress(80));
-        IOException e = assertThrows(IOException.class, () -> SaveGame.load(file));
+        SaveException e = assertThrows(SaveException.class, () -> SaveGame.load(file));
         assertInstanceOf(InvalidClassException.class, e.getCause());
         assertTrue(e.getMessage().contains("classe não permitida"), e.getMessage());
     }
@@ -111,9 +112,25 @@ class SaveGameLoadTest {
         int uid = indexOf(bytes, name) + name.length; // o UID (8 bytes) vem logo a seguir ao nome da classe
         bytes[uid + 7] ^= 0x7F;
 
-        IOException e = assertThrows(IOException.class, () -> SaveGame.load(writeRaw(bytes)));
+        SaveException e = assertThrows(SaveException.class, () -> SaveGame.load(writeRaw(bytes)));
         assertInstanceOf(InvalidClassException.class, e.getCause());
         assertTrue(e.getMessage().contains("versão incompatível"), e.getMessage());
+    }
+
+    // Save cortado a meio (o jogo fechou durante a escrita, disco cheio, ...): é um save corrompido, não um erro de disco
+    @Test
+    void saveTruncadoLancaSaveException() throws IOException {
+        byte[] bytes = serialize(sampleSave());
+        Path file = writeRaw(java.util.Arrays.copyOf(bytes, bytes.length / 2));
+        SaveException e = assertThrows(SaveException.class, () -> SaveGame.load(file));
+        assertTrue(e.getCause() != null);
+    }
+
+    // Bytes soltos, sem GZIP: falha logo no GZIPInputStream (escreve-se sem writeRaw, que comprimiria os bytes)
+    @Test
+    void ficheiroQueNaoEGzipLancaSaveException() throws IOException {
+        Path file = Files.write(dir.resolve("mundo.dat"), new byte[] {1, 2, 3, 4, 5});
+        assertInstanceOf(ZipException.class, assertThrows(SaveException.class, () -> SaveGame.load(file)).getCause());
     }
 
     private static int indexOf(byte[] data, byte[] pattern) {

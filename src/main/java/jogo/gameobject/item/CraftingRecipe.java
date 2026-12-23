@@ -56,8 +56,10 @@ public class CraftingRecipe {
      */
     public CraftingRecipe(List<Predicate<Item>> pattern, Supplier<Item> resultFactory, int resultQuantity, boolean shapeless) {
         if (pattern == null || pattern.size() != 9) {
-            throw new IllegalArgumentException("A receita 3x3 deve ter exatamente 9 posições.");
+            throw new InvalidRecipeException("A receita 3x3 deve ter exatamente 9 posições.");
         }
+        if (resultFactory == null) throw new InvalidRecipeException("A receita não tem resultado.");
+        if (resultQuantity <= 0) throw new InvalidRecipeException("A quantidade do resultado tem de ser positiva.");
         this.pattern = new ArrayList<>(pattern);
         this.resultFactory = resultFactory;
         this.resultQuantity = resultQuantity;
@@ -88,7 +90,7 @@ public class CraftingRecipe {
      */
     private static List<Predicate<Item>> toPredicates(String[] names) {
         if (names == null || names.length != 9) {
-            throw new IllegalArgumentException("A receita 3x3 deve ter exatamente 9 posições.");
+            throw new InvalidRecipeException("A receita 3x3 deve ter exatamente 9 posições.");
         }
         List<Predicate<Item>> predicates = new ArrayList<>(9);
         for (int i = 0; i < 9; i++) {

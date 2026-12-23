@@ -1,13 +1,12 @@
 package jogo.save;
 
-import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * Um ficheiro de save foi lido sem erros de disco, mas o conteúdo não é válido.
+ * Um ficheiro de texto do jogo (a leaderboard) foi lido sem erros de disco, mas tem uma linha inválida.
  * Distingue "ficheiro corrompido" de "não foi possível ler o disco" (que continua a ser uma IOException).
  */
-public class CorruptFileException extends IOException {
+public class CorruptFileException extends SaveException {
 
     private final transient Path file;
 

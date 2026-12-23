@@ -3,6 +3,7 @@ package jogo.gameobject.item;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -76,5 +77,18 @@ class CraftingManagerTest {
         inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + 3, new FamilyItem<>(WoodType.OAK, WoodPart.LOG));
         CraftingManager.craftFromInventory(inv);
         assertNull(inv.getItem(PlayerInventoryLayout.CRAFT_GRID_START + 3));
+    }
+
+    @Test
+    void receitaSemNovePosicoesLancaInvalidRecipeException() {
+        String[] oito = new String[8];
+        assertThrows(InvalidRecipeException.class, () -> new CraftingRecipe(oito, () -> null, 1));
+    }
+
+    @Test
+    void receitaSemResultadoOuComQuantidadeZeroLancaInvalidRecipeException() {
+        String[] nove = {"stone", null, null, null, null, null, null, null, null};
+        assertThrows(InvalidRecipeException.class, () -> new CraftingRecipe(nove, null, 1));
+        assertThrows(InvalidRecipeException.class, () -> new CraftingRecipe(nove, () -> null, 0));
     }
 }
