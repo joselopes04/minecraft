@@ -22,7 +22,7 @@ class CraftingManagerTest {
 
     @Test
     void troncoEmQualquerSlotDaGrelhaDaTabuas() {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < PlayerInventoryLayout.CRAFT_GRID_SIZE; i++) {
             Container inv = inventory();
             inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + i, new FamilyItem<>(WoodType.OAK, WoodPart.LOG));
             Item result = CraftingManager.findInventoryMatch(inv);
