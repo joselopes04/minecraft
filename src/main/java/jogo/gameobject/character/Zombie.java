@@ -120,7 +120,7 @@ public class Zombie extends Enemy {
         }
 
         startChasing();
-        if (attackIfInRange(victim, distance))
+        if (attackIfInRange(victim, distance, world))
             return;
 
         state = State.CHASING;
@@ -130,12 +130,13 @@ public class Zombie extends Enemy {
     }
 
     /**
-     * Gancho do Template Method: como o zombie se aproxima da vítima quando ainda não está ao alcance.
-     * O zombie normal anda em linha reta; as subclasses (ex.: {@link BabyZombie}) podem redefini-lo.
+     * Gancho do Template Method: como o zombie se aproxima da vítima quando ainda não a consegue atacar
+     * (longe, a outra altura ou atrás de blocos). O zombie normal anda em linha reta; as subclasses
+     * (ex.: {@link BabyZombie}) podem redefini-lo.
      *
      * @param tpf      tempo do frame, em segundos
      * @param victim   personagem que está a perseguir
-     * @param distance distância horizontal até à vítima (sempre maior que 0 e que o alcance de ataque)
+     * @param distance distância horizontal até à vítima (sempre maior que 0)
      * @param world    terreno, para respeitar a altura do chão e o limite de salto
      */
     protected void approach(float tpf, Character victim, float distance, WorldQuery world) {
@@ -187,14 +188,17 @@ public class Zombie extends Enemy {
     }
 
     /**
-     * Se a vítima estiver ao alcance, vira-se para ela e ataca (quando o cooldown deixa).
+     * Se a vítima estiver ao alcance, a uma altura parecida e à vista, vira-se para ela e ataca
+     * (quando o cooldown deixa). Se houver blocos sólidos pelo meio (parede ou teto), não ataca
+     * e continua a aproximar-se.
      *
      * @param victim   personagem a atacar
      * @param distance distância horizontal até ela
+     * @param world    mundo, para saber onde há blocos sólidos
      * @return {@code true} se a vítima está ao alcance (atacando ou à espera do cooldown); {@code false} se ainda tem de se aproximar
      */
-    private boolean attackIfInRange(Character victim, float distance) {
-        if (distance > getAttackRange()) return false;
+    private boolean attackIfInRange(Character victim, float distance, WorldQuery world) {
+        if (!canReach(victim, distance, getAttackRange(), world)) return false;
 
         state = State.ATTACKING;
         Vec3 tp = victim.getPosition();

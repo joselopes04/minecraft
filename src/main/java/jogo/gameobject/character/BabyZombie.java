@@ -40,7 +40,7 @@ public class BabyZombie extends Zombie {
         float dirX = (tp.x - position.x) / distance;
         float dirZ = (tp.z - position.z) / distance;
 
-        if (distance <= LEAP_DIST && leapTimer <= 0f) {
+        if (distance <= LEAP_DIST && leapTimer <= 0f && hasLineOfSight(victim, world)) {
             // Com o atrito e^(-10t) do knockback, avança impulso/10 metros: ajusta-o para aterrar LEAP_STOP_SHORT antes da vítima
             float horizontal = Math.min(LEAP_HORIZONTAL, Math.max(0f, distance - LEAP_STOP_SHORT) * 10f);
             setHeading((float) Math.atan2(dirX, dirZ));

@@ -672,7 +672,16 @@ public class VoxelWorld {
         return true;
     }
 
-    private boolean isSolid(int x, int y, int z) {
+    /**
+     * Diz se o bloco na posição dada é sólido.
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param y coordenada Y do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @return {@code true} se for sólido; {@code false} se não for, se estiver fora dos limites
+     *         ou numa coluna por carregar
+     */
+    public boolean isSolid(int x, int y, int z) {
         if (!inBounds(x,y,z)) return false;
         return palette.get(getBlock(x, y, z)).isSolid();
     }

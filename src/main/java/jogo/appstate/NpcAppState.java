@@ -59,11 +59,16 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
     protected void initialize(Application app) {
         VoxelWorld voxelWorld = worldState.getVoxelWorld();
 
-        // Implementação da interface WorldQuery para obter a altura do terreno
+        // Implementação da interface WorldQuery para obter a altura do terreno e saber onde há blocos sólidos
         groundHeightProvider = new WorldQuery() {
             @Override
             public int getGroundHeight(int x, int z) {
                 return voxelWorld.getTopSolidY(x, z);
+            }
+
+            @Override
+            public boolean isSolid(int x, int y, int z) {
+                return voxelWorld.isSolid(x, y, z);
             }
         };
     }
