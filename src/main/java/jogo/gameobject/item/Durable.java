@@ -2,13 +2,25 @@ package jogo.gameobject.item;
 
 /** Item que se gasta com o uso (ferramentas e armaduras). */
 public interface Durable {
-    /** @return durabilidade atual */
+    /**
+     * Durabilidade que o item ainda tem.
+     *
+     * @return durabilidade atual
+     */
     int getDurability();
 
-    /** @return durabilidade máxima */
+    /**
+     * Durabilidade de um item novo.
+     *
+     * @return durabilidade máxima
+     */
     int getMaxDurability();
 
-    /** @return durabilidade atual / máxima, entre 0 e 1 */
+    /**
+     * Fração de durabilidade que resta (para a barra do inventário).
+     *
+     * @return durabilidade atual / máxima, entre 0 e 1
+     */
     float getDurabilityRatio();
 
     /**

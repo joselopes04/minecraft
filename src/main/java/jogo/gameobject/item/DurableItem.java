@@ -8,10 +8,14 @@ public abstract class DurableItem extends Item implements Durable {
 
     private static final long serialVersionUID = 1L;
 
+    /** Durabilidade de um item novo. */
     private final int maxDurability;
+    /** Durabilidade que ainda resta. */
     private int durability;
 
     /**
+     * Cria um item com durabilidade.
+     *
      * @param name          nome do item (e da textura)
      * @param quantity      quantidade (no máximo 1: estes itens não empilham, como no Minecraft)
      * @param maxDurability durabilidade máxima
@@ -54,6 +58,11 @@ public abstract class DurableItem extends Item implements Durable {
         return durability == 0;
     }
 
+    /**
+     * Diz se o item já partiu.
+     *
+     * @return true se a durabilidade chegou a 0
+     */
     public boolean isBroken() {
         return durability <= 0;
     }

@@ -8,23 +8,39 @@ import jogo.voxel.VoxelPalette;
  */
 public enum SimpleItemType {
     // Recursos (não se colocam no mundo)
+    /** Pau (cabo das ferramentas). */
     STICK("stick"),
+    /** Carvão (combustível). */
     COAL("coal"),
+    /** Carvão vegetal, de fundir troncos (combustível). */
     CHARCOAL("charcoal"),
+    /** Diamante. */
     DIAMOND("diamond"),
+    /** Esmeralda. */
     EMERALD("emerald"),
+    /** Lingote de ferro. */
     IRON_INGOT("iron_ingot"),
+    /** Lingote de ouro. */
     GOLD_INGOT("gold_ingot"),
 
     // Blocos que se colocam no mundo
+    /** Bloco de terra. */
     DIRT("dirt", VoxelPalette.DIRT_ID),
+    /** Bloco de areia. */
     SAND("sand", VoxelPalette.SAND_ID),
+    /** Bloco de gravilha. */
     GRAVEL("gravel", VoxelPalette.GRAVEL_ID),
+    /** Bloco de neve. */
     SNOW("snow", VoxelPalette.SNOW_ID),
+    /** Bloco de gelo. */
     ICE("ice", VoxelPalette.ICE_ID),
+    /** Cato. */
     CACTUS("cactus", VoxelPalette.CACTUS_ID),
+    /** Baú. */
     CHEST("chest", VoxelPalette.CHEST_ID),
+    /** Mesa de crafting. */
     CRAFTING_TABLE("crafting_table", VoxelPalette.CRAFTING_TABLE_ID),
+    /** Fornalha. */
     FURNACE("furnace", VoxelPalette.FURNACE_ID);
 
     private final String itemName;
@@ -39,17 +55,27 @@ public enum SimpleItemType {
         this.blockId = blockId;
     }
 
-    /** @return nome do item, usado também na textura e nas receitas (ex.: "iron_ingot") */
+    /**
+     * Nome do item, usado também na textura e nas receitas.
+     *
+     * @return o nome (ex.: "iron_ingot")
+     */
     public String itemName() {
         return itemName;
     }
 
-    /** @return id do bloco que o item coloca, ou -1 se não se puder colocar */
+    /**
+     * Id do bloco que o item coloca.
+     *
+     * @return o id do bloco, ou -1 se não se puder colocar
+     */
     public byte blockId() {
         return blockId;
     }
 
     /**
+     * Verifica se um item é um SimpleItem de um dos tipos indicados.
+     *
      * @param item  item a testar (pode ser null)
      * @param types tipos aceites
      * @return true se item é um SimpleItem de um dos tipos indicados

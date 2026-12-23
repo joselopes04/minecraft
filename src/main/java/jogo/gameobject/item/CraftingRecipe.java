@@ -31,6 +31,11 @@ public class CraftingRecipe {
 
     /**
      * Assume por defeito que a receita tem um formato fixo (shapeless = false).
+     *
+     * @param pattern nomes dos 9 itens, linha a linha (null = slot vazio)
+     * @param resultFactory cria o item resultado
+     * @param resultQuantity quantidade criada
+     * @throws InvalidRecipeException se o padrão não tiver 9 posições, faltar o resultado ou a quantidade não for positiva
      */
     public CraftingRecipe(String[] pattern, Supplier<Item> resultFactory, int resultQuantity) {
         this(toPredicates(pattern), resultFactory, resultQuantity, false);
@@ -38,13 +43,24 @@ public class CraftingRecipe {
 
     /**
      * Permite criar receitas onde a posição dos itens não importa (shapeless = true).
+     *
+     * @param pattern nomes dos 9 itens, linha a linha (null = slot vazio)
+     * @param resultFactory cria o item resultado
+     * @param resultQuantity quantidade criada
+     * @param shapeless true se a posição dos itens não importa
+     * @throws InvalidRecipeException se o padrão não tiver 9 posições, faltar o resultado ou a quantidade não for positiva
      */
     public CraftingRecipe(String[] pattern, Supplier<Item> resultFactory, int resultQuantity, boolean shapeless) {
         this(toPredicates(pattern), resultFactory, resultQuantity, shapeless);
     }
 
     /**
-     * Permite criar receitas com regras flexíveis (Predicate<Item>) e formato fixo por defeito.
+     * Permite criar receitas com regras flexíveis ({@code Predicate<Item>}) e formato fixo por defeito.
+     *
+     * @param pattern 9 regras, linha a linha (null = slot vazio)
+     * @param resultFactory cria o item resultado
+     * @param resultQuantity quantidade criada
+     * @throws InvalidRecipeException se o padrão não tiver 9 posições, faltar o resultado ou a quantidade não for positiva
      */
     public CraftingRecipe(List<Predicate<Item>> pattern, Supplier<Item> resultFactory, int resultQuantity) {
         this(pattern, resultFactory, resultQuantity, false);
@@ -52,7 +68,13 @@ public class CraftingRecipe {
 
     /**
      * Construtor principal: recebe uma lista de 9 regras (uma por slot da grelha 3x3) e indica se é shapeless.
-     * Usar Predicate<Item> em vez de String permite aceitar categorias de itens (ex.: qualquer tábua de madeira).
+     * Usar {@code Predicate<Item>} em vez de String permite aceitar categorias de itens (ex.: qualquer tábua de madeira).
+     *
+     * @param pattern 9 regras, linha a linha (null = slot vazio)
+     * @param resultFactory cria o item resultado
+     * @param resultQuantity quantidade criada
+     * @param shapeless true se a posição dos itens não importa
+     * @throws InvalidRecipeException se o padrão não tiver 9 posições, faltar o resultado ou a quantidade não for positiva
      */
     public CraftingRecipe(List<Predicate<Item>> pattern, Supplier<Item> resultFactory, int resultQuantity, boolean shapeless) {
         if (pattern == null || pattern.size() != 9) {
@@ -71,6 +93,9 @@ public class CraftingRecipe {
 
     /**
      * Cria uma regra que exige um item com exatamente o nome indicado.
+     *
+     * @param name nome do item
+     * @return a regra
      */
     public static Predicate<Item> exact(String name) {
         return item -> item != null && name.equals(item.getName());
@@ -79,13 +104,15 @@ public class CraftingRecipe {
     /**
      * Cria uma regra que aceita qualquer tábua de madeira (OAK, BIRCH, SPRUCE, JUNGLE, ACACIA, DARK_OAK).
      * Verifica se o item pertence a uma família (FamilyItem) e se a parte correspondente é PLANKS.
+     *
+     * @return a regra
      */
     public static Predicate<Item> anyPlanks() {
         return item -> item instanceof FamilyItem<?> f && f.getPart() == WoodPart.PLANKS;
     }
 
     /**
-     * Converte o formato antigo (array de 9 Strings) para uma lista de 9 regras Predicate<Item>.
+     * Converte o formato antigo (array de 9 Strings) para uma lista de 9 regras {@code Predicate<Item>}.
      * Mantém compatibilidade com receitas definidas apenas pelo nome do item (como pedra e paus).
      */
     private static List<Predicate<Item>> toPredicates(String[] names) {
@@ -123,6 +150,9 @@ public class CraftingRecipe {
     /**
      * Verifica se os 9 slots do contentor correspondem a esta receita.
      * Em vez de exigir posições fixas, testa todas as posições válidas onde o desenho cabe na grelha.
+     *
+     * @param grid contentor com a grelha 3x3 nos slots 0..8
+     * @return true se a grelha faz esta receita
      */
     public boolean matches(Container grid) {
         if (grid.getSize() < 9) return false;
@@ -216,7 +246,11 @@ public class CraftingRecipe {
         return gridItems.isEmpty();
     }
 
-    /** Cria uma nova instância do item resultante com a quantidade definida na receita. */
+    /**
+     * Cria uma nova instância do item resultante com a quantidade definida na receita.
+     *
+     * @return o item criado
+     */
     public Item createResult() {
         Item item = resultFactory.get();
         item.setQuantity(resultQuantity);

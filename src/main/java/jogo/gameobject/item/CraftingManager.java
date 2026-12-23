@@ -19,7 +19,13 @@ import jogo.voxel.StoneType;
 import jogo.voxel.WoodPart;
 import jogo.voxel.WoodType;
 
+/**
+ * Registo das receitas de crafting (definidas no bloco static) e operações sobre a grelha 3x3.
+ */
 public class CraftingManager {
+
+    /** Cria o gestor (as receitas e os métodos são estáticos). */
+    public CraftingManager() {}
 
     private static final List<CraftingRecipe> RECIPES = new ArrayList<>();
 
@@ -160,13 +166,23 @@ public class CraftingManager {
         ));
     }
 
+    /**
+     * Acrescenta uma receita às registadas.
+     *
+     * @param recipe a receita (null é ignorado)
+     */
     public static void registerRecipe(CraftingRecipe recipe) {
         if (recipe != null) {
             RECIPES.add(recipe);
         }
     }
 
-    /** Devolve o resultado correspondente aos slots 0..8, ou null se não houver receita válida. */
+    /**
+     * Devolve o resultado correspondente aos slots 0..8, sem consumir nada.
+     *
+     * @param grid contentor com a grelha 3x3 nos slots 0..8
+     * @return novo item resultado, ou null se não houver receita válida
+     */
     public static Item findMatch(Container grid) {
         for (CraftingRecipe recipe : RECIPES) {
             if (recipe.matches(grid)) {
@@ -176,7 +192,12 @@ public class CraftingManager {
         return null;
     }
 
-    /** Consome 1 unidade de cada slot ocupado em 0..8 e devolve o item criado. */
+    /**
+     * Consome 1 unidade de cada slot ocupado em 0..8 e devolve o item criado.
+     *
+     * @param grid contentor com a grelha 3x3 nos slots 0..8
+     * @return o item criado, ou null se não houver receita (e nada é consumido)
+     */
     public static Item craft(Container grid) {
         Item result = findMatch(grid);
         if (result == null) return null;

@@ -7,6 +7,11 @@ package jogo.gameobject.item;
  */
 public class InvalidRecipeException extends IllegalArgumentException {
 
+    /**
+     * Cria a exceção.
+     *
+     * @param message o que está mal na receita
+     */
     public InvalidRecipeException(String message) {
         super(message);
     }
