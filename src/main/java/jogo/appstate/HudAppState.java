@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
@@ -31,15 +30,12 @@ import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
 
 import jogo.gameobject.character.Player;
-import jogo.gameobject.item.ArmorItem;
-import jogo.gameobject.item.ArmorType;
-import jogo.gameobject.item.CraftingManager;
 import jogo.gameobject.item.Durable;
 import jogo.gameobject.item.Item;
-import jogo.gameobject.item.SmeltingManager;
 import jogo.inventory.Container;
 import jogo.inventory.ContainerKind;
 import jogo.inventory.FurnaceContainer;
+import jogo.inventory.InventoryCursor;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.VoxelWorld;
 import jogo.voxel.blocks.CraftingTableBlockType;
@@ -160,8 +156,8 @@ public class HudAppState extends BaseAppState {
     private final List<SlotHitbox> containerHitboxes = new ArrayList<>();
     private final List<SlotHitbox> hotbarHitboxes = new ArrayList<>();
 
-    // Item atualmente "agarrado" pelo cursor do rato no inventário
-    private Item heldItem = null;
+    // Item "agarrado" pelo rato no inventário e regras dos cliques (sem jME)
+    private final InventoryCursor cursor = new InventoryCursor();
     private Node heldItemNode = null;
 
     // Cache de materiais de textura para ícones de itens
@@ -318,12 +314,13 @@ public class HudAppState extends BaseAppState {
      */
     private boolean onOpenContainerChanged(Container current) {
         Container previous = lastRenderedContainer;
-        if (current == null && heldItem != null && !returnHeldItem(previous)) {
+        if (current == null && !cursor.isEmpty() && !cursor.putBack(player::collectItem, previous)) {
             // Sem espaço no inventário nem no contentor: mantém o contentor aberto com o item na mão
             player.openContainer(previous);
             refreshContainerViews(previous);
             return false;
         }
+        if (cursor.isEmpty()) hideHeldItemUI(); // o item agarrado foi devolvido
 
         lastRenderedContainer = current;
         if (current != null) {
@@ -333,28 +330,6 @@ public class HudAppState extends BaseAppState {
         }
         setUiMode(current != null);
         return true;
-    }
-
-    /**
-     * Ao fechar um contentor com um item na mão, devolve-o ao inventário ou, se não
-     * couber, ao próprio contentor.
-     * @return true se o item foi todo guardado
-     */
-    private boolean returnHeldItem(Container previous) {
-        boolean collectedAll = player.collectItem(heldItem);
-        if (!collectedAll && previous != null && previous != player.getPersonalInventory()) {
-            // Na mesa e na fornalha, não deixa devolver o item agarrado para o slot de resultado
-            collectedAll = switch (previous.getKind()) {
-                case CRAFTING_TABLE -> previous.addItem(heldItem, CraftingTableBlockType.RESULT_SLOT);
-                case FURNACE -> previous.addItem(heldItem, FurnaceBlockType.RESULT_SLOT);
-                default -> previous.addItem(heldItem);
-            };
-        }
-        if (collectedAll) {
-            heldItem = null;
-            hideHeldItemUI();
-        }
-        return collectedAll;
     }
 
     /**
@@ -418,193 +393,18 @@ public class HudAppState extends BaseAppState {
     }
 
     /**
-     * Clique no slot de resultado de uma grelha de crafting (mesa ou inventário pessoal):
-     * fabrica o item para a mão, ou junta-o ao que já está na mão se for do mesmo tipo e couber.
-     * @param craft     consome os ingredientes e devolve o item fabricado
-     * @param findMatch calcula o próximo resultado com o que sobrou na grelha
-     */
-    private void handleCraftingResultClick(Container grid, Item slotItem, int resultSlot,
-            Function<Container, Item> craft, Function<Container, Item> findMatch) {
-        if (slotItem == null) return;
-        if (heldItem == null) {
-            heldItem = craft.apply(grid);
-        } else if (heldItem.canStackWith(slotItem)
-                && heldItem.getQuantity() + slotItem.getQuantity() <= heldItem.getMaxStackSize()) {
-            Item crafted = craft.apply(grid);
-            if (crafted != null) {
-                heldItem.addQuantity(crafted.getQuantity());
-            }
-        }
-        // Recalcula o próximo resultado caso ainda sobrem ingredientes na grelha
-        grid.setItem(resultSlot, findMatch.apply(grid));
-        refreshContainerViews(grid);
-    }
-
-    /**
-     * Trata cliques com o botão esquerdo/direito sobre os slots do contentor aberto
-     * ou da hotbar, permitindo pegar, largar, dividir e empilhar itens ao estilo
-     * Minecraft.
+     * Clique com o botão esquerdo/direito sobre um slot do contentor aberto ou da
+     * hotbar: as regras estão no InventoryCursor; aqui só se descobre o slot e se redesenha.
      */
     private void handleInventoryClick(Container openContainer, boolean isLeftClick) {
         if (getApplication() == null)
             return;
-        Vector2f cursor = getApplication().getInputManager().getCursorPosition();
-        SlotHitbox hit = findHitboxAt(cursor.x, cursor.y);
+        Vector2f mouse = getApplication().getInputManager().getCursorPosition();
+        SlotHitbox hit = findHitboxAt(mouse.x, mouse.y);
         if (hit == null)
             return;
-
-        Container target = hit.container();
-        int slotIdx = hit.slotIndex();
-        if (target == openContainer && handleSpecialSlot(openContainer, slotIdx)) {
-            return;
-        }
-
-        if (isLeftClick) {
-            handleLeftClick(target, slotIdx);
-        } else {
-            handleRightClick(target, slotIdx);
-        }
-        updateCraftingResult(openContainer);
+        cursor.click(openContainer, hit.container(), hit.slotIndex(), isLeftClick);
         refreshContainerViews(openContainer);
-    }
-
-    /**
-     * Slots do contentor aberto com regras próprias: os resultados de crafting e da
-     * fornalha (só se tiram, não se põem itens lá), a armadura (só a peça certa) e o
-     * combustível (só combustíveis).
-     * @return true se o clique já foi tratado ou foi recusado
-     */
-    private boolean handleSpecialSlot(Container open, int slotIdx) {
-        Item slotItem = open.getItem(slotIdx);
-        switch (open.getKind()) {
-            case CRAFTING_TABLE -> {
-                if (slotIdx == CraftingTableBlockType.RESULT_SLOT) {
-                    handleCraftingResultClick(open, slotItem, slotIdx,
-                            CraftingManager::craft, CraftingManager::findMatch);
-                    return true;
-                }
-            }
-            case INVENTORY -> {
-                if (slotIdx == Player.CRAFT_RESULT_SLOT) {
-                    handleCraftingResultClick(open, slotItem, slotIdx,
-                            CraftingManager::craftFromInventory, CraftingManager::findInventoryMatch);
-                    return true;
-                }
-                return isArmorSlotRejected(slotIdx);
-            }
-            case FURNACE -> {
-                if (slotIdx == FurnaceBlockType.RESULT_SLOT) {
-                    handleFurnaceResultClick(open, slotItem);
-                    return true;
-                }
-                return slotIdx == FurnaceBlockType.FUEL_SLOT && heldItem != null
-                        && !SmeltingManager.isFuel(heldItem);
-            }
-            default -> {
-            }
-        }
-        return false;
-    }
-
-    /** Nos slots de armadura (32 a 35) só se pode pousar a peça correspondente. */
-    private boolean isArmorSlotRejected(int slotIdx) {
-        boolean isArmorSlot = slotIdx >= Player.ARMOR_SLOT_START && slotIdx <= Player.BOOTS_SLOT;
-        return isArmorSlot && heldItem != null
-                && !(heldItem instanceof ArmorItem armor && isMatchingArmorSlot(armor, slotIdx));
-    }
-
-    /** Tira o resultado da fornalha para a mão, ou junta-o ao que já está na mão até ao limite da pilha. */
-    private void handleFurnaceResultClick(Container furnace, Item slotItem) {
-        if (slotItem == null) return;
-        if (heldItem == null) {
-            heldItem = slotItem;
-            furnace.setItem(FurnaceBlockType.RESULT_SLOT, null);
-        } else if (heldItem.canStackWith(slotItem)) {
-            int space = heldItem.getMaxStackSize() - heldItem.getQuantity();
-            int toMove = Math.min(space, slotItem.getQuantity());
-            if (toMove > 0) {
-                heldItem.addQuantity(toMove);
-                slotItem.addQuantity(-toMove);
-                if (slotItem.getQuantity() <= 0) {
-                    furnace.setItem(FurnaceBlockType.RESULT_SLOT, null);
-                }
-            }
-        }
-        refreshContainerViews(furnace);
-    }
-
-    /** Botão esquerdo: pega na pilha, pousa-a, junta-a à do slot ou troca as duas. */
-    private void handleLeftClick(Container target, int slotIdx) {
-        Item slotItem = target.getItem(slotIdx);
-        if (heldItem == null) {
-            if (slotItem != null) { // Pegar na pilha inteira do slot
-                heldItem = slotItem;
-                target.setItem(slotIdx, null);
-            }
-        } else if (slotItem == null) { // Colocar a pilha agarrada no slot vazio
-            target.setItem(slotIdx, heldItem);
-            heldItem = null;
-        } else if (canStackHeldInto(slotItem)) { // Empilhar no slot existente até ao limite máximo
-            int space = slotItem.getMaxStackSize() - slotItem.getQuantity();
-            int toMove = Math.min(space, heldItem.getQuantity());
-            slotItem.addQuantity(toMove);
-            decrementHeld(toMove);
-        } else { // Trocar o item agarrado com o item do slot
-            target.setItem(slotIdx, heldItem);
-            heldItem = slotItem;
-        }
-    }
-
-    /** Botão direito: com a mão vazia tira metade da pilha; com um item na mão pousa 1 unidade. */
-    private void handleRightClick(Container target, int slotIdx) {
-        Item slotItem = target.getItem(slotIdx);
-        if (heldItem == null) {
-            if (slotItem != null) {
-                takeHalf(target, slotIdx, slotItem);
-            }
-        } else if (slotItem == null) {
-            target.setItem(slotIdx, heldItem.copyWithQuantity(1));
-            decrementHeld(1);
-        } else if (canStackHeldInto(slotItem)) {
-            slotItem.addQuantity(1);
-            decrementHeld(1);
-        }
-    }
-
-    /** Põe na mão metade da pilha do slot (arredondada para cima). */
-    private void takeHalf(Container target, int slotIdx, Item slotItem) {
-        int total = slotItem.getQuantity();
-        int take = (total + 1) / 2;
-        int remain = total - take;
-        heldItem = slotItem.copyWithQuantity(take);
-        if (remain > 0) {
-            slotItem.setQuantity(remain);
-        } else {
-            target.setItem(slotIdx, null);
-        }
-    }
-
-    /** O item na mão pode juntar-se à pilha do slot, e esta ainda não está cheia? */
-    private boolean canStackHeldInto(Item slotItem) {
-        return slotItem.canStackWith(heldItem) && slotItem.getQuantity() < slotItem.getMaxStackSize();
-    }
-
-    /** Tira unidades do item na mão; a mão fica vazia quando chega a 0. */
-    private void decrementHeld(int amount) {
-        heldItem.addQuantity(-amount);
-        if (heldItem.getQuantity() <= 0) {
-            heldItem = null;
-        }
-    }
-
-    /** Recalcula o resultado da grelha de crafting (mesa ou inventário) depois de mexer nos ingredientes. */
-    private void updateCraftingResult(Container open) {
-        switch (open.getKind()) {
-            case CRAFTING_TABLE -> open.setItem(CraftingTableBlockType.RESULT_SLOT, CraftingManager.findMatch(open));
-            case INVENTORY -> open.setItem(Player.CRAFT_RESULT_SLOT, CraftingManager.findInventoryMatch(open));
-            default -> {
-            }
-        }
     }
 
     /** Redesenha a janela, a hotbar e o item agarrado, para mostrar logo a alteração. */
@@ -612,16 +412,6 @@ public class HudAppState extends BaseAppState {
         showContainerUI(open);
         forceRebuildHotbar();
         rebuildHeldItemUI();
-    }
-
-    private boolean isMatchingArmorSlot(ArmorItem armor, int slotIdx) {
-        return switch (slotIdx) {
-            case Player.HELMET_SLOT -> armor.getType() == ArmorType.HELMET;
-            case Player.CHESTPLATE_SLOT -> armor.getType() == ArmorType.CHESTPLATE;
-            case Player.LEGGINGS_SLOT -> armor.getType() == ArmorType.LEGGINGS;
-            case Player.BOOTS_SLOT -> armor.getType() == ArmorType.BOOTS;
-            default -> false;
-        };
     }
 
     private SlotHitbox findHitboxAt(float px, float py) {
@@ -1111,10 +901,10 @@ public class HudAppState extends BaseAppState {
 
     private void rebuildHeldItemUI() {
         hideHeldItemUI();
-        if (heldItem == null)
+        if (cursor.isEmpty())
             return;
         heldItemNode = new Node("HeldItemUI");
-        attachItemVisual(heldItemNode, heldItem, -20f, -20f, 40f, 10);
+        attachItemVisual(heldItemNode, cursor.getHeld(), -20f, -20f, 40f, 10);
         guiNode.attachChild(heldItemNode);
         updateHeldItemPosition();
     }
@@ -1122,8 +912,8 @@ public class HudAppState extends BaseAppState {
     private void updateHeldItemPosition() {
         if (heldItemNode == null || getApplication() == null)
             return;
-        Vector2f cursor = getApplication().getInputManager().getCursorPosition();
-        heldItemNode.setLocalTranslation(cursor.x, cursor.y, 0);
+        Vector2f mouse = getApplication().getInputManager().getCursorPosition();
+        heldItemNode.setLocalTranslation(mouse.x, mouse.y, 0);
     }
 
     private void hideHeldItemUI() {
