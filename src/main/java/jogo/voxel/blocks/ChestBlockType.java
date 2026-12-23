@@ -6,6 +6,7 @@ import jogo.config.BlockConfig;
 import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.ToolType;
+import jogo.inventory.ContainerKind;
 
 /** Baú: guarda 27 itens, por posição no mundo. */
 public class ChestBlockType extends BlocoInteragivel {
@@ -19,7 +20,7 @@ public class ChestBlockType extends BlocoInteragivel {
     @Override
     public InteractionResult interact(InteractionContext ctx) {
         if (ctx.player() == null) return InteractionResult.PASS;
-        ctx.player().openContainer(ctx.world().getOrCreateContainer(ctx.pos(), "Baú", SLOTS));
+        ctx.player().openContainer(ctx.world().getOrCreateContainer(ctx.pos(), ContainerKind.CHEST, "Baú", SLOTS));
         return InteractionResult.CONSUME;
     }
 

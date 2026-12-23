@@ -10,6 +10,7 @@ import jogo.gameobject.item.ToolItem;
 import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
 import jogo.inventory.Container;
+import jogo.inventory.ContainerKind;
 import jogo.voxel.WoodPart;
 import jogo.voxel.WoodType;
 
@@ -36,7 +37,7 @@ public class Player extends Character {
     /**
      * Barra de acesso rápido (hotbar) do jogador com 9 slots.
      */
-    private final Container hotbar = new Container("Hotbar", HOTBAR_SIZE);
+    private final Container hotbar = new Container(ContainerKind.GENERIC, "Hotbar", HOTBAR_SIZE);
 
     /**
      * Índice do slot atualmente selecionado na hotbar (0 a HOTBAR_SIZE - 1).
@@ -58,7 +59,7 @@ public class Player extends Character {
      * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais + grelha
      * 2x2 de crafting, o resultado e 4 slots de armadura).
      */
-    private final Container personalInventory = new Container(INVENTORY_TITLE, PERSONAL_INV_TOTAL_SIZE);
+    private final Container personalInventory = new Container(ContainerKind.INVENTORY, INVENTORY_TITLE, PERSONAL_INV_TOTAL_SIZE);
 
     public Player() {
         super("Player", MAX_HEALTH);

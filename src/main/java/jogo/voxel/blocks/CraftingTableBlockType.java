@@ -3,6 +3,7 @@ package jogo.voxel.blocks;
 import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
 import jogo.inventory.Container;
+import jogo.inventory.ContainerKind;
 import jogo.config.BlockConfig;
 import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.Item;
@@ -23,7 +24,7 @@ public class CraftingTableBlockType extends BlocoInteragivel {
             return InteractionResult.PASS;
         }
         // 9 slots para a grelha 3x3 (0..8) + 1 slot para o resultado (9)
-        Container craftingContainer = ctx.world().getOrCreateContainer(ctx.pos(), CONTAINER_TITLE, 10);
+        Container craftingContainer = ctx.world().getOrCreateContainer(ctx.pos(), ContainerKind.CRAFTING_TABLE, CONTAINER_TITLE, 10);
         ctx.player().openContainer(craftingContainer);
         return InteractionResult.CONSUME;
     }

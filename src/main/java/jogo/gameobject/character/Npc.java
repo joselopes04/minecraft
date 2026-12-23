@@ -38,6 +38,10 @@ public abstract class Npc extends Character {
     // Caminho do modelo 3D do NPC (usado pelo RenderAppState)
     public abstract String getModelPath();
 
+    // Caminho do som a tocar neste frame, ou null se não houver (usado pelo RenderAppState).
+    // Por omissão o NPC não faz sons: cada subclasse com sons faz @Override.
+    public String consumeSoundPath() { return null; }
+
     // Obtém a direção para a qual o NPC está virado
     public float getHeading() { return heading; }
 

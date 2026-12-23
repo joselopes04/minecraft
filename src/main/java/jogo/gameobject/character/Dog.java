@@ -10,7 +10,7 @@ import jogo.interaction.InteractionContext;
 /** Cão: vagueia até o jogador interagir com ele; depois segue o jogador e ataca zombies próximos. */
 public class Dog extends Ally {
 
-    public enum Sound {
+    private enum Sound {
         NONE, BARK, ANGRY_BARK, CRY
     }
 
@@ -63,11 +63,18 @@ public class Dog extends Ally {
         }
     }
 
-    // Tocar o som do cão
-    public Sound consumeSound() {
+    // Devolve o som pendente do cão e limpa-o
+    @Override
+    public String consumeSoundPath() {
+        if (isDead()) return null;
         Sound sound = pendingSound;
         pendingSound = Sound.NONE;
-        return sound;
+        return switch (sound) {
+            case BARK -> "Sounds/dog/bark.ogg";
+            case ANGRY_BARK -> "Sounds/dog/angryBark.ogg";
+            case CRY -> "Sounds/dog/cry.ogg";
+            default -> null;
+        };
     }
 
     @Override

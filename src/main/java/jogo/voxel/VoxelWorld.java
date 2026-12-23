@@ -24,9 +24,9 @@ import com.jme3.texture.Texture2D;
 import jogo.config.WorldConfig;
 import jogo.interaction.BlockPos;
 import jogo.inventory.Container;
+import jogo.inventory.ContainerKind;
 import jogo.inventory.FurnaceContainer;
 import jogo.util.ProcTextures;
-import jogo.voxel.blocks.FurnaceBlockType;
 import jogo.voxel.terrain.TerrainGenerator;
 
 public class VoxelWorld {
@@ -264,8 +264,8 @@ public class VoxelWorld {
     /**
      * Obtém o contentor associado à posição ou cria um novo com o título e tamanho indicados.
      */
-    public Container getOrCreateContainer(BlockPos pos, String title, int slots) {
-        return getOrCreateContainer(pos, () -> new Container(title, slots));
+    public Container getOrCreateContainer(BlockPos pos, ContainerKind kind, String title, int slots) {
+        return getOrCreateContainer(pos, () -> new Container(kind, title, slots));
     }
 
     /** Igual, para blocos com um tipo de contentor próprio (ex. fornalha). */
@@ -296,8 +296,7 @@ public class VoxelWorld {
     public void importContainers(Map<BlockPos, Container> data) {
         for (Map.Entry<BlockPos, Container> e : data.entrySet()) {
             Container c = e.getValue();
-            boolean oldFurnace = !(c instanceof FurnaceContainer)
-                    && FurnaceBlockType.CONTAINER_TITLE.equals(c.getTitle());
+            boolean oldFurnace = c.getKind() == ContainerKind.FURNACE && !(c instanceof FurnaceContainer);
             containers.put(e.getKey(), oldFurnace ? FurnaceContainer.from(c) : c);
         }
     }

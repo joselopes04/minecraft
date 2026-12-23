@@ -23,10 +23,8 @@ import jogo.engine.GameRegistry;
 import jogo.engine.RenderIndex;
 import jogo.framework.math.Vec3;
 import jogo.gameobject.GameObject;
-import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Player;
-import jogo.gameobject.character.Zombie;
 import jogo.gameobject.item.Item;
 
 import java.util.ArrayList;
@@ -129,7 +127,8 @@ public class RenderAppState extends BaseAppState {
             }
         }
 
-        String path = resolveSoundPath(obj);
+        // Cada NPC sabe qual é o seu som (polimorfismo)
+        String path = (obj instanceof Npc npc) ? npc.consumeSoundPath() : null;
         if (path == null) {
             return;
         }
@@ -157,25 +156,6 @@ public class RenderAppState extends BaseAppState {
         }
     }
 
-    private String resolveSoundPath(GameObject obj) {
-        if (obj instanceof Dog dog && !dog.isDead()) {
-            return switch (dog.consumeSound()) {
-                case BARK -> "Sounds/dog/bark.ogg";
-                case ANGRY_BARK -> "Sounds/dog/angryBark.ogg";
-                case CRY -> "Sounds/dog/cry.ogg";
-                default -> null;
-            };
-        }
-        if (obj instanceof Zombie zombie && !zombie.isDead()) {
-            return switch (zombie.consumeSound()) {
-                case GROAN -> "Sounds/zombie/groan.ogg";
-                case ATTACK -> "Sounds/zombie/attack.ogg";
-                default -> null;
-            };
-        }
-        return null;
-    }
-
     private void cleanupSounds(GameObject obj) {
         Map<String, AudioNode> sounds = entitySounds.remove(obj);
         if (sounds == null) {
@@ -190,7 +170,7 @@ public class RenderAppState extends BaseAppState {
     }
 
     private Spatial createSpatialFor(GameObject obj) {
-        // TODO This could be set inside each GameObject!
+        // Os NPCs dão o seu próprio modelo; o jogador e os itens usam formas simples
         if (obj instanceof Player) {
             Geometry g = new Geometry(obj.getName(), new Cylinder(16, 16, 0.35f, 1.4f, true));
             g.setMaterial(colored(ColorRGBA.Green));
