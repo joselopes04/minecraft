@@ -33,6 +33,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Desenha os GameObjects registados (jogador, NPCs): cria e remove os modelos 3D, acompanha as
+ * posições e direções, toca os sons dos NPCs e ajusta a luz deles ao ciclo dia/noite.
+ */
 public class RenderAppState extends BaseAppState {
 
     private final Node rootNode;
@@ -45,6 +49,14 @@ public class RenderAppState extends BaseAppState {
     private final Map<GameObject, Spatial> instances = new HashMap<>();
     private final Map<GameObject, Map<String, AudioNode>> entitySounds = new HashMap<>();
 
+    /**
+     * Cria o AppState de desenho.
+     *
+     * @param rootNode nó da cena onde ficam os modelos
+     * @param assetManager para carregar modelos e sons
+     * @param registry objetos do jogo a desenhar
+     * @param renderIndex onde se registam os modelos (para a interação os encontrar)
+     */
     public RenderAppState(Node rootNode, AssetManager assetManager, GameRegistry registry, RenderIndex renderIndex) {
         this.rootNode = rootNode;
         this.assetManager = assetManager;
@@ -60,7 +72,11 @@ public class RenderAppState extends BaseAppState {
         rootNode.attachChild(gameNode);
     }
 
-    // Ajusta a luz dos NPCs à luminosidade do ciclo dia/noite (1 = dia)
+    /**
+     * Ajusta a luz dos NPCs à luminosidade do ciclo dia/noite.
+     *
+     * @param b luminosidade (1 = dia)
+     */
     public void setBrightness(float b) {
         if (npcLight != null) npcLight.setColor(ColorRGBA.White.mult(1.2f * b));
     }

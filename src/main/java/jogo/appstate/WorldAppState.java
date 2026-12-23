@@ -47,6 +47,10 @@ import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 import jogo.voxel.terrain.TerrainGenerator;
 
+/**
+ * Mundo em jogo: cria o VoxelWorld (novo ou vindo do save), carrega as colunas à volta do jogador,
+ * trata de partir e colocar blocos, dos itens no chão, das fornalhas e da gravação do mundo.
+ */
 public class WorldAppState extends BaseAppState {
 
     private final Node rootNode;
@@ -81,6 +85,17 @@ public class WorldAppState extends BaseAppState {
     private BlockPos miningTarget;
     private int miningClicks;
 
+    /**
+     * Cria o AppState do mundo.
+     *
+     * @param rootNode nó da cena onde fica o mundo
+     * @param assetManager para carregar texturas
+     * @param physicsSpace espaço físico dos blocos
+     * @param cam câmara do jogador (para o raio de partir/colocar)
+     * @param input pedidos do teclado e do rato
+     * @param saveSlot número do mundo (1 a 5)
+     * @param save save a carregar, ou null para um mundo novo
+     */
     public WorldAppState(Node rootNode, AssetManager assetManager, PhysicsSpace physicsSpace, Camera cam,
             InputAppState input, int saveSlot, SaveGame save) {
         this.rootNode = rootNode;
@@ -92,10 +107,20 @@ public class WorldAppState extends BaseAppState {
         this.save = save;
     }
 
+    /**
+     * Liga o AppState do jogador (chamado pelo construtor de PlayerAppState).
+     *
+     * @param playerAppState o AppState do jogador
+     */
     public void registerPlayerAppState(PlayerAppState playerAppState) {
         this.playerAppState = playerAppState;
     }
 
+    /**
+     * Define o índice onde se registam os visuais (usado pela interação).
+     *
+     * @param renderIndex índice spatial → GameObject
+     */
     public void setRenderIndex(RenderIndex renderIndex) {
         this.renderIndex = renderIndex;
     }
@@ -135,18 +160,30 @@ public class WorldAppState extends BaseAppState {
         save = null; // liberta a memória dos blocos
     }
 
-    // Ajusta as luzes do mundo à luminosidade do ciclo dia/noite (1 = dia)
+    /**
+     * Ajusta as luzes do mundo à luminosidade do ciclo dia/noite.
+     *
+     * @param b luminosidade (1 = dia)
+     */
     public void setBrightness(float b) {
         if (ambient != null) ambient.setColor(ColorRGBA.White.mult(0.75f * b));
         if (sun != null) sun.setColor(ColorRGBA.White.mult(0.25f * b));
     }
 
-    /** Carrega já as colunas à volta de pos (usado para pôr o jogador onde estava no save). */
+    /**
+     * Carrega já as colunas à volta de pos (usado para pôr o jogador onde estava no save).
+     *
+     * @param pos posição à volta da qual se carregam as colunas
+     */
     public void preloadAround(Vector3f pos) {
         voxelWorld.loadAround(pos, 2, physicsSpace);
     }
 
-    /** @return o número do mundo (1 a 5), usado também na leaderboard */
+    /**
+     * Devolve o número deste mundo.
+     *
+     * @return o número do mundo (1 a 5), usado também na leaderboard
+     */
     public int getSaveSlot() {
         return saveSlot;
     }
@@ -185,6 +222,12 @@ public class WorldAppState extends BaseAppState {
         }
     }
 
+    /**
+     * Posição onde o jogador nasce, num sítio seguro perto da origem. Carrega primeiro as colunas
+     * à volta, para o jogador não cair no vazio.
+     *
+     * @return cópia da posição de spawn
+     */
     public Vector3f getRecommendedSpawnPosition() {
         // Carrega já um raio de 2 colunas à volta do spawn para o jogador não cair no vazio
         voxelWorld.loadAround(new Vector3f(Chunk.SIZE / 2f, 0, Chunk.SIZE / 2f), 2, physicsSpace);
@@ -193,6 +236,11 @@ public class WorldAppState extends BaseAppState {
         return spawnPosition.clone();
     }
 
+    /**
+     * Devolve o mundo voxel.
+     *
+     * @return o mundo voxel (null antes de o AppState ser inicializado)
+     */
     public VoxelWorld getVoxelWorld() {
         return voxelWorld;
     }
@@ -545,7 +593,14 @@ public class WorldAppState extends BaseAppState {
     protected void onDisable() {
     }
 
-    /** A personagem com os pés nesta posição está dentro de lava (pés ou corpo)? */
+    /**
+     * Diz se uma personagem com os pés nesta posição está dentro de lava (pés ou corpo).
+     *
+     * @param x x dos pés
+     * @param y y dos pés
+     * @param z z dos pés
+     * @return true se houver lava nos pés ou no corpo
+     */
     public boolean isInLava(float x, float y, float z) {
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
@@ -553,6 +608,14 @@ public class WorldAppState extends BaseAppState {
                 || getBlockAt(bx, (int) Math.floor(y + 1.0f), bz) == VoxelPalette.LAVA_ID;
     }
 
+    /**
+     * Devolve o bloco numa posição.
+     *
+     * @param x coordenada x do bloco
+     * @param y coordenada y do bloco
+     * @param z coordenada z do bloco
+     * @return id do bloco (ar se o mundo ainda não existir)
+     */
     public byte getBlockAt(int x, int y, int z) {
         if (voxelWorld == null)
             return VoxelPalette.AIR_ID;

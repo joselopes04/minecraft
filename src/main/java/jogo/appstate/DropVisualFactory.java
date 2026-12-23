@@ -34,12 +34,23 @@ public class DropVisualFactory {
     // Um só Material por textura, partilhado por todos os itens iguais
     private final Map<String, Material> spriteMaterials = new HashMap<>();
 
+    /**
+     * Cria a fábrica de visuais.
+     *
+     * @param assetManager para carregar as texturas
+     * @param palette tipos de bloco (para os itens que são blocos)
+     */
     public DropVisualFactory(AssetManager assetManager, VoxelPalette palette) {
         this.assetManager = assetManager;
         this.palette = palette;
     }
 
-    /** Cria o visual do item, centrado na origem para poder rodar sobre si próprio. */
+    /**
+     * Cria o visual do item, centrado na origem para poder rodar sobre si próprio.
+     *
+     * @param item item largado
+     * @return nó com o mini-bloco ou o ícone do item
+     */
     public Spatial create(Item item) {
         Node visual = new Node("Drop_" + item.getName());
         if (item.getBlockId() >= 0) {

@@ -25,7 +25,10 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.function.Predicate;
 
-// Classe que faz a gestão dos NPCs no jogo
+/**
+ * Faz a gestão dos NPCs no jogo: spawns (zombies à noite, aliados de dia), IA, colisões entre NPCs,
+ * mortes e pontuações. Também implementa {@link NpcQuery}, para os NPCs procurarem outros NPCs.
+ */
 public class NpcAppState extends BaseAppState implements NpcQuery {
 
     private final GameRegistry registry;
@@ -38,7 +41,13 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
     private float dogSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo cão
     private final ScoreTracker scores = new ScoreTracker(); // pontuações (ronda, mundo e leaderboard)
 
-    // Construtor
+    /**
+     * Cria o gestor de NPCs.
+     *
+     * @param registry registo onde os NPCs são adicionados e removidos
+     * @param playerState estado do jogador (posição, dano)
+     * @param worldState mundo voxel (altura do terreno, número do mundo)
+     */
     public NpcAppState(GameRegistry registry, PlayerAppState playerState, WorldAppState worldState) {
         this.registry = registry;
         this.playerState = playerState;
@@ -59,7 +68,11 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
         };
     }
 
-    // Adiciona um NPC à lista de NPCs ativos e registra no GameRegistry
+    /**
+     * Adiciona um NPC à lista de NPCs ativos e regista-o no GameRegistry.
+     *
+     * @param npc NPC a adicionar
+     */
     public void addNpc(Npc npc) {
         npcs.add(npc);
         registry.add(npc);
@@ -261,12 +274,20 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
         scores.endRound(dayReached, worldState.getSaveSlot()); // a ronda acabou: fila do mundo e leaderboard
     }
 
-    /** @return as pontuações (ronda atual, melhores do mundo e leaderboard comum) */
+    /**
+     * Devolve o contador de pontuações.
+     *
+     * @return as pontuações (ronda atual, melhores do mundo e leaderboard comum)
+     */
     public ScoreTracker getScores() {
         return scores;
     }
 
-    // O essencial de cada NPC vivo, para o save
+    /**
+     * O essencial de cada NPC vivo, para o save.
+     *
+     * @return um registo por NPC vivo
+     */
     public List<SaveGame.NpcSave> exportNpcs() {
         List<SaveGame.NpcSave> list = new ArrayList<>();
         for (Npc npc : npcs) {
@@ -278,7 +299,11 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
         return list;
     }
 
-    // Recria os NPCs vindos do save (saves antigos: null) pela factory NpcKind, sem reflexão
+    /**
+     * Recria os NPCs vindos do save pela factory NpcKind, sem reflexão. Tipos desconhecidos são ignorados.
+     *
+     * @param saved NPCs guardados (saves antigos: null)
+     */
     public void restoreNpcs(List<SaveGame.NpcSave> saved) {
         if (saved == null) return;
         for (SaveGame.NpcSave s : saved) {

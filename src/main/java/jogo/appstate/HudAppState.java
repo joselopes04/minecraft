@@ -166,6 +166,14 @@ public class HudAppState extends BaseAppState {
     private final Map<ColorRGBA, Material> colorMaterials = new HashMap<>();
     private static final ColorRGBA DURABILITY_BG = new ColorRGBA(0.05f, 0.05f, 0.05f, 0.9f);
 
+    /**
+     * Cria o HUD do jogador.
+     *
+     * @param guiNode nó 2D onde o HUD é desenhado
+     * @param assetManager para carregar a fonte e as texturas dos itens
+     * @param input pedidos do teclado e do rato (cliques no inventário)
+     * @param player jogador cujo inventário, vida e hotbar são mostrados
+     */
     public HudAppState(Node guiNode, AssetManager assetManager, InputAppState input, Player player) {
         this.guiNode = guiNode;
         this.assetManager = assetManager;
@@ -173,6 +181,12 @@ public class HudAppState extends BaseAppState {
         this.player = player;
     }
 
+    /**
+     * Cria o HUD sem jogador nem input (só a mira e os textos).
+     *
+     * @param guiNode nó 2D onde o HUD é desenhado
+     * @param assetManager para carregar a fonte
+     */
     public HudAppState(Node guiNode, AssetManager assetManager) {
         this(guiNode, assetManager, null, null);
     }
