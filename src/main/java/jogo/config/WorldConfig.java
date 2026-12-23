@@ -41,6 +41,14 @@ public final class WorldConfig {
         public static final int COLUMNS_PER_FRAME = 2; // colunas geradas / construídas por frame (evita engasgos)
     }
 
+    public static final class Items {
+        private Items() {}
+        public static final float DESPAWN_SECONDS = 300f; // itens no chão desaparecem ao fim de 5 min
+        public static final int MAX_DROPPED = 200; // limite; ao largar mais um, sai o mais antigo
+        public static final float MERGE_DIST = 1f; // pilhas iguais a menos disto (em blocos) juntam-se numa só
+        public static final float MERGE_INTERVAL = 0.5f; // segundos entre verificações de junção
+    }
+
     public static final class Crafting {
         private Crafting() {}
         public static final float SMELT_TIME_SECONDS = 5.0f; // Tempo para fundir 1 unidade

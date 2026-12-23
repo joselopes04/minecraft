@@ -72,7 +72,7 @@ class SaveGameLoadTest {
         containers.put(new BlockPos(0, 64, 0), chest);
         List<SaveGame.NpcSave> npcs = new ArrayList<>(List.of(new SaveGame.NpcSave("ZOMBIE", 1, 2, 3, 20, false)));
         List<SaveGame.DropSave> drops = List.of(
-                new SaveGame.DropSave(new FamilyItem<>(StoneType.STONE, StonePart.RAW), 0, 0, 0));
+                new SaveGame.DropSave(new FamilyItem<>(StoneType.STONE, StonePart.RAW), 0, 0, 0, 12.5f));
 
         return new SaveGame(42L, columns, containers,
                 new Container(ContainerKind.GENERIC, "Hotbar", 9),
@@ -89,6 +89,7 @@ class SaveGameLoadTest {
         assertInstanceOf(FamilyItem.class, loaded.containers().get(new BlockPos(0, 64, 0)).getItem(0));
         assertEquals("ZOMBIE", loaded.npcs().get(0).type());
         assertEquals(1, loaded.drops().size());
+        assertEquals(12.5f, loaded.drops().get(0).age(), 1e-4f); // o tempo de vida não recomeça ao carregar
     }
 
     // InetSocketAddress é serializável mas está fora do jogo: o filtro tem de a recusar
