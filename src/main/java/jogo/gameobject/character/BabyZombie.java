@@ -28,4 +28,8 @@ public class BabyZombie extends Zombie {
         return "Models/babyZombie.gltf";
     }
 
+    /** {@inheritDoc} Redefine o de Zombie, senão o save recriava-o como zombie adulto. */
+    @Override
+    public NpcKind getKind() { return NpcKind.BABY_ZOMBIE; }
+
 }

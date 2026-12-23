@@ -38,6 +38,14 @@ public abstract class Npc extends Character {
     // Caminho do modelo 3D do NPC (usado pelo RenderAppState)
     public abstract String getModelPath();
 
+    /**
+     * Tipo deste NPC, guardado no save e usado para o recriar com {@link NpcKind#create()}.
+     * É abstrato para que cada NPC novo seja obrigado a indicar o seu tipo.
+     *
+     * @return o tipo deste NPC
+     */
+    public abstract NpcKind getKind();
+
     // Caminho do som a tocar neste frame, ou null se não houver (usado pelo RenderAppState).
     // Por omissão o NPC não faz sons: cada subclasse com sons faz @Override.
     public String consumeSoundPath() { return null; }

@@ -79,4 +79,8 @@ public class Villager extends Ally {
     public String getModelPath() {
         return "Models/villager.gltf";
     }
+
+    /** {@inheritDoc} */
+    @Override
+    public NpcKind getKind() { return NpcKind.VILLAGER; }
 }

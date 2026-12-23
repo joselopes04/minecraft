@@ -49,4 +49,8 @@ public class ZombieVillager extends Zombie implements Interactable {
     public String getModelPath() {
         return "Models/zombie_villager.gltf";
     }
+
+    /** {@inheritDoc} Redefine o de Zombie, senão o save recriava-o como zombie normal. */
+    @Override
+    public NpcKind getKind() { return NpcKind.ZOMBIE_VILLAGER; }
 }
