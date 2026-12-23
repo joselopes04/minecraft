@@ -129,15 +129,6 @@ public class DayNightAppState extends BaseAppState {
         return night;
     }
 
-    /**
-     * Devolve a luminosidade atual.
-     *
-     * @return valor entre a luminosidade mínima e 1
-     */
-    public float getBrightness() {
-        return brightness;
-    }
-
     @Override
     protected void cleanup(Application app) {
     }
