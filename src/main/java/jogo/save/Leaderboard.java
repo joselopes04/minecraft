@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -49,8 +50,11 @@ public final class Leaderboard {
     /**
      * Lê a tabela; um ficheiro em falta dá uma tabela vazia.
      *
-     * @throws IOException se a leitura falhar ou houver uma linha inválida: quem grava a seguir
-     *                     não deve escrever por cima, senão perdiam-se as pontuações que não foram lidas
+     * Quem grava a seguir não deve escrever por cima de um ficheiro que falhou, senão perdiam-se
+     * as pontuações que não foram lidas.
+     *
+     * @throws CorruptFileException se houver uma linha inválida
+     * @throws IOException          se a leitura do disco falhar
      */
     public static Leaderboard load(Path file) throws IOException {
         Leaderboard lb = new Leaderboard();
@@ -62,15 +66,32 @@ public final class Leaderboard {
                 String line = in.nextLine().trim();
                 if (line.isEmpty()) continue;
                 ScoreEntry e = parse(line);
-                if (e == null) {
-                    throw new IOException(file.getFileName() + ": linha " + lineNo + " inválida: " + line);
-                }
+                if (e == null) throw new CorruptFileException(file, lineNo, line);
                 lb.add(e);
             }
             // O Scanner não lança os erros de leitura: para como se o ficheiro tivesse acabado
             if (in.ioException() != null) throw in.ioException();
         }
         return lb;
+    }
+
+    public static Path moveAsideCorrupt() throws IOException {
+        return moveAsideCorrupt(DEFAULT_PATH);
+    }
+
+    /**
+     * Guarda um ficheiro corrompido à parte (highscores.txt -> highscores.corrupt.txt), para a tabela
+     * poder recomeçar vazia sem se perderem as linhas antigas.
+     *
+     * @return o caminho para onde o ficheiro foi movido
+     */
+    public static Path moveAsideCorrupt(Path file) throws IOException {
+        String name = file.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String bakName = dot > 0 ? name.substring(0, dot) + ".corrupt" + name.substring(dot) : name + ".corrupt";
+        Path bak = file.resolveSibling(bakName);
+        Files.move(file, bak, StandardCopyOption.REPLACE_EXISTING);
+        return bak;
     }
 
     // "kills;dia;mundo" -> ScoreEntry, ou null se a linha estiver corrompida

@@ -2,6 +2,7 @@ package jogo.save;
 
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -18,7 +19,9 @@ final class SaveFiles {
     static void replace(Path tmp, Path file) throws IOException {
         try {
             Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
+        } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException e) {
+            // Com ATOMIC_MOVE as outras opções são ignoradas e substituir um ficheiro existente
+            // depende do sistema: se não der, faz-se a substituição normal
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         }
     }

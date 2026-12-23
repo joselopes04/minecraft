@@ -78,8 +78,23 @@ class LeaderboardTest {
         String content = "7;3;2\nabc\n4;1;5\n";
         Files.writeString(file, content, StandardCharsets.UTF_8);
 
-        assertThrows(IOException.class, () -> Leaderboard.load(file));
+        CorruptFileException e = assertThrows(CorruptFileException.class, () -> Leaderboard.load(file));
+        assertEquals(file, e.getFile());
         assertEquals(content, Files.readString(file, StandardCharsets.UTF_8)); // o ficheiro fica intacto
+    }
+
+    // Um ficheiro corrompido vai para highscores.corrupt.txt (nada se perde) e a tabela recomeça vazia
+    @Test
+    void ficheiroCorrompidoEGuardadoAParte() throws IOException {
+        Path file = dir.resolve("highscores.txt");
+        String content = "7;3;2\nabc\n";
+        Files.writeString(file, content, StandardCharsets.UTF_8);
+
+        Path bak = Leaderboard.moveAsideCorrupt(file);
+
+        assertEquals(dir.resolve("highscores.corrupt.txt"), bak);
+        assertEquals(content, Files.readString(bak, StandardCharsets.UTF_8));
+        assertTrue(Leaderboard.load(file).ranking().isEmpty());
     }
 
     @Test

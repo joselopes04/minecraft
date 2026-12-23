@@ -157,7 +157,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
             ranking = Leaderboard.load().ranking();
         } catch (IOException e) {
             System.err.println("Erro ao ler a leaderboard: " + e.getMessage());
-            rows.add("Não foi possível ler as pontuações");
+            rows.add("Pontuações ilegíveis (" + Leaderboard.DEFAULT_PATH + ")");
             return rows;
         }
         for (int i = 0; i < ranking.size(); i++) {
