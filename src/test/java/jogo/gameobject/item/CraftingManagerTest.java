@@ -5,24 +5,24 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 
-import jogo.gameobject.character.Player;
 import jogo.inventory.Container;
 import jogo.inventory.ContainerKind;
+import jogo.inventory.PlayerInventoryLayout;
 import jogo.voxel.WoodPart;
 import jogo.voxel.WoodType;
 
-/** Grelha 2x2 do inventário: lida a partir de Player.CRAFT_GRID_START. */
+/** Grelha 2x2 do inventário: lida a partir de PlayerInventoryLayout.CRAFT_GRID_START. */
 class CraftingManagerTest {
 
     private static Container inventory() {
-        return new Container(ContainerKind.INVENTORY, "Inventário", Player.PERSONAL_INV_TOTAL_SIZE);
+        return new Container(ContainerKind.INVENTORY, "Inventário", PlayerInventoryLayout.PERSONAL_INV_TOTAL_SIZE);
     }
 
     @Test
     void troncoEmQualquerSlotDaGrelhaDaTabuas() {
         for (int i = 0; i < 4; i++) {
             Container inv = inventory();
-            inv.setItem(Player.CRAFT_GRID_START + i, new FamilyItem<>(WoodType.OAK, WoodPart.LOG));
+            inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + i, new FamilyItem<>(WoodType.OAK, WoodPart.LOG));
             Item result = CraftingManager.findInventoryMatch(inv);
             assertEquals(new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS).getName(), result.getName());
             assertEquals(4, result.getQuantity());
@@ -32,15 +32,15 @@ class CraftingManagerTest {
     @Test
     void foraDaGrelhaNaoConta() {
         Container inv = inventory();
-        inv.setItem(Player.CRAFT_GRID_START - 1, new FamilyItem<>(WoodType.OAK, WoodPart.LOG)); // inventário normal
+        inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START - 1, new FamilyItem<>(WoodType.OAK, WoodPart.LOG)); // inventário normal
         assertNull(CraftingManager.findInventoryMatch(inv));
     }
 
     @Test
     void craftGastaOTronco() {
         Container inv = inventory();
-        inv.setItem(Player.CRAFT_GRID_START + 3, new FamilyItem<>(WoodType.OAK, WoodPart.LOG));
+        inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + 3, new FamilyItem<>(WoodType.OAK, WoodPart.LOG));
         CraftingManager.craftFromInventory(inv);
-        assertNull(inv.getItem(Player.CRAFT_GRID_START + 3));
+        assertNull(inv.getItem(PlayerInventoryLayout.CRAFT_GRID_START + 3));
     }
 }

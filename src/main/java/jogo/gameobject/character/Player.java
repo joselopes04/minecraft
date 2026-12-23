@@ -11,6 +11,7 @@ import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
 import jogo.inventory.Container;
 import jogo.inventory.ContainerKind;
+import jogo.inventory.PlayerInventoryLayout;
 import jogo.voxel.WoodPart;
 import jogo.voxel.WoodType;
 
@@ -25,7 +26,7 @@ public class Player extends Character {
      * Número de compartimentos da barra de acesso rápido (hotbar), estilo
      * Minecraft.
      */
-    public static final int HOTBAR_SIZE = 9;
+    public static final int HOTBAR_SIZE = PlayerInventoryLayout.HOTBAR_SIZE;
 
     /**
      * Referência para o contentor que o jogador está atualmente a aceder (ex: baú
@@ -45,15 +46,17 @@ public class Player extends Character {
     private int selectedSlot = 0;
 
     public static final String INVENTORY_TITLE = "Inventário";
-    public static final int INV_SIZE = 27; // Slots 0..26
-    public static final int CRAFT_GRID_START = 27; // Slots 27, 28, 29, 30 (grelha 2x2)
-    public static final int CRAFT_RESULT_SLOT = 31; // Slot 31 (resultado)
-    public static final int ARMOR_SLOT_START = 32; // Slots 32..35 (armadura)
-    public static final int HELMET_SLOT = 32;
-    public static final int CHESTPLATE_SLOT = 33;
-    public static final int LEGGINGS_SLOT = 34;
-    public static final int BOOTS_SLOT = 35;
-    public static final int PERSONAL_INV_TOTAL_SIZE = 36;
+    // Aliases do layout em jogo.inventory.PlayerInventoryLayout (os valores estão definidos lá),
+    // para que o HUD e o resto do código continuem a usar Player.*
+    public static final int INV_SIZE = PlayerInventoryLayout.INV_SIZE;                   // Slots 0..26
+    public static final int CRAFT_GRID_START = PlayerInventoryLayout.CRAFT_GRID_START;   // Slots 27..30 (grelha 2x2)
+    public static final int CRAFT_RESULT_SLOT = PlayerInventoryLayout.CRAFT_RESULT_SLOT; // Slot 31 (resultado)
+    public static final int ARMOR_SLOT_START = PlayerInventoryLayout.ARMOR_SLOT_START;   // Slots 32..35 (armadura)
+    public static final int HELMET_SLOT = PlayerInventoryLayout.HELMET_SLOT;
+    public static final int CHESTPLATE_SLOT = PlayerInventoryLayout.CHESTPLATE_SLOT;
+    public static final int LEGGINGS_SLOT = PlayerInventoryLayout.LEGGINGS_SLOT;
+    public static final int BOOTS_SLOT = PlayerInventoryLayout.BOOTS_SLOT;
+    public static final int PERSONAL_INV_TOTAL_SIZE = PlayerInventoryLayout.PERSONAL_INV_TOTAL_SIZE;
 
     /**
      * Inventário pessoal do jogador (estilo Minecraft: 27 slots principais + grelha
