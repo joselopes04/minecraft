@@ -80,6 +80,7 @@ public class Villager extends Ally {
         return "Models/villager.gltf";
     }
 
+    /** {@inheritDoc} */
     @Override
     public NpcKind getKind() { return NpcKind.VILLAGER; }
 }

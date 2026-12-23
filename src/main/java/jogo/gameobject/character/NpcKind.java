@@ -7,7 +7,11 @@ package jogo.gameobject.character;
 public enum NpcKind {
     DOG, VILLAGER, ZOMBIE, BABY_ZOMBIE, ZOMBIE_VILLAGER;
 
-    // Cria um NPC novo deste tipo, sem reflexão: só se instanciam classes conhecidas
+    /**
+     * Cria um NPC novo deste tipo (padrão Factory), sem reflexão: só se instanciam classes conhecidas.
+     *
+     * @return uma instância nova da classe correspondente a esta constante
+     */
     public Npc create() {
         return switch (this) {
             case DOG             -> new Dog();
@@ -21,7 +25,9 @@ public enum NpcKind {
     /**
      * Converte o tipo lido do save. Aceita o formato atual ("ZOMBIE") e o dos saves anteriores,
      * que guardavam o nome completo da classe ("jogo.gameobject.character.Zombie").
-     * Devolve null se o tipo for desconhecido.
+     *
+     * @param type o tipo guardado em {@code NpcSave.type}
+     * @return o tipo correspondente, ou null se for desconhecido
      */
     public static NpcKind fromSaved(String type) {
         if (type == null) return null;

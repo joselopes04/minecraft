@@ -103,6 +103,7 @@ public class Dog extends Ally {
         return "Models/wolf.gltf";
     }
 
+    /** {@inheritDoc} */
     @Override
     public NpcKind getKind() { return NpcKind.DOG; }
 }

@@ -90,7 +90,11 @@ public record SaveGame(
             in.setObjectInputFilter(ObjectInputFilter.Config.createFilter(SAVE_FILTER));
             return (SaveGame) in.readObject();
         } catch (InvalidClassException e) {
-            throw new IOException("save inválido ou alterado: classe não permitida", e);
+            // A mesma exceção serve para o filtro (mensagem com "REJECTED") e para um serialVersionUID diferente
+            boolean rejected = e.getMessage() != null && e.getMessage().contains("REJECTED");
+            throw new IOException(rejected
+                    ? "save alterado: contém uma classe não permitida"
+                    : "save de uma versão incompatível do jogo", e);
         } catch (ClassNotFoundException | ClassCastException e) {
             throw new IOException("save inválido", e);
         }

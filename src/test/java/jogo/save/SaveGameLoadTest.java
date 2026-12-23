@@ -4,10 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InvalidClassException;
 import java.io.ObjectOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -42,8 +46,24 @@ class SaveGameLoadTest {
         return file;
     }
 
-    @Test
-    void carregaUmSaveValido() throws IOException {
+    // Escreve bytes já serializados no formato do save
+    private Path writeRaw(byte[] serialized) throws IOException {
+        Path file = dir.resolve("mundo.dat");
+        try (OutputStream out = new GZIPOutputStream(Files.newOutputStream(file))) {
+            out.write(serialized);
+        }
+        return file;
+    }
+
+    private static byte[] serialize(Object obj) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+            out.writeObject(obj);
+        }
+        return bytes.toByteArray();
+    }
+
+    private static SaveGame sampleSave() {
         Map<ChunkPos, byte[]> columns = new HashMap<>();
         columns.put(new ChunkPos(1, 2), new byte[] {1, 2, 3});
         Container chest = new Container(ContainerKind.CHEST, "Baú", 27);
@@ -54,12 +74,15 @@ class SaveGameLoadTest {
         List<SaveGame.DropSave> drops = List.of(
                 new SaveGame.DropSave(new FamilyItem<>(StoneType.STONE, StonePart.RAW), 0, 0, 0));
 
-        SaveGame save = new SaveGame(42L, columns, containers,
+        return new SaveGame(42L, columns, containers,
                 new Container(ContainerKind.GENERIC, "Hotbar", 9),
                 new Container(ContainerKind.INVENTORY, "Inventário", 27),
                 0, 1, 2, 3, 0, 0, 5, List.of(5, 3), 20, 2, 0.5f, 1, npcs, drops);
+    }
 
-        SaveGame loaded = SaveGame.load(write(save));
+    @Test
+    void carregaUmSaveValido() throws IOException {
+        SaveGame loaded = SaveGame.load(write(sampleSave()));
 
         assertEquals(42L, loaded.seed());
         assertArrayEquals(new byte[] {1, 2, 3}, loaded.columns().get(new ChunkPos(1, 2)));
@@ -74,5 +97,30 @@ class SaveGameLoadTest {
         Path file = write(new java.net.InetSocketAddress(80));
         IOException e = assertThrows(IOException.class, () -> SaveGame.load(file));
         assertInstanceOf(InvalidClassException.class, e.getCause());
+        assertTrue(e.getMessage().contains("classe não permitida"), e.getMessage());
+    }
+
+    // serialVersionUID diferente (classe alterada de forma incompatível): também é InvalidClassException,
+    // mas não foi o filtro que o recusou, por isso a mensagem tem de ser outra.
+    // Usa-se o Container porque nos records (como o SaveGame) a Java não verifica o serialVersionUID.
+    @Test
+    void distingueVersaoIncompativel() throws IOException {
+        byte[] bytes = serialize(sampleSave());
+        byte[] name = Container.class.getName().getBytes(StandardCharsets.UTF_8);
+        int uid = indexOf(bytes, name) + name.length; // o UID (8 bytes) vem logo a seguir ao nome da classe
+        bytes[uid + 7] ^= 0x7F;
+
+        IOException e = assertThrows(IOException.class, () -> SaveGame.load(writeRaw(bytes)));
+        assertInstanceOf(InvalidClassException.class, e.getCause());
+        assertTrue(e.getMessage().contains("versão incompatível"), e.getMessage());
+    }
+
+    private static int indexOf(byte[] data, byte[] pattern) {
+        outer:
+        for (int i = 0; i <= data.length - pattern.length; i++) {
+            for (int j = 0; j < pattern.length; j++) if (data[i + j] != pattern[j]) continue outer;
+            return i;
+        }
+        throw new AssertionError("padrão não encontrado");
     }
 }

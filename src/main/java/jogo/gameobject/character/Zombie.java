@@ -159,6 +159,7 @@ public class Zombie extends Enemy {
         return "Models/zombie.gltf";
     }
 
+    /** {@inheritDoc} As subclasses (BabyZombie, ZombieVillager) redefinem-no. */
     @Override
     public NpcKind getKind() { return NpcKind.ZOMBIE; }
 }
