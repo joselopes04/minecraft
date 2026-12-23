@@ -6,9 +6,12 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-import jogo.gameobject.character.Player;
+import static jogo.inventory.PlayerInventoryLayout.CRAFT_GRID_SIZE;
+import static jogo.inventory.PlayerInventoryLayout.CRAFT_GRID_START;
+
 import jogo.inventory.Container;
 import jogo.inventory.ContainerKind;
+import jogo.inventory.PlayerInventoryLayout;
 import jogo.voxel.OrePart;
 import jogo.voxel.OreType;
 import jogo.voxel.StonePart;
@@ -209,17 +212,17 @@ public class CraftingManager {
     /** Converte os 4 slots da grelha 2x2 do inventário para o formato 3x3 (canto superior esquerdo). */
     private static Container extract2x2Grid(Container inventory) {
         Container tempGrid = new Container(ContainerKind.GENERIC, "Temp2x2", 9);
-        tempGrid.setItem(0, inventory.getItem(Player.CRAFT_GRID_START));
-        tempGrid.setItem(1, inventory.getItem(Player.CRAFT_GRID_START + 1));
-        tempGrid.setItem(3, inventory.getItem(Player.CRAFT_GRID_START + 2));
-        tempGrid.setItem(4, inventory.getItem(Player.CRAFT_GRID_START + 3));
+        tempGrid.setItem(0, inventory.getItem(CRAFT_GRID_START));
+        tempGrid.setItem(1, inventory.getItem(CRAFT_GRID_START + 1));
+        tempGrid.setItem(3, inventory.getItem(CRAFT_GRID_START + 2));
+        tempGrid.setItem(4, inventory.getItem(CRAFT_GRID_START + 3));
         return tempGrid;
     }
 
     /**
      * Procura a receita que corresponde à grelha 2x2 do inventário do jogador.
      *
-     * @param inventory inventário pessoal do jogador (com a grelha a partir de {@link Player#CRAFT_GRID_START})
+     * @param inventory inventário pessoal do jogador (com a grelha a partir de {@link PlayerInventoryLayout#CRAFT_GRID_START})
      * @return o item resultante, ou {@code null} se nenhuma receita corresponder
      */
     public static Item findInventoryMatch(Container inventory) {
@@ -236,7 +239,7 @@ public class CraftingManager {
         Item result = findInventoryMatch(inventory);
         if (result == null) return null;
 
-        consumeRange(inventory, Player.CRAFT_GRID_START, Player.CRAFT_GRID_START + 3);
+        consumeRange(inventory, CRAFT_GRID_START, CRAFT_GRID_START + CRAFT_GRID_SIZE - 1);
         return result;
     }
 
