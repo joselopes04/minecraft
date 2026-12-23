@@ -13,18 +13,27 @@ import jogo.voxel.blocks.FurnaceBlockType;
 public class FurnaceContainer extends Container {
     private static final long serialVersionUID = 1L;
 
+    /** Segundos de combustível que ainda restam. */
     private float burnRemaining = 0f;
+    /** Duração total do combustível atual, em segundos (para a barra). */
     private float maxBurn = 0f;
+    /** Segundos de fundição do item atual. */
     private float smeltProgress = 0f;
 
     // Muda sempre que os itens mudam por causa da fundição, para a interface saber quando redesenhar
     private transient int revision = 0;
 
+    /** Cria uma fornalha vazia e apagada. */
     public FurnaceContainer() {
         super(ContainerKind.FURNACE, FurnaceBlockType.CONTAINER_TITLE,FurnaceBlockType.SIZE);
     }
 
-    /** Converte uma fornalha de um save antigo (Container simples), mantendo os itens. */
+    /**
+     * Converte uma fornalha de um save antigo (Container simples), mantendo os itens.
+     *
+     * @param old o contentor antigo
+     * @return nova fornalha com os mesmos itens
+     */
     public static FurnaceContainer from(Container old) {
         FurnaceContainer furnace = new FurnaceContainer();
         for (int i = 0; i < furnace.getSize(); i++) {
@@ -33,7 +42,11 @@ public class FurnaceContainer extends Container {
         return furnace;
     }
 
-    /** Avança a combustão e a fundição. */
+    /**
+     * Avança a combustão e a fundição.
+     *
+     * @param tpf tempo desde o último frame, em segundos
+     */
     public void tick(float tpf) {
         burnRemaining = Math.max(0f, burnRemaining - tpf);
 
@@ -83,13 +96,31 @@ public class FurnaceContainer extends Container {
         if (item.getQuantity() <= 0) setItem(slot, remainder);
     }
 
+    /**
+     * Diz se a fornalha está a arder.
+     *
+     * @return true se ainda tem combustível a queimar
+     */
     public boolean isLit() { return burnRemaining > 0f; }
 
-    /** Combustível restante, de 0 a 1. */
+    /**
+     * Combustível restante.
+     *
+     * @return fração de 0 a 1
+     */
     public float getBurnRatio() { return maxBurn > 0f ? burnRemaining / maxBurn : 0f; }
 
-    /** Progresso da fundição atual, de 0 a 1. */
+    /**
+     * Progresso da fundição atual.
+     *
+     * @return fração de 0 a 1
+     */
     public float getSmeltRatio() { return smeltProgress / WorldConfig.Crafting.SMELT_TIME_SECONDS; }
 
+    /**
+     * Contador que muda quando a fundição altera os itens (a interface redesenha quando muda).
+     *
+     * @return a revisão atual
+     */
     public int getRevision() { return revision; }
 }

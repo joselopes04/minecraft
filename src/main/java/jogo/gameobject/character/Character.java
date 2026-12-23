@@ -181,12 +181,31 @@ public abstract class Character extends GameObject {
         return k;
     }
 
-    /** {@return componente x (normalizada) da direção do último knockback} */
+    /**
+     * Direção X do último knockback.
+     *
+     * @return componente x (normalizada) da direção
+     */
     public float getKnockbackDirX() { return knockbackDirX; }
-    /** {@return componente z (normalizada) da direção do último knockback} */
+
+    /**
+     * Direção Z do último knockback.
+     *
+     * @return componente z (normalizada) da direção
+     */
     public float getKnockbackDirZ() { return knockbackDirZ; }
-    /** {@return velocidade horizontal do último knockback (m/s)} */
+
+    /**
+     * Força horizontal do último knockback.
+     *
+     * @return velocidade horizontal (m/s)
+     */
     public float getKnockbackHorizontal() { return knockbackHorizontal; }
-    /** {@return velocidade vertical do último knockback (m/s)} */
+
+    /**
+     * Força vertical do último knockback.
+     *
+     * @return velocidade vertical (m/s)
+     */
     public float getKnockbackVertical() { return knockbackVertical; }
 }
