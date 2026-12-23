@@ -42,6 +42,12 @@ public final class MobConfig {
         public static final float CHASE_SPEED = 4.5f;
         public static final int ATTACK_DAMAGE = 5;        // metade do zombie normal
         public static final float ATTACK_COOLDOWN = 0.8f; // ataca mais depressa
+        public static final float ZIGZAG_ANGLE = 0.6f;    // desvio máximo do ziguezague (radianos)
+        public static final float ZIGZAG_FREQ = 4f;       // rapidez do ziguezague (radianos por segundo)
+        public static final float LEAP_DIST = 4f;         // distância a que salta para cima da vítima
+        public static final float LEAP_COOLDOWN = 3f;     // segundos entre saltos
+        public static final float LEAP_HORIZONTAL = 25f;  // impulso horizontal do salto (avança ~2.5 m)
+        public static final float LEAP_VERTICAL = 6f;     // impulso vertical do salto
     }
 
     // Aliados (villager, cão...): comportamento de seguir o jogador

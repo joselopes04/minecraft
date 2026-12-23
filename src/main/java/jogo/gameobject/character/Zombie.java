@@ -79,6 +79,35 @@ public class Zombie extends Enemy {
         if (isDead())
             return;
 
+        tickGroan(tpf);
+        if (updateKnockback(tpf, world))
+            return;
+        updateCooldown(tpf);
+
+        Character victim = currentVictim(player);
+        float distance = distanceTo(victim);
+        if (!shouldChase(distance)) {
+            giveUpAndWander(tpf, world);
+            return;
+        }
+
+        startChasing();
+        if (attackIfInRange(victim, distance))
+            return;
+
+        // Zombie normal: anda em linha reta até à vítima
+        setChasing();
+        if (distance > 0f) {
+            Vec3 tp = victim.getPosition();
+            float step = Math.min(getChaseSpeed() * tpf, distance);
+            moveTowards((tp.x - position.x) / distance, (tp.z - position.z) / distance, step, DEFAULT_MAX_JUMP, world);
+        }
+    }
+
+    // Passos partilhados pela IA do Zombie e das subclasses (ex.: BabyZombie)
+
+    // Conta o tempo até ao próximo gemido
+    protected void tickGroan(float tpf) {
         groanTimer -= tpf;
         if (groanTimer <= 0f) {
             if (pendingSound == Sound.NONE) {
@@ -86,62 +115,61 @@ public class Zombie extends Enemy {
             }
             groanTimer = randomGroanInterval();
         }
-
-        if (updateKnockback(tpf, world))
-            return;
-        updateCooldown(tpf);
-
-        Character victim = (target != null && target.isAlive()) ? target : player;
-        float distance = distanceTo(victim);
-        boolean alreadyChasing = state == State.CHASING || state == State.ATTACKING;
-        boolean shouldChase = alreadyChasing ? distance <= LOSE_DIST : distance <= DETECT_DIST;
-
-        if (shouldChase) {
-            chase(tpf, victim, world, distance);
-        } else {
-            if (alreadyChasing) {
-                resetWanderingHere(); // perdeu o jogador: recomeça a vaguear aqui
-            }
-            wander(tpf, world);
-        }
     }
 
-    private void chase(float tpf, Character player, WorldQuery world, float distance) {
-        if (state != State.CHASING && state != State.ATTACKING) {
+    // O aliado escolhido em chooseTarget, se ainda estiver vivo; senão o jogador
+    protected Character currentVictim(Character player) {
+        return (target != null && target.isAlive()) ? target : player;
+    }
+
+    private boolean isChasing() {
+        return state == State.CHASING || state == State.ATTACKING;
+    }
+
+    // Começa a perseguir a DETECT_DIST, mas só desiste a LOSE_DIST
+    protected boolean shouldChase(float distance) {
+        return isChasing() ? distance <= LOSE_DIST : distance <= DETECT_DIST;
+    }
+
+    // Geme ao avistar a vítima (só no início da perseguição)
+    protected void startChasing() {
+        if (!isChasing()) {
             pendingSound = Sound.GROAN;
         }
-
-        Vec3 tp = player.getPosition();
-        float dx = tp.x - position.x;
-        float dz = tp.z - position.z;
-
-        if (distance <= getAttackRange()) {
-            state = State.ATTACKING;
-            setHeading((float) Math.atan2(dx, dz));
-            if (canAttack(distance)) {
-                attack(player);
-                pendingSound = Sound.ATTACK;
-                if (player instanceof Villager villager && villager.isDead()) {
-                    villager.markKilledByZombie(); // o NpcAppState transforma-o num zombie villager
-                }
-            }
-            return;
-        }
-
-        state = State.CHASING;
-        if (distance > 0f) {
-            float step = Math.min(getChaseSpeed() * tpf, distance);
-            moveTowards(dx / distance, dz / distance, step, DEFAULT_MAX_JUMP, world);
-        }
     }
 
-    private void wander(float tpf, WorldQuery world) {
+    protected void setChasing() {
+        state = State.CHASING;
+    }
+
+    // Se a vítima estiver ao alcance, vira-se para ela e ataca (quando o cooldown deixa). Devolve true se estiver ao alcance.
+    protected boolean attackIfInRange(Character victim, float distance) {
+        if (distance > getAttackRange()) return false;
+
+        state = State.ATTACKING;
+        Vec3 tp = victim.getPosition();
+        setHeading((float) Math.atan2(tp.x - position.x, tp.z - position.z));
+        if (canAttack(distance)) {
+            attack(victim);
+            pendingSound = Sound.ATTACK;
+            if (victim instanceof Villager villager && villager.isDead()) {
+                villager.markKilledByZombie(); // o NpcAppState transforma-o num zombie villager
+            }
+        }
+        return true;
+    }
+
+    // Perdeu a vítima (ou ainda não a viu): vagueia
+    protected void giveUpAndWander(float tpf, WorldQuery world) {
+        if (isChasing()) {
+            resetWanderingHere(); // perdeu o jogador: recomeça a vaguear aqui
+        }
         boolean walking = updateWandering(tpf, getWanderSpeed(), DEFAULT_WANDER_RADIUS, world);
         state = walking ? State.WANDERING : State.IDLE;
     }
 
     // Distância horizontal (no plano XZ) até outra personagem.
-    private float distanceTo(Character other) {
+    protected float distanceTo(Character other) {
         Vec3 tp = other.getPosition();
         float dx = tp.x - position.x;
         float dz = tp.z - position.z;
