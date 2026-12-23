@@ -19,9 +19,9 @@ class SmeltingManagerTest {
 
     @Test
     void aceitaOsCombustiveisPeloTipo() {
-        assertTrue(SmeltingManager.isFuel(new StickItem(1)));
-        assertTrue(SmeltingManager.isFuel(new CoalItem(1)));
-        assertTrue(SmeltingManager.isFuel(new CharcoalItem(1)));
+        assertTrue(SmeltingManager.isFuel(new SimpleItem(SimpleItemType.STICK, 1)));
+        assertTrue(SmeltingManager.isFuel(new SimpleItem(SimpleItemType.COAL, 1)));
+        assertTrue(SmeltingManager.isFuel(new SimpleItem(SimpleItemType.CHARCOAL, 1)));
         assertTrue(SmeltingManager.isFuel(new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS)));
         assertTrue(SmeltingManager.isFuel(new FamilyItem<>(WoodType.BIRCH, WoodPart.LOG)));
         assertTrue(SmeltingManager.isFuel(new FamilyItem<>(OreType.COAL, OrePart.BLOCK)));
@@ -30,7 +30,7 @@ class SmeltingManagerTest {
 
     @Test
     void recusaOQueNaoArde() {
-        assertFalse(SmeltingManager.isFuel(new DiamondItem(1)));
+        assertFalse(SmeltingManager.isFuel(new SimpleItem(SimpleItemType.DIAMOND, 1)));
         assertFalse(SmeltingManager.isFuel(new FamilyItem<>(OreType.IRON, OrePart.BLOCK))); // só o bloco de carvão
         assertFalse(SmeltingManager.isFuel(new BucketItem(BucketItem.Content.WATER_ID)));
         assertFalse(SmeltingManager.isFuel(null));
@@ -38,13 +38,13 @@ class SmeltingManagerTest {
 
     @Test
     void temposDeQueimaNaoMudaram() {
-        assertEquals(SMELT_TIME_SECONDS * 0.5f, SmeltingManager.getFuelDuration(new StickItem(1)), EPS);
+        assertEquals(SMELT_TIME_SECONDS * 0.5f, SmeltingManager.getFuelDuration(new SimpleItem(SimpleItemType.STICK, 1)), EPS);
         assertEquals(SMELT_TIME_SECONDS * 1.5f,
                 SmeltingManager.getFuelDuration(new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS)), EPS);
         assertEquals(SMELT_TIME_SECONDS * 1.5f,
                 SmeltingManager.getFuelDuration(new FamilyItem<>(WoodType.OAK, WoodPart.LOG)), EPS);
-        assertEquals(SMELT_TIME_SECONDS * 8f, SmeltingManager.getFuelDuration(new CoalItem(1)), EPS);
-        assertEquals(SMELT_TIME_SECONDS * 8f, SmeltingManager.getFuelDuration(new CharcoalItem(1)), EPS);
+        assertEquals(SMELT_TIME_SECONDS * 8f, SmeltingManager.getFuelDuration(new SimpleItem(SimpleItemType.COAL, 1)), EPS);
+        assertEquals(SMELT_TIME_SECONDS * 8f, SmeltingManager.getFuelDuration(new SimpleItem(SimpleItemType.CHARCOAL, 1)), EPS);
         assertEquals(SMELT_TIME_SECONDS * 32f,
                 SmeltingManager.getFuelDuration(new FamilyItem<>(OreType.COAL, OrePart.BLOCK)), EPS);
         assertEquals(SMELT_TIME_SECONDS * 20f,

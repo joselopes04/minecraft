@@ -46,7 +46,7 @@ class CraftingManagerTest {
             inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + i, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
         }
         Item result = CraftingManager.findInventoryMatch(inv);
-        assertTrue(result instanceof CraftingTableItem);
+        assertTrue(SimpleItemType.is(result, SimpleItemType.CRAFTING_TABLE));
     }
 
     @Test
@@ -57,7 +57,7 @@ class CraftingManagerTest {
             inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + col, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
             inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + col + 2, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
             Item result = CraftingManager.findInventoryMatch(inv);
-            assertTrue(result instanceof StickItem, "coluna " + col);
+            assertTrue(SimpleItemType.is(result, SimpleItemType.STICK), "coluna " + col);
         }
     }
 
@@ -67,7 +67,7 @@ class CraftingManagerTest {
         Container inv = inventory();
         inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
         inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + 1, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
-        assertFalse(CraftingManager.findInventoryMatch(inv) instanceof StickItem);
+        assertFalse(SimpleItemType.is(CraftingManager.findInventoryMatch(inv), SimpleItemType.STICK));
     }
 
     @Test

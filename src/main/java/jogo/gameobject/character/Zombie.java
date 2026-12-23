@@ -21,15 +21,13 @@ public class Zombie extends Enemy {
                 a -> a instanceof Villager || (a instanceof Dog && a.isTamed()));
     }
 
-    private enum Sound {
-        NONE, GROAN, ATTACK
-    }
-
     public enum State {
         IDLE, WANDERING, CHASING, ATTACKING, DEAD
     }
 
-    private Sound pendingSound = Sound.NONE;
+    private static final String GROAN_SOUND = "Sounds/zombie/groan.ogg";
+    private static final String ATTACK_SOUND = "Sounds/zombie/attack.ogg";
+
     private State state = State.IDLE;
 
     public Zombie() {
@@ -50,24 +48,10 @@ public class Zombie extends Enemy {
         return state;
     }
 
-    // Devolve o som pendente e limpa-o, para a camada de rendering/áudio o tocar.
-    @Override
-    public String consumeSoundPath() {
-        if (isDead()) return null;
-        Sound sound = pendingSound;
-        pendingSound = Sound.NONE;
-        return switch (sound) {
-            case GROAN -> "Sounds/zombie/groan.ogg";
-            case ATTACK -> "Sounds/zombie/attack.ogg";
-            default -> null;
-        };
-    }
-
     @Override
     protected void onDeath() {
         super.onDeath();
         state = State.DEAD;
-        pendingSound = Sound.NONE;
     }
 
     private static float randomGroanInterval() {
@@ -90,7 +74,7 @@ public class Zombie extends Enemy {
         updateCooldown(tpf);
 
         Character victim = currentVictim(player);
-        float distance = distanceTo(victim);
+        float distance = distanceXZ(victim);
         if (!shouldChase(distance)) {
             giveUpAndWander(tpf, world);
             return;
@@ -116,9 +100,7 @@ public class Zombie extends Enemy {
      * @param world    terreno, para respeitar a altura do chão e o limite de salto
      */
     protected void approach(float tpf, Character victim, float distance, WorldQuery world) {
-        Vec3 tp = victim.getPosition();
-        float step = Math.min(getChaseSpeed() * tpf, distance);
-        moveTowards((tp.x - position.x) / distance, (tp.z - position.z) / distance, step, DEFAULT_MAX_JUMP, world);
+        chase(victim, distance, getChaseSpeed(), tpf, world);
     }
 
     /**
@@ -129,9 +111,7 @@ public class Zombie extends Enemy {
     private void tickGroan(float tpf) {
         groanTimer -= tpf;
         if (groanTimer <= 0f) {
-            if (pendingSound == Sound.NONE) {
-                pendingSound = Sound.GROAN;
-            }
+            playSoundIfQuiet(GROAN_SOUND);
             groanTimer = randomGroanInterval();
         }
     }
@@ -163,7 +143,7 @@ public class Zombie extends Enemy {
     /** Geme ao avistar a vítima (só no início da perseguição). */
     private void startChasing() {
         if (!isChasing()) {
-            pendingSound = Sound.GROAN;
+            playSound(GROAN_SOUND);
         }
     }
 
@@ -182,7 +162,7 @@ public class Zombie extends Enemy {
         setHeading((float) Math.atan2(tp.x - position.x, tp.z - position.z));
         if (canAttack(distance)) {
             attack(victim);
-            pendingSound = Sound.ATTACK;
+            playSound(ATTACK_SOUND);
             if (victim instanceof Villager villager && villager.isDead()) {
                 villager.markKilledByZombie(); // o NpcAppState transforma-o num zombie villager
             }
@@ -202,14 +182,6 @@ public class Zombie extends Enemy {
         }
         boolean walking = updateWandering(tpf, getWanderSpeed(), DEFAULT_WANDER_RADIUS, world);
         state = walking ? State.WANDERING : State.IDLE;
-    }
-
-    // Distância horizontal (no plano XZ) até outra personagem.
-    private float distanceTo(Character other) {
-        Vec3 tp = other.getPosition();
-        float dx = tp.x - position.x;
-        float dz = tp.z - position.z;
-        return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
     protected float getChaseSpeed() {

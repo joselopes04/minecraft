@@ -1,8 +1,8 @@
 package jogo.gameobject.character;
 
 import jogo.framework.world.WorldQuery;
-import jogo.gameobject.item.DiamondItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SimpleItemType;
 import jogo.interaction.Interactable;
 import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
@@ -35,7 +35,7 @@ public class ZombieVillager extends Zombie implements Interactable {
         if (isDead() || cured || player == null) return InteractionResult.PASS;
 
         Item held = player.getSelectedItem();
-        if (!(held instanceof DiamondItem)) return InteractionResult.PASS; // instanceof com null dá false
+        if (!SimpleItemType.is(held, SimpleItemType.DIAMOND)) return InteractionResult.PASS; // is() com null dá false
 
         held.addQuantity(-1);
         if (held.getQuantity() <= 0) {

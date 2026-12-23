@@ -1,5 +1,7 @@
 package jogo.inventory;
 
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -12,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import jogo.gameobject.item.ArmorItem;
 import jogo.gameobject.item.ArmorMaterial;
 import jogo.gameobject.item.ArmorType;
-import jogo.gameobject.item.CoalItem;
 import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.Item;
 import jogo.voxel.StonePart;
@@ -133,7 +134,7 @@ class InventoryCursorTest {
         cursor.click(furnace, furnace, FurnaceBlockType.FUEL_SLOT, LEFT);
         assertNull(furnace.getItem(FurnaceBlockType.FUEL_SLOT));
 
-        inv.setItem(1, new CoalItem(2));
+        inv.setItem(1, new SimpleItem(SimpleItemType.COAL, 2));
         cursor.click(furnace, inv, 1, LEFT); // troca a pedra pelo carvão
         cursor.click(furnace, furnace, FurnaceBlockType.FUEL_SLOT, LEFT);
         assertEquals(2, furnace.getItem(FurnaceBlockType.FUEL_SLOT).getQuantity());

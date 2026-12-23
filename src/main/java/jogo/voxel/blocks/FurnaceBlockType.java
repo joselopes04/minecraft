@@ -1,10 +1,11 @@
 package jogo.voxel.blocks;
 
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
 import com.jme3.asset.AssetManager;
 import com.jme3.material.Material;
 
 import jogo.config.BlockConfig;
-import jogo.gameobject.item.FurnaceItem;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
@@ -53,7 +54,7 @@ public class FurnaceBlockType extends BlocoInteragivel {
     /** Ao partir a fornalha, o jogador recebe um item de fornalha. */
     @Override
     public Item createDrop() {
-        return new FurnaceItem();
+        return new SimpleItem(SimpleItemType.FURNACE);
     }
 
     @Override

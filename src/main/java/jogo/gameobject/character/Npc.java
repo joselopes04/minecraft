@@ -2,6 +2,7 @@ package jogo.gameobject.character;
 
 import static jogo.config.MobConfig.Npc.*;
 
+import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
 
 public abstract class Npc extends Character {
@@ -19,6 +20,8 @@ public abstract class Npc extends Character {
     private float knockbackVelY = 0f;
     private float knockbackVelZ = 0f;
 
+    private final PendingSound sound = new PendingSound();
+
     protected Npc(String name, int maxHealth) {
         super(name, maxHealth);
     }
@@ -26,6 +29,7 @@ public abstract class Npc extends Character {
     @Override
     protected void onDeath() {
         isMovingWander = false;
+        sound.clear();
     }
 
     //Atualiza a IA do NPC 
@@ -46,9 +50,31 @@ public abstract class Npc extends Character {
      */
     public abstract NpcKind getKind();
 
-    // Caminho do som a tocar neste frame, ou null se não houver (usado pelo RenderAppState).
-    // Por omissão o NPC não faz sons: cada subclasse com sons faz @Override.
-    public String consumeSoundPath() { return null; }
+    // Caminho do som a tocar neste frame, ou null se não houver (usado pelo RenderAppState); limpa-o.
+    public String consumeSoundPath() {
+        return isDead() ? null : sound.consume();
+    }
+
+    // Marca um som para tocar no próximo frame (substitui o que estiver pendente)
+    protected void playSound(String path) { sound.set(path); }
+
+    // Marca um som só se não houver outro pendente
+    protected void playSoundIfQuiet(String path) { sound.setIfEmpty(path); }
+
+    // Distância horizontal (no plano XZ) até outra personagem
+    protected float distanceXZ(Character other) {
+        Vec3 tp = other.getPosition();
+        float dx = tp.x - position.x;
+        float dz = tp.z - position.z;
+        return (float) Math.sqrt(dx * dx + dz * dz);
+    }
+
+    // Dá um passo em linha reta na direção do alvo, sem o ultrapassar (distance tem de ser maior que 0)
+    protected void chase(Character target, float distance, float speed, float tpf, WorldQuery world) {
+        Vec3 tp = target.getPosition();
+        float step = Math.min(speed * tpf, distance);
+        moveTowards((tp.x - position.x) / distance, (tp.z - position.z) / distance, step, DEFAULT_MAX_JUMP, world);
+    }
 
     // Obtém a direção para a qual o NPC está virado
     public float getHeading() { return heading; }

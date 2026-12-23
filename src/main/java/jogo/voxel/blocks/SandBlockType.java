@@ -1,10 +1,11 @@
 package jogo.voxel.blocks;
 
 import jogo.config.BlockConfig;
-import jogo.voxel.VoxelBlockType;
 import jogo.gameobject.item.Item;
-import jogo.gameobject.item.SandItem;
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
 import jogo.gameobject.item.ToolType;
+import jogo.voxel.VoxelBlockType;
 
 /** Bloco de areia: igual a um bloco sólido normal, mas cai quando não tem apoio. */
 public class SandBlockType extends VoxelBlockType {
@@ -20,7 +21,7 @@ public class SandBlockType extends VoxelBlockType {
     /** Ao partir areia, o jogador recebe um item de areia. */
     @Override
     public Item createDrop() {
-        return new SandItem();
+        return new SimpleItem(SimpleItemType.SAND);
     }
 
     @Override

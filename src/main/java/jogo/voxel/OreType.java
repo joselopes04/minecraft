@@ -1,9 +1,10 @@
 package jogo.voxel;
 
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
 import java.util.concurrent.ThreadLocalRandom;
 
 import jogo.config.BlockConfig;
-import jogo.gameobject.item.CoalItem;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
@@ -61,7 +62,7 @@ public enum OreType implements BlockFamily<OrePart> {
     @Override
     public Item createDrop(OrePart part) {
         if (this == COAL && part != OrePart.BLOCK) {
-            return new CoalItem(ThreadLocalRandom.current().nextInt(COAL_DROP_MIN, COAL_DROP_MAX + 1));
+            return new SimpleItem(SimpleItemType.COAL, ThreadLocalRandom.current().nextInt(COAL_DROP_MIN, COAL_DROP_MAX + 1));
         }
         return BlockFamily.super.createDrop(part);
     }
