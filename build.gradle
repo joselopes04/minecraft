@@ -66,6 +66,14 @@ tasks.named('test', Test) {
     useJUnitPlatform()
 }
 
+// Javadoc em UTF-8 (comentários em português) e com doclint completo:
+// avisa comentários, @param, @return e @throws em falta.
+tasks.named('javadoc', Javadoc) {
+    options.encoding = 'UTF-8'
+    options.addBooleanOption('Xdoclint:all', true)
+    options.addStringOption('Xmaxwarns', '10000')
+}
+
 tasks.named('distZip', Zip) {
     //having a degenerate folder within the dist zip complicates generating the other zips
     eachFile { file ->
