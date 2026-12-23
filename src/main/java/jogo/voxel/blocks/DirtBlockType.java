@@ -7,7 +7,9 @@ import jogo.gameobject.item.SimpleItemType;
 import jogo.gameobject.item.ToolType;
 import jogo.voxel.VoxelBlockType;
 
+/** Terra: bloco mole, parte-se melhor com a pá. */
 public class DirtBlockType extends VoxelBlockType {
+    /** Cria o tipo de bloco "dirt". */
     public DirtBlockType() {
         super("dirt");
     }

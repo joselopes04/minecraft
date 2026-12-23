@@ -7,10 +7,20 @@ import com.jme3.math.ColorRGBA;
 
 import jogo.voxel.VoxelBlockType;
 
+/**
+ * Líquido (água, lava): sem colisão, não se parte (só se apanha com o balde) e pode ser semi-transparente.
+ */
 public abstract class LiquidBlockType extends VoxelBlockType {
     private final float opacity;
     private final ColorRGBA screenTint;
 
+    /**
+     * Cria o tipo de líquido.
+     *
+     * @param name nome do bloco (usado na textura)
+     * @param opacity opacidade da textura (1 = opaco)
+     * @param screenTint cor do filtro que cobre o ecrã quando a câmara está dentro do líquido
+     */
     protected LiquidBlockType(String name, float opacity, ColorRGBA screenTint) {
         super(name, false);
         this.opacity = opacity;
@@ -50,7 +60,11 @@ public abstract class LiquidBlockType extends VoxelBlockType {
         return m;
     }
 
-    /** Cor do filtro que cobre o ecrã quando a câmara está dentro do líquido. */
+    /**
+     * Cor do filtro que cobre o ecrã quando a câmara está dentro do líquido.
+     *
+     * @return cor do filtro (com transparência)
+     */
     public ColorRGBA getScreenTint() {
         return screenTint;
     }

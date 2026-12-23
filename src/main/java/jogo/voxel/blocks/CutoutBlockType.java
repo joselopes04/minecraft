@@ -8,6 +8,12 @@ import jogo.voxel.VoxelBlockType;
  */
 public abstract class CutoutBlockType extends VoxelBlockType {
 
+    /**
+     * Cria um bloco com partes transparentes.
+     *
+     * @param name nome do bloco (usado nas texturas)
+     * @param multiTexture true para usar uma textura por face
+     */
     protected CutoutBlockType(String name, boolean multiTexture) {
         super(name, multiTexture);
     }

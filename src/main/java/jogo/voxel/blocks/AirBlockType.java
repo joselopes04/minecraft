@@ -4,7 +4,9 @@ import com.jme3.asset.AssetManager;
 import com.jme3.material.Material;
 import jogo.voxel.VoxelBlockType;
 
+/** Ar: espaço vazio, invisível e sem colisão. */
 public class AirBlockType extends VoxelBlockType {
+    /** Cria o tipo de bloco "air". */
     public AirBlockType() {
         super("air");
     }

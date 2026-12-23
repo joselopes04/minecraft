@@ -9,6 +9,7 @@ import jogo.voxel.VoxelBlockType;
 
 /** Bloco de neve: bloco sólido normal. */
 public class SnowBlockType extends VoxelBlockType {
+    /** Cria o tipo de bloco "snow". */
     public SnowBlockType() {
         super("snow"); // textura: Textures/Blocos/snow.png
     }
