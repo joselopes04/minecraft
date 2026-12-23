@@ -3,6 +3,7 @@ package jogo.gameobject.character;
 import static jogo.config.MobConfig.Npc.*;
 import static jogo.config.MobConfig.Zombie.*;
 
+import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
 
 public class Zombie extends Enemy {
@@ -110,8 +111,9 @@ public class Zombie extends Enemy {
             pendingSound = Sound.GROAN;
         }
 
-        float dx = player.getPosition().x - position.x;
-        float dz = player.getPosition().z - position.z;
+        Vec3 tp = player.getPosition();
+        float dx = tp.x - position.x;
+        float dz = tp.z - position.z;
 
         if (distance <= getAttackRange()) {
             state = State.ATTACKING;
@@ -140,8 +142,9 @@ public class Zombie extends Enemy {
 
     // Distância horizontal (no plano XZ) até outra personagem.
     private float distanceTo(Character other) {
-        float dx = other.getPosition().x - position.x;
-        float dz = other.getPosition().z - position.z;
+        Vec3 tp = other.getPosition();
+        float dx = tp.x - position.x;
+        float dz = tp.z - position.z;
         return (float) Math.sqrt(dx * dx + dz * dz);
     }
 

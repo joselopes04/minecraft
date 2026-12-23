@@ -3,6 +3,7 @@ package jogo.gameobject.character;
 import static jogo.config.MobConfig.Npc.*;
 import static jogo.config.MobConfig.Ally.*;
 
+import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
 import jogo.interaction.Interactable;
 import jogo.interaction.InteractionContext;
@@ -65,8 +66,9 @@ public abstract class Ally extends Npc implements Interactable {
             return;
         }
 
-        float followTargetX = player.getPosition().x + (float) Math.cos(personalAngle) * personalStopDist;
-        float followTargetZ = player.getPosition().z + (float) Math.sin(personalAngle) * personalStopDist;
+        Vec3 tp = player.getPosition();
+        float followTargetX = tp.x + (float) Math.cos(personalAngle) * personalStopDist;
+        float followTargetZ = tp.z + (float) Math.sin(personalAngle) * personalStopDist;
 
         float deltaX = followTargetX - position.x;
         float deltaZ = followTargetZ - position.z;

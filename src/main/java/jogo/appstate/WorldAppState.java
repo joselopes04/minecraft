@@ -385,6 +385,7 @@ public class WorldAppState extends BaseAppState {
             float groundY = (voxelWorld.getBlock(bx, by, bz) != VoxelPalette.AIR_ID) ? (by + 1f) : -100f;
 
             drop.update(tpf, groundY);
+            p = drop.getPosition(); // getPosition() copia: lê de novo a posição depois de mexer o item
 
             // Copia o estado do item de jogo para o visual
             visual.setLocalTranslation(p.x, p.y, p.z);

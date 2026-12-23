@@ -45,8 +45,9 @@ public class Dog extends Ally {
 
         if (updateKnockback(timePerFrame, world)) return;
 
-        float dx = target.getPosition().x - position.x;
-        float dz = target.getPosition().z - position.z;
+        Vec3 tp = target.getPosition();
+        float dx = tp.x - position.x;
+        float dz = tp.z - position.z;
         float dist = (float) Math.sqrt(dx * dx + dz * dz);
 
         if (dist > ATTACK_RANGE) {

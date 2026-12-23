@@ -162,15 +162,17 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
         for (int i = 0; i < npcs.size(); i++) {
             Npc a = npcs.get(i);
             if (a.isDead()) continue;
+            Vec3 pa = a.getPosition(); // getPosition() copia: lê-se uma vez, não em cada par
             for (int j = i + 1; j < npcs.size(); j++) {
                 Npc b = npcs.get(j);
                 if (b.isDead()) continue;
+                Vec3 pb = b.getPosition();
 
-                float dy = Math.abs(b.getPosition().y - a.getPosition().y);
+                float dy = Math.abs(pb.y - pa.y);
                 if (dy > 1.5f) continue; // alturas diferentes: não colidem
 
-                float dx = b.getPosition().x - a.getPosition().x;
-                float dz = b.getPosition().z - a.getPosition().z;
+                float dx = pb.x - pa.x;
+                float dz = pb.z - pa.z;
                 float minDist = a.getCollisionRadius() + b.getCollisionRadius();
                 float distSq = dx * dx + dz * dz;
                 if (distSq >= minDist * minDist) continue;
@@ -189,6 +191,7 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
                 float push = (minDist - dist) * 0.5f;
                 a.pushBy(-nx * push, -nz * push, groundHeightProvider);
                 b.pushBy(nx * push, nz * push, groundHeightProvider);
+                pa = a.getPosition(); // o a foi empurrado: os pares seguintes usam a posição nova
             }
         }
     }
