@@ -19,7 +19,9 @@ import java.util.Scanner;
  */
 public final class Leaderboard {
 
+    /** Número máximo de pontuações guardadas. */
     public static final int MAX = 10;
+    /** Ficheiro usado no jogo (os testes usam outro). */
     public static final Path DEFAULT_PATH = Paths.get("saves", "highscores.txt");
 
     // Da pior para a melhor: menos kills primeiro; com as mesmas kills, quem chegou a um dia mais baixo
@@ -29,20 +31,38 @@ public final class Leaderboard {
     // Fila com a pior pontuação à cabeça: é a primeira a sair quando a tabela enche
     private final PriorityQueue<ScoreEntry> queue = new PriorityQueue<>(WORST_FIRST);
 
-    /** Junta uma pontuação; se passar do máximo, sai a pior. Pontuações de 0 são ignoradas. */
+    /** Cria uma tabela vazia. */
+    public Leaderboard() {}
+
+    /**
+     * Junta uma pontuação; se passar do máximo, sai a pior. Pontuações de 0 são ignoradas.
+     *
+     * @param e pontuação a juntar (ignorada se for null)
+     */
     public void add(ScoreEntry e) {
         if (e == null || e.kills() <= 0) return;
         queue.offer(e);
         if (queue.size() > MAX) queue.poll();
     }
 
-    /** @return as pontuações da melhor para a pior (percorrer a fila não dá ordem) */
+    /**
+     * Ordena as pontuações (percorrer a fila não dá ordem).
+     *
+     * @return as pontuações da melhor para a pior
+     */
     public List<ScoreEntry> ranking() {
         List<ScoreEntry> list = new ArrayList<>(queue);
         list.sort(WORST_FIRST.reversed());
         return list;
     }
 
+    /**
+     * Lê a tabela do ficheiro do jogo ({@link #DEFAULT_PATH}).
+     *
+     * @return a tabela lida (vazia se o ficheiro não existir)
+     * @throws CorruptFileException se houver uma linha inválida
+     * @throws IOException          se a leitura do disco falhar
+     */
     public static Leaderboard load() throws IOException {
         return load(DEFAULT_PATH);
     }
@@ -53,6 +73,8 @@ public final class Leaderboard {
      * Quem grava a seguir não deve escrever por cima de um ficheiro que falhou, senão perdiam-se
      * as pontuações que não foram lidas.
      *
+     * @param file ficheiro a ler
+     * @return a tabela lida
      * @throws CorruptFileException se houver uma linha inválida
      * @throws IOException          se a leitura do disco falhar
      */
@@ -75,15 +97,23 @@ public final class Leaderboard {
         return lb;
     }
 
+    /**
+     * Guarda à parte o ficheiro do jogo ({@link #DEFAULT_PATH}) quando está corrompido.
+     *
+     * @return o caminho para onde o ficheiro foi movido
+     * @throws IOException se não for possível mover o ficheiro
+     */
     public static Path moveAsideCorrupt() throws IOException {
         return moveAsideCorrupt(DEFAULT_PATH);
     }
 
     /**
-     * Guarda um ficheiro corrompido à parte (highscores.txt -> highscores.corrupt.txt), para a tabela
+     * Guarda um ficheiro corrompido à parte ({@code highscores.txt -> highscores.corrupt.txt}), para a tabela
      * poder recomeçar vazia sem se perderem as linhas antigas.
      *
+     * @param file ficheiro corrompido
      * @return o caminho para onde o ficheiro foi movido
+     * @throws IOException se não for possível mover o ficheiro
      */
     public static Path moveAsideCorrupt(Path file) throws IOException {
         String name = file.getFileName().toString();
@@ -108,11 +138,21 @@ public final class Leaderboard {
         }
     }
 
+    /**
+     * Grava a tabela no ficheiro do jogo ({@link #DEFAULT_PATH}).
+     *
+     * @throws IOException se a escrita falhar
+     */
     public void save() throws IOException {
         save(DEFAULT_PATH);
     }
 
-    /** Grava a tabela; escreve primeiro num temporário, para um fecho a meio não cortar o ficheiro. */
+    /**
+     * Grava a tabela; escreve primeiro num temporário, para um fecho a meio não cortar o ficheiro.
+     *
+     * @param file ficheiro onde gravar
+     * @throws IOException se a escrita falhar
+     */
     public void save(Path file) throws IOException {
         if (file.getParent() != null) Files.createDirectories(file.getParent());
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");

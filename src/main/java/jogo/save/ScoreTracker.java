@@ -17,17 +17,23 @@ import java.util.PriorityQueue;
  */
 public final class ScoreTracker {
 
-    public static final int WORLD_MAX = 5; // tamanho máximo da fila de pontuações do mundo
+    /** Tamanho máximo da fila de pontuações do mundo. */
+    public static final int WORLD_MAX = 5;
 
     private final Path leaderboardFile;
     private int currentKills = 0; // zombies mortos desde a última morte do jogador
     private final PriorityQueue<Integer> worldTop = new PriorityQueue<>(); // fila: a pior pontuação fica à cabeça
 
+    /** Cria o contador com a leaderboard do jogo ({@link Leaderboard#DEFAULT_PATH}). */
     public ScoreTracker() {
         this(Leaderboard.DEFAULT_PATH);
     }
 
-    /** @param leaderboardFile ficheiro da leaderboard comum (nos testes, um ficheiro temporário) */
+    /**
+     * Cria o contador com outro ficheiro de leaderboard.
+     *
+     * @param leaderboardFile ficheiro da leaderboard comum (nos testes, um ficheiro temporário)
+     */
     public ScoreTracker(Path leaderboardFile) {
         this.leaderboardFile = leaderboardFile;
     }
@@ -92,16 +98,29 @@ public final class ScoreTracker {
         if (worldTop.size() > WORLD_MAX) worldTop.poll();
     }
 
+    /**
+     * Devolve os zombies mortos na ronda atual.
+     *
+     * @return zombies mortos desde a última morte do jogador
+     */
     public int getCurrentKills() {
         return currentKills;
     }
 
-    /** Usado ao carregar o save. */
+    /**
+     * Repõe a contagem da ronda atual (usado ao carregar o save).
+     *
+     * @param kills zombies mortos (valores negativos ficam 0)
+     */
     public void setCurrentKills(int kills) {
         currentKills = Math.max(0, kills);
     }
 
-    /** @return a melhor pontuação deste mundo, contando com a ronda atual */
+    /**
+     * Calcula o recorde do mundo.
+     *
+     * @return a melhor pontuação deste mundo, contando com a ronda atual
+     */
     public int getBest() {
         return worldTop.isEmpty() ? currentKills : Math.max(currentKills, Collections.max(worldTop));
     }
@@ -109,6 +128,8 @@ public final class ScoreTracker {
     /**
      * Melhores pontuações do mundo por ordem decrescente (a ronda atual fica à parte).
      * Percorrer a PriorityQueue não dá ordem, por isso ordena-se uma cópia.
+     *
+     * @return cópia ordenada da melhor para a pior
      */
     public List<Integer> getWorldTop() {
         List<Integer> list = new ArrayList<>(worldTop);
@@ -116,7 +137,11 @@ public final class ScoreTracker {
         return list;
     }
 
-    /** Repõe a fila vinda do save do mundo (saves antigos: null). */
+    /**
+     * Repõe a fila vinda do save do mundo (saves antigos: null).
+     *
+     * @param scores pontuações guardadas, ou null
+     */
     public void setWorldTop(List<Integer> scores) {
         worldTop.clear();
         if (scores != null) for (Integer k : scores) if (k != null) addWorldScore(k);

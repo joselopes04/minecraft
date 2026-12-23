@@ -10,10 +10,21 @@ import java.io.IOException;
  */
 public class SaveException extends IOException {
 
+    /**
+     * Cria a exceção só com a mensagem.
+     *
+     * @param message descrição do problema
+     */
     public SaveException(String message) {
         super(message);
     }
 
+    /**
+     * Cria a exceção com a mensagem e a exceção original.
+     *
+     * @param message descrição do problema
+     * @param cause   exceção que o provocou
+     */
     public SaveException(String message, Throwable cause) {
         super(message, cause);
     }

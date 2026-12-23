@@ -30,44 +30,107 @@ import jogo.voxel.ChunkPos;
  *
  * O mundo é infinito e gerado a partir da seed, por isso só se guardam as colunas
  * que o jogador alterou; as outras voltam a ser geradas iguais ao carregar.
+ *
+ * @param seed            seed do gerador de terreno
+ * @param columns         blocos das colunas alteradas pelo jogador
+ * @param containers      conteúdo dos baús, fornalhas, ...
+ * @param hotbar          hotbar do jogador
+ * @param inventory       inventário pessoal do jogador
+ * @param selectedSlot    slot selecionado na hotbar
+ * @param x               posição x do jogador
+ * @param y               posição y do jogador
+ * @param z               posição z do jogador
+ * @param yaw             rotação horizontal da câmara
+ * @param pitch           rotação vertical da câmara
+ * @param bestZombieKills recorde (usado ao carregar saves anteriores a topKills)
+ * @param topKills        fila das melhores pontuações (saves antigos: null)
+ * @param health          vida do jogador (saves antigos: 0 = vida cheia)
+ * @param day             dia atual do ciclo dia/noite (saves antigos: 0)
+ * @param dayTime         hora do dia (saves antigos: 0)
+ * @param zombieKills     zombies mortos na ronda atual (saves antigos: 0)
+ * @param npcs            NPCs vivos (saves antigos: null)
+ * @param drops           itens no chão (saves antigos: null)
  */
 public record SaveGame(
-        long seed,                                  // seed do gerador de terreno
-        Map<ChunkPos, byte[]> columns,              // blocos das colunas alteradas pelo jogador
-        Map<BlockPos, Container> containers,        // conteúdo dos baús, fornalhas, ...
+        long seed,
+        Map<ChunkPos, byte[]> columns,
+        Map<BlockPos, Container> containers,
         Container hotbar,
         Container inventory,
         int selectedSlot,
-        float x, float y, float z, float yaw, float pitch, // posição e direção do jogador
-        int bestZombieKills,                        // recorde (usado ao carregar saves anteriores a topKills)
-        List<Integer> topKills,                     // fila das melhores pontuações (saves antigos: null)
-        int health,                                 // vida do jogador (saves antigos: 0 = vida cheia)
-        int day, float dayTime, int zombieKills,    // ciclo dia/noite e contagem atual (saves antigos: 0)
-        List<NpcSave> npcs,                         // NPCs vivos (saves antigos: null)
-        List<DropSave> drops                        // itens no chão (saves antigos: null)
+        float x, float y, float z, float yaw, float pitch,
+        int bestZombieKills,
+        List<Integer> topKills,
+        int health,
+        int day, float dayTime, int zombieKills,
+        List<NpcSave> npcs,
+        List<DropSave> drops
 ) implements Serializable {
 
-    // O essencial de cada NPC e de cada item no chão (os objetos do jogo têm Spatials, que não se serializam)
+    /**
+     * O essencial de cada NPC (os objetos do jogo têm Spatials, que não se serializam).
+     *
+     * @param type   tipo do NPC (nome de uma constante de NpcKind)
+     * @param x      posição x
+     * @param y      posição y
+     * @param z      posição z
+     * @param health vida
+     * @param tamed  true se é um aliado domesticado
+     */
     public record NpcSave(String type, float x, float y, float z, int health, boolean tamed) implements Serializable {}
-    // age: os records leem-se pelo nome dos campos, por isso nos saves antigos (sem age) vem 0
+
+    /**
+     * O essencial de cada item no chão.
+     * age: os records leem-se pelo nome dos campos, por isso nos saves antigos (sem age) vem 0.
+     *
+     * @param item o item (com a quantidade)
+     * @param x    posição x
+     * @param y    posição y
+     * @param z    posição z
+     * @param age  segundos desde que foi largado
+     */
     public record DropSave(Item item, float x, float y, float z, float age) implements Serializable {}
 
     // 2: formato por colunas (o 1 era o mundo fixo inteiro num array); saves antigos dão erro em vez de crash
     private static final long serialVersionUID = 2L;
 
+    /**
+     * Caminho do ficheiro de um mundo.
+     *
+     * @param slot número do mundo
+     * @return saves/mundoN.dat
+     */
     public static Path pathFor(int slot) {
         return Paths.get("saves", "mundo" + slot + ".dat");
     }
 
+    /**
+     * Diz se já existe um save para este mundo.
+     *
+     * @param slot número do mundo
+     * @return true se o ficheiro existe
+     */
     public static boolean exists(int slot) {
         return Files.exists(pathFor(slot));
     }
 
+    /**
+     * Apaga o save de um mundo (sem erro se não existir).
+     *
+     * @param slot número do mundo
+     * @throws IOException se não for possível apagar o ficheiro
+     */
     public static void delete(int slot) throws IOException {
         Files.deleteIfExists(pathFor(slot));
     }
 
-    /** @throws SaveException se não for possível escrever o mundo (inclui um campo não serializável num item) */
+    /**
+     * Grava este mundo em disco, primeiro num ficheiro temporário e depois por cima do antigo.
+     *
+     * @param slot número do mundo
+     * @throws SaveException se não for possível escrever o mundo (inclui um campo não serializável num item)
+     * @throws IOException   se não for possível criar a pasta ou substituir o ficheiro antigo
+     */
     public void save(int slot) throws IOException {
         Path file = pathFor(slot);
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
@@ -86,11 +149,23 @@ public record SaveGame(
     // Os arrays de primitivos (byte[] das colunas) não são afetados pelo filtro.
     private static final String SAVE_FILTER = "maxdepth=64;jogo.**;java.util.*;java.lang.*;!*";
 
+    /**
+     * Lê o save de um mundo.
+     *
+     * @param slot número do mundo
+     * @return o mundo guardado
+     * @throws SaveException se o ficheiro foi lido mas não é um save válido (corrompido, alterado, outra versão)
+     * @throws IOException   se a leitura do disco falhar (ficheiro em falta, sem permissões, ...)
+     */
     public static SaveGame load(int slot) throws IOException {
         return load(pathFor(slot));
     }
 
     /**
+     * Lê um save a partir de um ficheiro, aceitando só classes do jogo, coleções e tipos básicos.
+     *
+     * @param file ficheiro a ler
+     * @return o mundo guardado
      * @throws SaveException se o ficheiro foi lido mas não é um save válido (corrompido, alterado, outra versão)
      * @throws IOException   se a leitura do disco falhar (ficheiro em falta, sem permissões, ...)
      */
