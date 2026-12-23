@@ -1,6 +1,7 @@
 package jogo.save;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -48,6 +49,20 @@ class LeaderboardTest {
         lb.save(file);
 
         assertEquals(lb.ranking(), Leaderboard.load(file).ranking());
+        assertFalse(Files.exists(dir.resolve("highscores.txt.tmp"))); // o temporário é movido para o ficheiro final
+    }
+
+    // Empate nas kills: fica à frente quem chegou a um dia mais alto, e é o outro que sai quando a tabela enche
+    @Test
+    void desempataPeloDia() {
+        Leaderboard lb = new Leaderboard();
+        for (int i = 0; i < Leaderboard.MAX - 1; i++) lb.add(new ScoreEntry(10, 5, 1));
+        lb.add(new ScoreEntry(3, 2, 1));
+        lb.add(new ScoreEntry(3, 7, 2)); // a tabela passa de 10: sai o 3 do dia 2
+
+        List<ScoreEntry> ranking = lb.ranking();
+        assertEquals(Leaderboard.MAX, ranking.size());
+        assertEquals(new ScoreEntry(3, 7, 2), ranking.get(ranking.size() - 1));
     }
 
     @Test

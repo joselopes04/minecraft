@@ -77,7 +77,8 @@ public class MenuAppState extends BaseAppState implements ActionListener {
 
         // 1. Fundo cinzento apenas na zona do texto
         float panelW = Math.max(maxTextWidth(textSize, header, footer, hasMsg ? msg : "") + PADDING_X * 2f, 520f);
-        float panelH = menuContentHeight(lineHeight, scoreRows.size(), hasMsg) + PADDING_Y * 2f;
+        float panelH = menuContentHeight(lineHeight, scoreRows.size(), scoreTextSize() * SCORE_LINE_FACTOR, hasMsg)
+                + PADDING_Y * 2f;
         float panelX = (getApplication().getCamera().getWidth() - panelW) / 2f;
         float panelY = (getApplication().getCamera().getHeight() - panelH) / 2f;
         attachBackground(panelX, panelY, panelW, panelH);
@@ -111,13 +112,13 @@ public class MenuAppState extends BaseAppState implements ActionListener {
     }
 
     /** Altura do conteúdo do painel (sem as margens). */
-    private float menuContentHeight(float lineHeight, int scoreRows, boolean hasMsg) {
+    private static float menuContentHeight(float lineHeight, int scoreRows, float scoreLineHeight, boolean hasMsg) {
         return lineHeight                                   // cabeçalho
                 + GAP + LINE_THICKNESS + GAP                // separador 1
                 + (SLOTS * lineHeight)                      // lista de mundos
                 + GAP + LINE_THICKNESS + GAP                // separador 2
                 + lineHeight                                // título da leaderboard
-                + scoreRows * scoreTextSize() * SCORE_LINE_FACTOR + GAP // pontuações
+                + scoreRows * scoreLineHeight + GAP         // pontuações
                 + lineHeight                                // rodapé
                 + (hasMsg ? (GAP * 0.5f + lineHeight) : 0); // mensagem extra opcional
     }

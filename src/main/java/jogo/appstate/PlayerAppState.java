@@ -191,11 +191,13 @@ public class PlayerAppState extends BaseAppState {
         player.resetHealth();
         System.out.println("[Player] Respawn | Vida: " + player.getHealth());
 
-        // Morte reinicia tudo: volta ao Dia 1 e remove os zombies
+        // Morte reinicia tudo: volta ao Dia 1 e remove os zombies.
+        // O dia é lido antes do reset, para a pontuação ficar com o dia a que o jogador chegou.
         DayNightAppState dayNight = getState(DayNightAppState.class);
+        int dayReached = dayNight != null ? dayNight.getDay() : 1;
         if (dayNight != null) dayNight.reset();
         NpcAppState npcState = getState(NpcAppState.class);
-        if (npcState != null) npcState.resetEnemies();
+        if (npcState != null) npcState.resetEnemies(dayReached);
         System.out.println("[Jogo] Morreste - de volta ao Dia 1");
     }
 

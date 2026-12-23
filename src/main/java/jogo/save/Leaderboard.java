@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -21,9 +22,12 @@ public final class Leaderboard {
     public static final int MAX = 10;
     public static final Path DEFAULT_PATH = Paths.get("saves", "highscores.txt");
 
+    // Da pior para a melhor: menos kills primeiro; com as mesmas kills, quem chegou a um dia mais baixo
+    private static final Comparator<ScoreEntry> WORST_FIRST =
+            Comparator.comparingInt(ScoreEntry::kills).thenComparingInt(ScoreEntry::day);
+
     // Fila com a pior pontuação à cabeça: é a primeira a sair quando a tabela enche
-    private final PriorityQueue<ScoreEntry> queue =
-            new PriorityQueue<>(Comparator.comparingInt(ScoreEntry::kills));
+    private final PriorityQueue<ScoreEntry> queue = new PriorityQueue<>(WORST_FIRST);
 
     /** Junta uma pontuação; se passar do máximo, sai a pior. Pontuações de 0 são ignoradas. */
     public void add(ScoreEntry e) {
@@ -35,7 +39,7 @@ public final class Leaderboard {
     /** @return as pontuações da melhor para a pior (percorrer a fila não dá ordem) */
     public List<ScoreEntry> ranking() {
         List<ScoreEntry> list = new ArrayList<>(queue);
-        list.sort(Comparator.comparingInt(ScoreEntry::kills).reversed());
+        list.sort(WORST_FIRST.reversed());
         return list;
     }
 
@@ -84,10 +88,13 @@ public final class Leaderboard {
         save(DEFAULT_PATH);
     }
 
+    /** Grava a tabela; escreve primeiro num temporário, para um fecho a meio não cortar o ficheiro. */
     public void save(Path file) throws IOException {
         if (file.getParent() != null) Files.createDirectories(file.getParent());
-        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(file, StandardCharsets.UTF_8))) {
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(tmp, StandardCharsets.UTF_8))) {
             for (ScoreEntry e : ranking()) out.println(e.kills() + ";" + e.day() + ";" + e.world());
         }
+        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
     }
 }

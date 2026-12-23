@@ -142,6 +142,7 @@ public class WorldAppState extends BaseAppState {
         voxelWorld.loadAround(pos, 2, physicsSpace);
     }
 
+    /** @return o número do mundo (1 a 5), usado também na leaderboard */
     public int getSaveSlot() {
         return saveSlot;
     }

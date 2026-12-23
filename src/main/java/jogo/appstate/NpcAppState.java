@@ -246,8 +246,12 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
         spawnAt(ally, pos);
     }
 
-    // Remove todos os zombies (usado quando o jogador morre)
-    public void resetEnemies() {
+    /**
+     * Remove todos os zombies e fecha a ronda (usado quando o jogador morre).
+     *
+     * @param dayReached o dia em que o jogador morreu, lido antes de o ciclo voltar ao Dia 1
+     */
+    public void resetEnemies(int dayReached) {
         Iterator<Npc> it = npcs.iterator();
         while (it.hasNext()) {
             Npc npc = it.next();
@@ -258,15 +262,19 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
         }
         spawnTimer = WorldConfig.Spawning.INTERVAL;
         addScore(zombieKills); // a ronda acabou: a pontuação entra na fila
-        recordGlobalScore(zombieKills); // e também na leaderboard comum aos mundos
+        recordGlobalScore(zombieKills, dayReached); // e também na leaderboard comum aos mundos
         zombieKills = 0; // a morte reinicia o contador (o recorde mantém-se)
     }
 
-    // Junta a pontuação à tabela comum em saves/highscores.txt (só na morte: ao sair, a ronda continua no save)
-    private void recordGlobalScore(int kills) {
+    /**
+     * Junta a pontuação à tabela comum em saves/highscores.txt. Só é chamado na morte:
+     * ao sair do jogo a ronda continua no save do mundo, e contá-la aí duplicava-a.
+     *
+     * @param kills zombies mortos na ronda (0 não entra na tabela)
+     * @param day   o dia a que o jogador chegou
+     */
+    private void recordGlobalScore(int kills, int day) {
         if (kills <= 0) return;
-        DayNightAppState dayNight = getState(DayNightAppState.class);
-        int day = dayNight != null ? dayNight.getDay() : 1;
         Leaderboard lb = Leaderboard.load();
         lb.add(new ScoreEntry(kills, day, worldState.getSaveSlot()));
         try {
