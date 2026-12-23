@@ -84,4 +84,11 @@ class CraftingManagerTest {
         String[] oito = new String[8];
         assertThrows(InvalidRecipeException.class, () -> new CraftingRecipe(oito, () -> null, 1));
     }
+
+    @Test
+    void receitaSemResultadoOuComQuantidadeZeroLancaInvalidRecipeException() {
+        String[] nove = {"stone", null, null, null, null, null, null, null, null};
+        assertThrows(InvalidRecipeException.class, () -> new CraftingRecipe(nove, null, 1));
+        assertThrows(InvalidRecipeException.class, () -> new CraftingRecipe(nove, () -> null, 0));
+    }
 }

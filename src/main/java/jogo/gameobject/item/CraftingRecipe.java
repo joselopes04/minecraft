@@ -58,6 +58,8 @@ public class CraftingRecipe {
         if (pattern == null || pattern.size() != 9) {
             throw new InvalidRecipeException("A receita 3x3 deve ter exatamente 9 posições.");
         }
+        if (resultFactory == null) throw new InvalidRecipeException("A receita não tem resultado.");
+        if (resultQuantity <= 0) throw new InvalidRecipeException("A quantidade do resultado tem de ser positiva.");
         this.pattern = new ArrayList<>(pattern);
         this.resultFactory = resultFactory;
         this.resultQuantity = resultQuantity;

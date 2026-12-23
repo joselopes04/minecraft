@@ -67,6 +67,7 @@ public record SaveGame(
         Files.deleteIfExists(pathFor(slot));
     }
 
+    /** @throws SaveException se não for possível escrever o mundo (inclui um campo não serializável num item) */
     public void save(int slot) throws IOException {
         Path file = pathFor(slot);
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
@@ -75,6 +76,8 @@ public record SaveGame(
         try (ObjectOutputStream out = new ObjectOutputStream(
                 new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(tmp))))) {
             out.writeObject(this);
+        } catch (IOException e) {
+            throw new SaveException("não foi possível gravar o mundo " + slot, e);
         }
         SaveFiles.replace(tmp, file);
     }

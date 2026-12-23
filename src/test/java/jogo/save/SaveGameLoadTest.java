@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPOutputStream;
+import java.util.zip.ZipException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -123,6 +124,13 @@ class SaveGameLoadTest {
         Path file = writeRaw(java.util.Arrays.copyOf(bytes, bytes.length / 2));
         SaveException e = assertThrows(SaveException.class, () -> SaveGame.load(file));
         assertTrue(e.getCause() != null);
+    }
+
+    // Bytes soltos, sem GZIP: falha logo no GZIPInputStream (escreve-se sem writeRaw, que comprimiria os bytes)
+    @Test
+    void ficheiroQueNaoEGzipLancaSaveException() throws IOException {
+        Path file = Files.write(dir.resolve("mundo.dat"), new byte[] {1, 2, 3, 4, 5});
+        assertInstanceOf(ZipException.class, assertThrows(SaveException.class, () -> SaveGame.load(file)).getCause());
     }
 
     private static int indexOf(byte[] data, byte[] pattern) {

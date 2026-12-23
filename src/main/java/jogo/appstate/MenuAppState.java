@@ -249,7 +249,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
             getStateManager().detach(this);
             onChosen.accept(slot, save);
         } catch (SaveException e) {
-            showText("Mundo " + slot + " corrompido: " + e.getMessage());
+            showText("Não foi possível abrir o mundo " + slot + ": " + e.getMessage());
         } catch (IOException e) {
             showText("Erro ao carregar o mundo " + slot + ": " + e.getMessage());
         }
