@@ -15,7 +15,7 @@ import jogo.gameobject.item.ToolType;
  * Tipos de pedra. Cada pedra tem um índice FIXO (que define os ids dos blocos)
  * e a lista das variantes que tem.
  * Para acrescentar uma pedra: uma linha aqui (com o próximo índice livre, máx. 9) + as texturas
- * Textures/Blocos/<nome>.png de cada variante (ex. basalt.png, polished_basalt.png).
+ * {@code Textures/Blocos/<nome>.png} de cada variante (ex. basalt.png, polished_basalt.png).
  */
 public enum StoneType implements BlockFamily<StonePart> {
     STONE(0, RAW, POLISHED, BRICKS),

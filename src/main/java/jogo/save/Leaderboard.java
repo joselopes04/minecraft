@@ -29,20 +29,34 @@ public final class Leaderboard {
     // Fila com a pior pontuação à cabeça: é a primeira a sair quando a tabela enche
     private final PriorityQueue<ScoreEntry> queue = new PriorityQueue<>(WORST_FIRST);
 
-    /** Junta uma pontuação; se passar do máximo, sai a pior. Pontuações de 0 são ignoradas. */
+    /**
+     * Junta uma pontuação; se passar do máximo, sai a pior.
+     *
+     * @param e pontuação a juntar (ignorada se for null ou tiver 0 kills)
+     */
     public void add(ScoreEntry e) {
         if (e == null || e.kills() <= 0) return;
         queue.offer(e);
         if (queue.size() > MAX) queue.poll();
     }
 
-    /** @return as pontuações da melhor para a pior (percorrer a fila não dá ordem) */
+    /**
+     * Devolve a tabela ordenada (percorrer a fila diretamente não dá ordem).
+     *
+     * @return as pontuações da melhor para a pior
+     */
     public List<ScoreEntry> ranking() {
         List<ScoreEntry> list = new ArrayList<>(queue);
         list.sort(WORST_FIRST.reversed());
         return list;
     }
 
+    /**
+     * Igual a {@link #load(Path)} com {@link #DEFAULT_PATH}.
+     *
+     * @return a tabela lida (vazia se o ficheiro não existir)
+     * @throws IOException se a leitura falhar ou houver uma linha inválida
+     */
     public static Leaderboard load() throws IOException {
         return load(DEFAULT_PATH);
     }
@@ -53,6 +67,8 @@ public final class Leaderboard {
      * Quem grava a seguir não deve escrever por cima de um ficheiro que falhou, senão perdiam-se
      * as pontuações que não foram lidas.
      *
+     * @param file ficheiro da leaderboard
+     * @return a tabela lida (vazia se o ficheiro não existir)
      * @throws CorruptFileException se houver uma linha inválida
      * @throws IOException          se a leitura do disco falhar
      */
@@ -75,6 +91,12 @@ public final class Leaderboard {
         return lb;
     }
 
+    /**
+     * Igual a {@link #moveAsideCorrupt(Path)} com {@link #DEFAULT_PATH}.
+     *
+     * @return o caminho para onde o ficheiro foi movido
+     * @throws IOException se não for possível movê-lo
+     */
     public static Path moveAsideCorrupt() throws IOException {
         return moveAsideCorrupt(DEFAULT_PATH);
     }
@@ -83,7 +105,9 @@ public final class Leaderboard {
      * Guarda um ficheiro corrompido à parte (highscores.txt -> highscores.corrupt.txt), para a tabela
      * poder recomeçar vazia sem se perderem as linhas antigas.
      *
+     * @param file ficheiro corrompido
      * @return o caminho para onde o ficheiro foi movido
+     * @throws IOException se não for possível movê-lo
      */
     public static Path moveAsideCorrupt(Path file) throws IOException {
         String name = file.getFileName().toString();
@@ -108,11 +132,21 @@ public final class Leaderboard {
         }
     }
 
+    /**
+     * Igual a {@link #save(Path)} com {@link #DEFAULT_PATH}.
+     *
+     * @throws IOException se a escrita falhar
+     */
     public void save() throws IOException {
         save(DEFAULT_PATH);
     }
 
-    /** Grava a tabela; escreve primeiro num temporário, para um fecho a meio não cortar o ficheiro. */
+    /**
+     * Grava a tabela; escreve primeiro num temporário, para um fecho a meio não cortar o ficheiro.
+     *
+     * @param file ficheiro de destino
+     * @throws IOException se a escrita falhar
+     */
     public void save(Path file) throws IOException {
         if (file.getParent() != null) Files.createDirectories(file.getParent());
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");

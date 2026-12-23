@@ -3,7 +3,7 @@ package jogo.gameobject.item;
 /**
  * Item único que representa qualquer combinação de ToolMaterial e ToolType
  * (ex.: wood_pickaxe, stone_pickaxe, wood_sword, stone_sword).
- * Segue o mesmo princípio de FamilyItem<P> para evitar classes repetidas por ferramenta.
+ * Segue o mesmo princípio de {@code FamilyItem<P>} para evitar classes repetidas por ferramenta.
  * A durabilidade fica em DurableItem.
  */
 public class ToolItem extends DurableItem {
