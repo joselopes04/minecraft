@@ -1,6 +1,8 @@
 package jogo.appstate;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 
 import com.jme3.app.Application;
@@ -18,7 +20,9 @@ import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.shape.Quad;
 
+import jogo.save.Leaderboard;
 import jogo.save.SaveGame;
+import jogo.save.ScoreEntry;
 
 /** Menu inicial: teclas 1 a 5 escolhem o mundo; D e depois um número apaga esse mundo. */
 public class MenuAppState extends BaseAppState implements ActionListener {
@@ -30,6 +34,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
     private static final float PADDING_Y = 28f;
     private static final float GAP = 16f;
     private static final float LINE_THICKNESS = 2f;
+    private static final float SCORE_LINE_FACTOR = 1.3f; // altura de linha da leaderboard (× tamanho da letra)
     private final BiConsumer<Integer, SaveGame> onChosen; // (slot, save ou null se for novo)
 
     private BitmapFont font;
@@ -68,9 +73,12 @@ public class MenuAppState extends BaseAppState implements ActionListener {
         String footer = "F5 no jogo para guardar. O Mundo é guardado ao sair.";
         boolean hasMsg = msg != null && !msg.isEmpty();
 
+        List<String> scoreRows = leaderboardRows();
+
         // 1. Fundo cinzento apenas na zona do texto
         float panelW = Math.max(maxTextWidth(textSize, header, footer, hasMsg ? msg : "") + PADDING_X * 2f, 520f);
-        float panelH = menuContentHeight(lineHeight, hasMsg) + PADDING_Y * 2f;
+        float panelH = menuContentHeight(lineHeight, scoreRows.size(), scoreTextSize() * SCORE_LINE_FACTOR, hasMsg)
+                + PADDING_Y * 2f;
         float panelX = (getApplication().getCamera().getWidth() - panelW) / 2f;
         float panelY = (getApplication().getCamera().getHeight() - panelH) / 2f;
         attachBackground(panelX, panelY, panelW, panelH);
@@ -92,7 +100,10 @@ public class MenuAppState extends BaseAppState implements ActionListener {
         attachSeparator(lineX, cursorY - LINE_THICKNESS, lineW, LINE_THICKNESS, lineMat);
         cursorY -= LINE_THICKNESS + GAP;
 
-        // 6. Rodapé e 7. mensagem de estado/erro (se existir)
+        // 6. Leaderboard: melhor pontuação primeiro
+        cursorY = attachLeaderboard(scoreRows, textSize, lineHeight, panelX, panelW, cursorY) - GAP;
+
+        // 7. Rodapé e 8. mensagem de estado/erro (se existir)
         attachCenteredText(footer, textSize, ColorRGBA.White, panelX, panelW, cursorY);
         if (hasMsg) {
             cursorY -= lineHeight + GAP * 0.5f;
@@ -101,11 +112,13 @@ public class MenuAppState extends BaseAppState implements ActionListener {
     }
 
     /** Altura do conteúdo do painel (sem as margens). */
-    private static float menuContentHeight(float lineHeight, boolean hasMsg) {
+    private static float menuContentHeight(float lineHeight, int scoreRows, float scoreLineHeight, boolean hasMsg) {
         return lineHeight                                   // cabeçalho
                 + GAP + LINE_THICKNESS + GAP                // separador 1
                 + (SLOTS * lineHeight)                      // lista de mundos
                 + GAP + LINE_THICKNESS + GAP                // separador 2
+                + lineHeight                                // título da leaderboard
+                + scoreRows * scoreLineHeight + GAP         // pontuações
                 + lineHeight                                // rodapé
                 + (hasMsg ? (GAP * 0.5f + lineHeight) : 0); // mensagem extra opcional
     }
@@ -134,6 +147,35 @@ public class MenuAppState extends BaseAppState implements ActionListener {
         bgGeom.setMaterial(unshadedMaterial(new ColorRGBA(0.25f, 0.25f, 0.28f, 0.90f)));
         bgGeom.setLocalTranslation(x, y, 0);
         menuNode.attachChild(bgGeom);
+    }
+
+    /** Linhas da leaderboard comum aos mundos, da melhor para a pior (relida sempre que o painel é desenhado). */
+    private static List<String> leaderboardRows() {
+        List<String> rows = new ArrayList<>();
+        List<ScoreEntry> ranking = Leaderboard.load().ranking();
+        for (int i = 0; i < ranking.size(); i++) {
+            ScoreEntry e = ranking.get(i);
+            rows.add((i + 1) + ". " + e.kills() + " zombies  (Dia " + e.day() + ", Mundo " + e.world() + ")");
+        }
+        if (rows.isEmpty()) rows.add("Ainda não há pontuações");
+        return rows;
+    }
+
+    /** Título e linhas da leaderboard, com letra mais pequena. @return o y da linha seguinte */
+    private float attachLeaderboard(List<String> rows, float textSize, float lineHeight,
+                                    float panelX, float panelW, float cursorY) {
+        attachCenteredText("Melhores pontuações", textSize, ColorRGBA.Yellow, panelX, panelW, cursorY);
+        cursorY -= lineHeight;
+        float scoreSize = scoreTextSize();
+        for (String row : rows) {
+            attachCenteredText(row, scoreSize, ColorRGBA.White, panelX, panelW, cursorY);
+            cursorY -= scoreSize * SCORE_LINE_FACTOR;
+        }
+        return cursorY;
+    }
+
+    private float scoreTextSize() {
+        return font.getCharSet().getRenderedSize();
     }
 
     /** Material Unshaded de cor sólida com transparência. */
