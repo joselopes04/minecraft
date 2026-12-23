@@ -2,6 +2,7 @@ package jogo.save;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import jogo.gameobject.item.FamilyItem;
+import jogo.gameobject.item.Item;
 import jogo.interaction.BlockPos;
 import jogo.inventory.Container;
 import jogo.inventory.ContainerKind;
@@ -79,6 +81,31 @@ class SaveGameLoadTest {
                 new Container(ContainerKind.GENERIC, "Hotbar", 9),
                 new Container(ContainerKind.INVENTORY, "Inventário", 27),
                 0, 1, 2, 3, 0, 0, 5, List.of(5, 3), 20, 2, 0.5f, 1, npcs, drops);
+    }
+
+    // Ida e volta pelo código real de gravação (issue #83)
+    @Test
+    void guardarECarregarDevolveOsMesmosDados() throws IOException {
+        SaveGame original = sampleSave();
+        Path file = dir.resolve("mundo.dat");
+        original.save(file);
+        SaveGame loaded = SaveGame.load(file);
+
+        assertFalse(Files.exists(dir.resolve("mundo.dat.tmp"))); // o temporário foi substituído
+        assertEquals(original.seed(), loaded.seed());
+        assertArrayEquals(new byte[] {1, 2, 3}, loaded.columns().get(new ChunkPos(1, 2)));
+        Item stone = loaded.containers().get(new BlockPos(0, 64, 0)).getItem(0);
+        assertTrue(stone.canStackWith(new FamilyItem<>(StoneType.STONE, StonePart.RAW)));
+        assertEquals(9, loaded.hotbar().getSize());
+        assertEquals(27, loaded.inventory().getSize());
+        assertEquals(1f, loaded.x());
+        assertEquals(2f, loaded.y());
+        assertEquals(3f, loaded.z());
+        assertEquals(List.of(5, 3), loaded.topKills());
+        assertEquals(20, loaded.health());
+        assertEquals(2, loaded.day());
+        assertEquals(original.npcs(), loaded.npcs()); // records: comparam campo a campo
+        assertEquals(12.5f, loaded.drops().get(0).age(), 1e-4f);
     }
 
     @Test

@@ -69,7 +69,15 @@ public record SaveGame(
 
     /** @throws SaveException se não for possível escrever o mundo (inclui um campo não serializável num item) */
     public void save(int slot) throws IOException {
-        Path file = pathFor(slot);
+        save(pathFor(slot), "não foi possível gravar o mundo " + slot);
+    }
+
+    /** Grava num ficheiro concreto (usado pelos testes, como {@link #load(Path)}). */
+    void save(Path file) throws IOException {
+        save(file, "não foi possível gravar " + file);
+    }
+
+    private void save(Path file, String errorMessage) throws IOException {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.createDirectories(file.getParent());
         // escreve primeiro num ficheiro temporário: se o jogo fechar a meio, o save antigo fica intacto
@@ -77,7 +85,7 @@ public record SaveGame(
                 new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(tmp))))) {
             out.writeObject(this);
         } catch (IOException e) {
-            throw new SaveException("não foi possível gravar o mundo " + slot, e);
+            throw new SaveException(errorMessage, e);
         }
         SaveFiles.replace(tmp, file);
     }
