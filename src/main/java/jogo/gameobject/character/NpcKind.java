@@ -5,7 +5,16 @@ package jogo.gameobject.character;
  * O save guarda o nome da constante (ex. "ZOMBIE"), que não muda se a classe mudar de nome ou de pacote.
  */
 public enum NpcKind {
-    DOG, VILLAGER, ZOMBIE, BABY_ZOMBIE, ZOMBIE_VILLAGER;
+    /** Cão ({@link Dog}). */
+    DOG,
+    /** Villager ({@link Villager}). */
+    VILLAGER,
+    /** Zombie adulto ({@link Zombie}). */
+    ZOMBIE,
+    /** Zombie bebé ({@link BabyZombie}). */
+    BABY_ZOMBIE,
+    /** Zombie villager ({@link ZombieVillager}). */
+    ZOMBIE_VILLAGER;
 
     /**
      * Cria um NPC novo deste tipo (padrão Factory), sem reflexão: só se instanciam classes conhecidas.

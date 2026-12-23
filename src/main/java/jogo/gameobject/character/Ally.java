@@ -9,32 +9,67 @@ import jogo.interaction.Interactable;
 import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
 
-// Aliado (villager, cão...): vagueia sozinho até o jogador interagir com ele; a partir daí segue o jogador
+/**
+ * Aliado (villager, cão...): vagueia sozinho até o jogador interagir com ele; a partir daí segue o jogador.
+ */
 public abstract class Ally extends Npc implements Interactable {
 
+    /** Ângulo (radianos) do lugar à volta do jogador onde este aliado fica, para não se juntarem todos no mesmo sítio. */
     private final float personalAngle = (float) (Math.random() * Math.PI * 2);
+    /** Distância ao jogador a que este aliado pára. */
     private final float personalStopDist = STOP_DIST + (float) (Math.random() * 2.5f);
 
+    /** Estado do comportamento do aliado. */
     public enum State {
-        IDLE, WANDERING, FOLLOWING, DEAD
+        /** Parado. */
+        IDLE,
+        /** A vaguear. */
+        WANDERING,
+        /** A seguir o jogador. */
+        FOLLOWING,
+        /** Morto. */
+        DEAD
     }
 
+    /** Estado atual. */
     private State state = State.IDLE;
-    private boolean tamed = false; // true depois de o jogador interagir
+    /** true depois de o jogador interagir. */
+    private boolean tamed = false;
 
+    /**
+     * Cria o aliado, ainda por domesticar.
+     *
+     * @param name nome do aliado
+     * @param maxHealth vida máxima
+     */
     protected Ally(String name, int maxHealth) {
         super(name, maxHealth);
     }
 
+    /**
+     * Devolve o estado atual do comportamento.
+     *
+     * @return o estado (parado, a vaguear, a seguir ou morto)
+     */
     public State getState() {
         return state;
     }
 
+    /**
+     * Diz se o jogador já interagiu com este aliado.
+     *
+     * @return true se está domesticado (segue o jogador)
+     */
     public boolean isTamed() {
         return tamed;
     }
 
-    public void setTamed(boolean tamed) { this.tamed = tamed; } // usado ao carregar o save
+    /**
+     * Muda o estado de domesticado (usado ao carregar o save).
+     *
+     * @param tamed true se está domesticado
+     */
+    public void setTamed(boolean tamed) { this.tamed = tamed; }
 
     @Override
     protected void onDeath() {
@@ -42,7 +77,12 @@ public abstract class Ally extends Npc implements Interactable {
         state = State.DEAD;
     }
 
-    // Interação: a primeira vez domestica; todas as vezes chama onInteract
+    /**
+     * Interação: a primeira vez domestica; todas as vezes chama onInteract.
+     *
+     * @param ctx contexto da interação (jogador, mundo)
+     * @return sempre CONSUME
+     */
     @Override
     public InteractionResult interact(InteractionContext ctx) {
         if (isAlive()) {
@@ -55,7 +95,14 @@ public abstract class Ally extends Npc implements Interactable {
         return InteractionResult.CONSUME;
     }
 
-    // Comportamento: vagueia se não estiver domesticado, senão segue o jogador
+    /**
+     * Comportamento: vagueia se não estiver domesticado, senão segue o jogador
+     * (e é teletransportado para junto dele se ficar muito longe).
+     *
+     * @param timePerFrame tempo do frame, em segundos
+     * @param player o jogador
+     * @param world consulta da altura do terreno
+     */
     @Override
     public void updateAI(float timePerFrame, Character player, WorldQuery world) {
         if (isDead()) return;
@@ -115,12 +162,20 @@ public abstract class Ally extends Npc implements Interactable {
         }
     }
 
-    // Chamado uma vez, quando o jogador interage pela primeira vez
+    /**
+     * Chamado uma vez, quando o jogador interage pela primeira vez.
+     *
+     * @param ctx contexto da interação
+     */
     protected void onTamed(InteractionContext ctx) {}
 
-    // Chamado em cada interação (incluindo a primeira)
+    /**
+     * Chamado em cada interação (incluindo a primeira).
+     *
+     * @param ctx contexto da interação
+     */
     protected void onInteract(InteractionContext ctx) {}
 
-    // Chamado quando começa a correr atrás do jogador
+    /** Chamado quando começa a correr atrás do jogador. */
     protected void onStartFollowing() {}
 }

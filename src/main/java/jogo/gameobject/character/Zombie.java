@@ -6,13 +6,24 @@ import static jogo.config.MobConfig.Zombie.*;
 import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
 
+/**
+ * Zombie: vagueia, persegue o jogador (ou um aliado mais perto) e ataca-o corpo a corpo.
+ * Grunhe de vez em quando.
+ */
 public class Zombie extends Enemy {
 
+    /** Segundos até ao próximo grunhido. */
     private float groanTimer = randomGroanInterval();
-    private Character target; // alvo alternativo ao jogador (villager ou cão domado), escolhido em chooseTarget
+    /** Alvo alternativo ao jogador (villager ou cão domado), escolhido em chooseTarget. */
+    private Character target;
 
-    // Ataca o aliado mais próximo (villager ou cão domado) se estiver mais perto do que o jogador;
-    // senão target fica null e ataca o jogador
+    /**
+     * Ataca o aliado mais próximo (villager ou cão domado) se estiver mais perto do que o jogador;
+     * senão target fica null e ataca o jogador.
+     *
+     * @param npcs procura de outros NPCs
+     * @param player o jogador
+     */
     @Override
     public void chooseTarget(NpcQuery npcs, Character player) {
         float maxDistSq = Math.min(ALLY_DETECT_DIST * ALLY_DETECT_DIST,
@@ -21,29 +32,57 @@ public class Zombie extends Enemy {
                 a -> a instanceof Villager || (a instanceof Dog && a.isTamed()));
     }
 
+    /** Estado do comportamento do zombie. */
     public enum State {
-        IDLE, WANDERING, CHASING, ATTACKING, DEAD
+        /** Parado. */
+        IDLE,
+        /** A vaguear. */
+        WANDERING,
+        /** A perseguir o alvo. */
+        CHASING,
+        /** Ao alcance do alvo, a atacar. */
+        ATTACKING,
+        /** Morto. */
+        DEAD
     }
 
     private static final String GROAN_SOUND = "Sounds/zombie/groan.ogg";
     private static final String ATTACK_SOUND = "Sounds/zombie/attack.ogg";
 
+    /** Estado atual. */
     private State state = State.IDLE;
 
+    /** Cria um zombie adulto com os valores de MobConfig.Zombie. */
     public Zombie() {
         this("Zombie");
     }
 
+    /**
+     * Cria um zombie com outro nome e o ataque normal (ex.: ZombieVillager).
+     *
+     * @param name nome do zombie
+     */
     protected Zombie(String name) {
         this(name, ATTACK_DAMAGE, ATTACK_COOLDOWN);
     }
 
-    // Para subclasses com stats de ataque próprios (ex. BabyZombie).
-    // Os campos static não são polimórficos, por isso os valores têm de vir pelo construtor.
+    /**
+     * Para subclasses com stats de ataque próprios (ex. BabyZombie).
+     * Os campos static não são polimórficos, por isso os valores têm de vir pelo construtor.
+     *
+     * @param name nome do zombie
+     * @param attackDamage dano de cada ataque
+     * @param attackCooldown segundos entre ataques
+     */
     protected Zombie(String name, int attackDamage, float attackCooldown) {
         super(name, MAX_HEALTH, attackDamage, ATTACK_RANGE, attackCooldown);
     }
 
+    /**
+     * Devolve o estado atual do comportamento.
+     *
+     * @return o estado (parado, a vaguear, a perseguir, a atacar ou morto)
+     */
     public State getState() {
         return state;
     }
@@ -184,11 +223,20 @@ public class Zombie extends Enemy {
         state = walking ? State.WANDERING : State.IDLE;
     }
 
+    /**
+     * Velocidade a perseguir; as subclasses podem mudá-la.
+     *
+     * @return velocidade (m/s)
+     */
     protected float getChaseSpeed() {
         return CHASE_SPEED;
     }
 
-    // Velocidade a vaguear
+    /**
+     * Velocidade a vaguear; as subclasses podem mudá-la.
+     *
+     * @return velocidade (m/s)
+     */
     protected float getWanderSpeed() {
         return DEFAULT_WANDER_SPEED;
     }

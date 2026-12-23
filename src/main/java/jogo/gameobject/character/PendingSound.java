@@ -8,25 +8,42 @@ public class PendingSound implements java.io.Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    private String path; // null = nenhum som
+    /** Caminho do som pendente; null = nenhum som. */
+    private String path;
 
-    /** Marca o som, substituindo o que estiver pendente. */
+    /** Cria sem nenhum som pendente. */
+    public PendingSound() {}
+
+    /**
+     * Marca o som, substituindo o que estiver pendente.
+     *
+     * @param path caminho do som nos assets
+     */
     public void set(String path) {
         this.path = path;
     }
 
-    /** Marca o som só se não houver outro pendente (ex.: o gemido não tapa um ataque). */
+    /**
+     * Marca o som só se não houver outro pendente (ex.: o gemido não tapa um ataque).
+     *
+     * @param path caminho do som nos assets
+     */
     public void setIfEmpty(String path) {
         if (this.path == null) this.path = path;
     }
 
-    /** @return o som pendente (ou null) e limpa-o */
+    /**
+     * Lê o som pendente e limpa-o.
+     *
+     * @return o som pendente, ou null se não houver
+     */
     public String consume() {
         String sound = path;
         path = null;
         return sound;
     }
 
+    /** Esquece o som pendente sem o tocar. */
     public void clear() {
         path = null;
     }

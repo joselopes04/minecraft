@@ -46,17 +46,27 @@ public class Player extends Character {
      */
     private int selectedSlot = 0;
 
+    /** Título da janela do inventário pessoal. */
     public static final String INVENTORY_TITLE = "Inventário";
     // Aliases do layout em jogo.inventory.PlayerInventoryLayout (os valores estão definidos lá),
     // para que o HUD e o resto do código continuem a usar Player.*
-    public static final int INV_SIZE = PlayerInventoryLayout.INV_SIZE;                   // Slots 0..26
-    public static final int CRAFT_GRID_START = PlayerInventoryLayout.CRAFT_GRID_START;   // Slots 27..30 (grelha 2x2)
-    public static final int CRAFT_RESULT_SLOT = PlayerInventoryLayout.CRAFT_RESULT_SLOT; // Slot 31 (resultado)
-    public static final int ARMOR_SLOT_START = PlayerInventoryLayout.ARMOR_SLOT_START;   // Slots 32..35 (armadura)
+    /** Número de slots principais do inventário (slots 0..26). */
+    public static final int INV_SIZE = PlayerInventoryLayout.INV_SIZE;
+    /** Primeiro slot da grelha de crafting 2x2 (slots 27..30). */
+    public static final int CRAFT_GRID_START = PlayerInventoryLayout.CRAFT_GRID_START;
+    /** Slot do resultado do crafting (slot 31). */
+    public static final int CRAFT_RESULT_SLOT = PlayerInventoryLayout.CRAFT_RESULT_SLOT;
+    /** Primeiro slot de armadura (slots 32..35). */
+    public static final int ARMOR_SLOT_START = PlayerInventoryLayout.ARMOR_SLOT_START;
+    /** Slot do capacete. */
     public static final int HELMET_SLOT = PlayerInventoryLayout.HELMET_SLOT;
+    /** Slot do peitoral. */
     public static final int CHESTPLATE_SLOT = PlayerInventoryLayout.CHESTPLATE_SLOT;
+    /** Slot das calças. */
     public static final int LEGGINGS_SLOT = PlayerInventoryLayout.LEGGINGS_SLOT;
+    /** Slot das botas. */
     public static final int BOOTS_SLOT = PlayerInventoryLayout.BOOTS_SLOT;
+    /** Número total de slots do inventário pessoal (principais, crafting, resultado e armadura). */
     public static final int PERSONAL_INV_TOTAL_SIZE = PlayerInventoryLayout.PERSONAL_INV_TOTAL_SIZE;
 
     /**
@@ -65,6 +75,7 @@ public class Player extends Character {
      */
     private final Container personalInventory = new Container(ContainerKind.INVENTORY, INVENTORY_TITLE, PERSONAL_INV_TOTAL_SIZE);
 
+    /** Cria o jogador com a vida cheia e o kit inicial na hotbar. */
     public Player() {
         super("Player", MAX_HEALTH);
         // Kit inicial pequeno: o resto obtém-se a minar, a cortar árvores e com crafting
@@ -76,6 +87,8 @@ public class Player extends Character {
 
     /**
      * Retorna a hotbar (barra de acesso rápido de 9 slots) do jogador.
+     *
+     * @return a hotbar
      */
     public Container getHotbar() {
         return hotbar;
@@ -83,6 +96,8 @@ public class Player extends Character {
 
     /**
      * Retorna o índice do slot atualmente selecionado na hotbar (0 a 8).
+     *
+     * @return índice do slot selecionado
      */
     public int getSelectedSlot() {
         return selectedSlot;
@@ -102,8 +117,9 @@ public class Player extends Character {
     }
 
     /**
-     * Retorna o item atualmente selecionado na hotbar, ou null se o slot estiver
-     * vazio.
+     * Retorna o item atualmente selecionado na hotbar.
+     *
+     * @return o item selecionado, ou null se o slot estiver vazio
      */
     public Item getSelectedItem() {
         return hotbar.getItem(selectedSlot);
@@ -130,6 +146,8 @@ public class Player extends Character {
 
     /**
      * Calcula a redução total de dano somando todas as peças de armadura equipadas.
+     *
+     * @return soma da defesa das peças equipadas
      */
     public float getTotalArmorDefense() {
         float total = 0f;
@@ -160,6 +178,8 @@ public class Player extends Character {
 
     /**
      * Retorna o inventário pessoal (próprio) do jogador.
+     *
+     * @return o inventário pessoal (inclui crafting 2x2 e armadura)
      */
     public Container getPersonalInventory() {
         return personalInventory;
@@ -207,6 +227,11 @@ public class Player extends Character {
         return openContainer != null;
     }
 
+    /**
+     * Tira vida já descontando a armadura (pelo menos 1 de dano) e gasta durabilidade das peças.
+     *
+     * @param amount dano bruto, antes da armadura
+     */
     @Override
     public void takeDamage(int amount) {
         if (amount <= 0)
@@ -220,7 +245,7 @@ public class Player extends Character {
                 + ", redução: " + Math.round(reduction * 100) + "%) | Vida: " + getHealth() + "/" + getMaxHealth());
     }
 
-    // Resetar a vida do player
+    /** Repõe a vida do jogador no máximo. */
     public void resetHealth() {
         setHealth(getMaxHealth());
     }

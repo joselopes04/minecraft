@@ -13,10 +13,13 @@ public class Dog extends Ally {
     private static final String ANGRY_BARK_SOUND = "Sounds/dog/angryBark.ogg";
     private static final String CRY_SOUND = "Sounds/dog/cry.ogg";
 
+    /** Ataque corpo a corpo do cão. */
     private final MeleeAttack melee = new MeleeAttack(ATTACK_DAMAGE, ATTACK_RANGE, ATTACK_COOLDOWN,
             KNOCKBACK_H, KNOCKBACK_V);
-    private Zombie target; // zombie a atacar (escolhido em chooseTarget)
+    /** Zombie a atacar (escolhido em chooseTarget). */
+    private Zombie target;
 
+    /** Cria um cão por domesticar. */
     public Dog() {
         super("Dog", MAX_HEALTH);
     }

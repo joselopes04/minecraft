@@ -13,12 +13,19 @@ import jogo.interaction.InteractionResult;
  */
 public class ZombieVillager extends Zombie implements Interactable {
 
-    private boolean cured = false; // true quando o jogador lhe deu um diamante (o NpcAppState troca-o por um Villager)
+    /** true quando o jogador lhe deu um diamante (o NpcAppState troca-o por um Villager). */
+    private boolean cured = false;
 
+    /** Cria um zombie villager. */
     public ZombieVillager() {
         super("Zombie Villager");
     }
 
+    /**
+     * Diz se o jogador já o curou com um diamante.
+     *
+     * @return true se deve ser trocado por um villager
+     */
     public boolean isCured() {
         return cured;
     }

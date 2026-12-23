@@ -10,15 +10,23 @@ public class MeleeAttack implements java.io.Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    /** Dano de cada golpe. */
     private final int damage;
+    /** Distância máxima (no plano XZ) a que acerta. */
     private final float range;
+    /** Segundos entre golpes. */
     private final float cooldown;
+    /** Velocidade horizontal do empurrão no alvo (m/s). */
     private final float knockbackHorizontal;
+    /** Velocidade do saltinho do alvo (m/s). */
     private final float knockbackVertical;
+    /** Segundos até poder voltar a atacar. */
     private float cooldownTimer = 0f;
 
     /**
-     * @param damage              dano de cada golpe
+     * Cria o ataque, pronto a usar (sem cooldown).
+     *
+     * @param damage             dano de cada golpe
      * @param range               distância máxima (no plano XZ) a que acerta
      * @param cooldown            segundos entre golpes
      * @param knockbackHorizontal velocidade horizontal do empurrão no alvo (m/s)
@@ -32,21 +40,40 @@ public class MeleeAttack implements java.io.Serializable {
         this.knockbackVertical = knockbackVertical;
     }
 
-    /** Desconta o tempo do cooldown: chamar em cada frame. */
+    /**
+     * Desconta o tempo do cooldown: chamar em cada frame.
+     *
+     * @param tpf tempo do frame, em segundos
+     */
     public void tick(float tpf) {
         cooldownTimer = Math.max(0f, cooldownTimer - tpf);
     }
 
+    /**
+     * Devolve o alcance do ataque.
+     *
+     * @return distância máxima (no plano XZ) a que acerta
+     */
     public float getRange() {
         return range;
     }
 
-    /** @return true se o alvo está ao alcance */
+    /**
+     * Diz se um alvo a esta distância está ao alcance.
+     *
+     * @param distance distância ao alvo (m)
+     * @return true se o alvo está ao alcance
+     */
     public boolean inRange(float distance) {
         return distance <= range;
     }
 
-    /** @return true se o alvo está ao alcance e o cooldown já acabou */
+    /**
+     * Diz se pode atacar agora um alvo a esta distância.
+     *
+     * @param distance distância ao alvo (m)
+     * @return true se o alvo está ao alcance e o cooldown já acabou
+     */
     public boolean canAttack(float distance) {
         return inRange(distance) && cooldownTimer <= 0f;
     }
