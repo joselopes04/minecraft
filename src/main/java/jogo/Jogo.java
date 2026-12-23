@@ -115,10 +115,10 @@ public class Jogo extends SimpleApplication {
         stateManager.attach(playerAppState);
         NpcAppState npcAppState = new NpcAppState(registry, playerAppState, world);
         if (save != null) {
-            npcAppState.setTopKills(save.topKills() != null
+            npcAppState.getScores().setWorldTop(save.topKills() != null
                     ? save.topKills()
                     : List.of(save.bestZombieKills())); // save antigo: o recorde é a primeira pontuação
-            npcAppState.setZombieKills(save.zombieKills()); // repõe a contagem atual
+            npcAppState.getScores().setCurrentKills(save.zombieKills()); // repõe a contagem atual
             npcAppState.restoreNpcs(save.npcs()); // recria os NPCs (incluindo os aliados domesticados)
         }
         stateManager.attach(npcAppState);

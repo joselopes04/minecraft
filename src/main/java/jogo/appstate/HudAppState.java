@@ -217,8 +217,8 @@ public class HudAppState extends BaseAppState {
         float screenH = c.getHeight();
 
         NpcAppState npcs = getState(NpcAppState.class);
-        int kills = npcs != null ? npcs.getZombieKills() : 0;
-        int best = npcs != null ? npcs.getBestZombieKills() : 0;
+        int kills = npcs != null ? npcs.getScores().getCurrentKills() : 0;
+        int best = npcs != null ? npcs.getScores().getBest() : 0;
         setTextIfChanged(killsText, "Zombies mortos: " + kills + "  (Recorde: " + best + ")");
 
         var pos = player.getPosition();

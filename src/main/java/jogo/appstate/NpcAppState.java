@@ -15,20 +15,14 @@ import jogo.gameobject.character.NpcQuery;
 import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
 import jogo.gameobject.character.ZombieVillager;
-import jogo.save.CorruptFileException;
-import jogo.save.Leaderboard;
 import jogo.save.SaveGame;
-import jogo.save.ScoreEntry;
+import jogo.save.ScoreTracker;
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
-import java.util.PriorityQueue;
 import java.util.function.Predicate;
 
 // Classe que faz a gestão dos NPCs no jogo
@@ -42,9 +36,7 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
     private float spawnTimer = WorldConfig.Spawning.INTERVAL; // tempo até ao próximo spawn de zombie
     private float villagerSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo villager
     private float dogSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo cão
-    private int zombieKills = 0; // zombies mortos desde a última morte do jogador
-    private static final int MAX_SCORES = 5; // tamanho máximo da fila de pontuações
-    private final PriorityQueue<Integer> topKills = new PriorityQueue<>(); // fila: a pior pontuação fica à cabeça
+    private final ScoreTracker scores = new ScoreTracker(); // pontuações (ronda, mundo e leaderboard)
 
     // Construtor
     public NpcAppState(GameRegistry registry, PlayerAppState playerState, WorldAppState worldState) {
@@ -93,7 +85,7 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
             }
             if (npc.isDead()) {
                 if (npc instanceof Zombie) { // inclui BabyZombie e ZombieVillager
-                    zombieKills++;
+                    scores.addKill();
                 } else if (npc instanceof Villager v && v.wasKilledByZombie()) { // morto por zombie: vira zombie villager
                     toSpawn.add(placedAt(new ZombieVillager(), v.getPosition()));
                 }
@@ -266,61 +258,13 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
             }
         }
         spawnTimer = WorldConfig.Spawning.INTERVAL;
-        addScore(zombieKills); // a ronda acabou: a pontuação entra na fila
-        recordGlobalScore(zombieKills, dayReached); // e também na leaderboard comum aos mundos
-        zombieKills = 0; // a morte reinicia o contador (o recorde mantém-se)
+        scores.endRound(dayReached, worldState.getSaveSlot()); // a ronda acabou: fila do mundo e leaderboard
     }
 
-    /**
-     * Junta a pontuação à tabela comum em saves/highscores.txt. Só é chamado na morte:
-     * ao sair do jogo a ronda continua no save do mundo, e contá-la aí duplicava-a.
-     *
-     * @param kills zombies mortos na ronda (0 não entra na tabela)
-     * @param day   o dia a que o jogador chegou
-     */
-    private void recordGlobalScore(int kills, int day) {
-        if (kills <= 0) return;
-        Leaderboard lb;
-        try {
-            lb = Leaderboard.load();
-        } catch (CorruptFileException e) {
-            // Ficheiro corrompido: guarda-se à parte (nada se perde) e a tabela recomeça vazia
-            try {
-                Path bak = Leaderboard.moveAsideCorrupt();
-                System.err.println("Leaderboard corrompida (" + e.getMessage() + "): guardada em "
-                        + bak + "; recomeça vazia");
-                lb = new Leaderboard();
-            } catch (IOException moveFailed) {
-                System.err.println("Leaderboard corrompida e não foi possível guardá-la à parte ("
-                        + moveFailed.getMessage() + "): a pontuação não foi registada");
-                return;
-            }
-        } catch (IOException e) {
-            // Erro de disco: gravar uma tabela lida só em parte apagava as pontuações que ficaram por ler
-            System.err.println("Leaderboard não lida (" + e.getMessage()
-                    + "): a pontuação não foi registada para não apagar o ficheiro");
-            return;
-        }
-        lb.add(new ScoreEntry(kills, day, worldState.getSaveSlot()));
-        try {
-            lb.save();
-        } catch (IOException e) {
-            System.err.println("Erro ao guardar a leaderboard: " + e.getMessage());
-        }
+    /** @return as pontuações (ronda atual, melhores do mundo e leaderboard comum) */
+    public ScoreTracker getScores() {
+        return scores;
     }
-
-    // Junta uma pontuação à fila; se passar do máximo, sai a pior (a cabeça)
-    private void addScore(int kills) {
-        if (kills <= 0) return;
-        topKills.offer(kills);
-        if (topKills.size() > MAX_SCORES) topKills.poll();
-    }
-
-    public int getZombieKills() {
-        return zombieKills;
-    }
-
-    public void setZombieKills(int kills) { zombieKills = Math.max(0, kills); } // usado ao carregar o save
 
     // O essencial de cada NPC vivo, para o save
     public List<SaveGame.NpcSave> exportNpcs() {
@@ -349,24 +293,6 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
             if (npc instanceof Ally a) a.setTamed(s.tamed());
             addNpc(npc);
         }
-    }
-
-    public int getBestZombieKills() {
-        return topKills.isEmpty() ? zombieKills : Math.max(zombieKills, Collections.max(topKills));
-    }
-
-    // Melhores pontuações por ordem decrescente (a ronda atual é guardada à parte, em zombieKills).
-    // Percorrer a PriorityQueue não dá ordem, por isso ordena-se uma cópia.
-    public List<Integer> getTopKills() {
-        List<Integer> list = new ArrayList<>(topKills);
-        list.sort(Collections.reverseOrder());
-        return list;
-    }
-
-    // Repõe a fila vinda do save do mundo (saves antigos: null)
-    public void setTopKills(List<Integer> scores) {
-        topKills.clear();
-        if (scores != null) for (Integer k : scores) if (k != null) addScore(k);
     }
 
     // Remove todos os NPCs da lista de NPCs ativos e do GameRegistry

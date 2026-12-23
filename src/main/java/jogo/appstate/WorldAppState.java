@@ -41,6 +41,7 @@ import jogo.gameobject.item.ToolItem;
 import jogo.gameobject.item.ToolType;
 import jogo.interaction.BlockPos;
 import jogo.save.SaveGame;
+import jogo.save.ScoreTracker;
 import jogo.voxel.Chunk;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.VoxelPalette;
@@ -157,7 +158,7 @@ public class WorldAppState extends BaseAppState {
         Player p = playerAppState.getPlayer();
         Vector3f pos = playerAppState.getPosition();
         NpcAppState npcState = getState(NpcAppState.class);
-        List<Integer> topKills = npcState != null ? npcState.getTopKills() : null;
+        ScoreTracker scores = npcState != null ? npcState.getScores() : null;
         DayNightAppState dayNight = getState(DayNightAppState.class);
         List<SaveGame.DropSave> drops = new ArrayList<>();
         for (DroppedItem d : droppedItems.keySet()) {
@@ -170,11 +171,11 @@ public class WorldAppState extends BaseAppState {
                 new HashMap<>(voxelWorld.getContainers()),
                 p.getHotbar(), p.getPersonalInventory(), p.getSelectedSlot(),
                 pos.x, pos.y, pos.z, playerAppState.getYaw(), playerAppState.getPitch(),
-                npcState != null ? npcState.getBestZombieKills() : 0,
-                topKills,
+                scores != null ? scores.getBest() : 0,
+                scores != null ? scores.getWorldTop() : null,
                 p.getHealth(),
                 dayNight != null ? dayNight.getDay() : 1, dayNight != null ? dayNight.getTime() : 0f,
-                npcState != null ? npcState.getZombieKills() : 0,
+                scores != null ? scores.getCurrentKills() : 0,
                 npcState != null ? npcState.exportNpcs() : null,
                 drops);
         try {
