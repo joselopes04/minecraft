@@ -170,14 +170,14 @@ public class MenuAppState extends BaseAppState implements ActionListener {
             ScoreEntry e = ranking.get(i);
             rows.add((i + 1) + ". " + e.kills() + " zombies  (Dia " + e.day() + ", Mundo " + e.world() + ")");
         }
-        if (rows.isEmpty()) rows.add("Ainda não há pontuacoes");
+        if (rows.isEmpty()) rows.add("Ainda não há pontuações");
         return rows;
     }
 
     /** Título e linhas da leaderboard, com letra mais pequena. @return o y da linha seguinte */
     private float attachLeaderboard(List<String> rows, float textSize, float lineHeight,
                                     float panelX, float panelW, float cursorY) {
-        attachCenteredText("Melhores pontuacoes", textSize, ColorRGBA.Yellow, panelX, panelW, cursorY);
+        attachCenteredText("Melhores pontuações", textSize, ColorRGBA.Yellow, panelX, panelW, cursorY);
         cursorY -= lineHeight;
         float scoreSize = scoreTextSize();
         for (String row : rows) {
