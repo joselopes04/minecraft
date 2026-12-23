@@ -34,9 +34,9 @@ import jogo.gameobject.character.Player;
 import jogo.gameobject.item.ArmorItem;
 import jogo.gameobject.item.ArmorType;
 import jogo.gameobject.item.CraftingManager;
+import jogo.gameobject.item.Durable;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.SmeltingManager;
-import jogo.gameobject.item.ToolItem;
 import jogo.inventory.Container;
 import jogo.inventory.ContainerKind;
 import jogo.inventory.FurnaceContainer;
@@ -151,11 +151,7 @@ public class HudAppState extends BaseAppState {
     private final int[] lastHotbarDurability = new int[Player.HOTBAR_SIZE];
 
     private static int durabilityOf(Item item) {
-        if (item instanceof ToolItem t)
-            return t.getDurability();
-        if (item instanceof ArmorItem a)
-            return a.getDurability();
-        return -1;
+        return item instanceof Durable d ? d.getDurability() : -1;
     }
     private int lastScreenW = -1;
     private int lastScreenH = -1;
@@ -1056,12 +1052,7 @@ public class HudAppState extends BaseAppState {
      * desgaste): verde acima de 50%, amarela acima de 25%, vermelha abaixo.
      */
     private void attachDurabilityBar(Node parent, Item item, float sx, float sy, float slotSize, int zBase) {
-        float durabilityRatio = 1f;
-        if (item instanceof ToolItem tool) {
-            durabilityRatio = tool.getDurabilityRatio();
-        } else if (item instanceof ArmorItem armor) {
-            durabilityRatio = armor.getDurabilityRatio();
-        }
+        float durabilityRatio = item instanceof Durable d ? d.getDurabilityRatio() : 1f;
         if (durabilityRatio >= 1f) return;
 
         float barW = slotSize - 8f;

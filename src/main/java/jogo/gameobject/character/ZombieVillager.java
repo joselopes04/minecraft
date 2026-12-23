@@ -1,6 +1,7 @@
 package jogo.gameobject.character;
 
 import jogo.framework.world.WorldQuery;
+import jogo.gameobject.item.DiamondItem;
 import jogo.gameobject.item.Item;
 import jogo.interaction.Interactable;
 import jogo.interaction.InteractionContext;
@@ -22,13 +23,19 @@ public class ZombieVillager extends Zombie implements Interactable {
         return cured;
     }
 
+    /**
+     * Com um diamante na mão, gasta-o e marca o zombie villager como curado.
+     *
+     * @param ctx contexto da interação (jogador, mundo, posição)
+     * @return {@code CONSUME} se foi curado; {@code PASS} caso contrário
+     */
     @Override
     public InteractionResult interact(InteractionContext ctx) {
         Player player = ctx.player();
         if (isDead() || cured || player == null) return InteractionResult.PASS;
 
         Item held = player.getSelectedItem();
-        if (held == null || !"diamond".equals(held.getName())) return InteractionResult.PASS;
+        if (!(held instanceof DiamondItem)) return InteractionResult.PASS; // instanceof com null dá false
 
         held.addQuantity(-1);
         if (held.getQuantity() <= 0) {

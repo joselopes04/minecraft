@@ -56,7 +56,7 @@ public class SmeltingManager {
 
         // --- COMBUSTÍVEIS (tempo em segundos que 1 unidade mantém a fornalha acesa) ---
         // Paus: 0.5x de uma fundição
-        FUELS.add(new FuelEntry(item -> "stick".equals(item.getName()), SMELT_TIME_SECONDS * 0.5f));
+        FUELS.add(new FuelEntry(item -> item instanceof StickItem, SMELT_TIME_SECONDS * 0.5f));
         // Qualquer tábua de madeira: 1.5x
         FUELS.add(new FuelEntry(
             item -> item instanceof FamilyItem<?> f && f.getPart() == WoodPart.PLANKS,
@@ -67,12 +67,14 @@ public class SmeltingManager {
             item -> item instanceof FamilyItem<?> f && f.getPart() == WoodPart.LOG,
             SMELT_TIME_SECONDS * 1.5f
         ));
+        // Carvão e carvão vegetal: 8x
         FUELS.add(new FuelEntry(
-            item -> "coal".equals(item.getName()) || "charcoal".equals(item.getName()),
+            item -> item instanceof CoalItem || item instanceof CharcoalItem,
             SMELT_TIME_SECONDS * 8.0f
-));
+        ));
+        // Bloco de carvão: 32x
         FUELS.add(new FuelEntry(
-            item -> "coal_block".equals(item.getName()) || "charcoal_block".equals(item.getName()),
+            item -> item instanceof FamilyItem<?> f && f.getFamily() == OreType.COAL && f.getPart() == OrePart.BLOCK,
             SMELT_TIME_SECONDS * 32.0f
         ));
         // Balde de lava: 20x, e devolve o balde vazio

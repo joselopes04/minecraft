@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import jogo.gameobject.character.Player;
 import jogo.inventory.Container;
 import jogo.inventory.ContainerKind;
 import jogo.voxel.OrePart;
@@ -208,22 +209,34 @@ public class CraftingManager {
     /** Converte os 4 slots da grelha 2x2 do inventário para o formato 3x3 (canto superior esquerdo). */
     private static Container extract2x2Grid(Container inventory) {
         Container tempGrid = new Container(ContainerKind.GENERIC, "Temp2x2", 9);
-        tempGrid.setItem(0, inventory.getItem(27));
-        tempGrid.setItem(1, inventory.getItem(28));
-        tempGrid.setItem(3, inventory.getItem(29));
-        tempGrid.setItem(4, inventory.getItem(30));
+        tempGrid.setItem(0, inventory.getItem(Player.CRAFT_GRID_START));
+        tempGrid.setItem(1, inventory.getItem(Player.CRAFT_GRID_START + 1));
+        tempGrid.setItem(3, inventory.getItem(Player.CRAFT_GRID_START + 2));
+        tempGrid.setItem(4, inventory.getItem(Player.CRAFT_GRID_START + 3));
         return tempGrid;
     }
 
+    /**
+     * Procura a receita que corresponde à grelha 2x2 do inventário do jogador.
+     *
+     * @param inventory inventário pessoal do jogador (com a grelha a partir de {@link Player#CRAFT_GRID_START})
+     * @return o item resultante, ou {@code null} se nenhuma receita corresponder
+     */
     public static Item findInventoryMatch(Container inventory) {
         return findMatch(extract2x2Grid(inventory));
     }
 
+    /**
+     * Faz o crafting da grelha 2x2 do inventário: gasta 1 unidade de cada slot ocupado da grelha.
+     *
+     * @param inventory inventário pessoal do jogador
+     * @return o item resultante, ou {@code null} se nenhuma receita corresponder (nada é gasto)
+     */
     public static Item craftFromInventory(Container inventory) {
         Item result = findInventoryMatch(inventory);
         if (result == null) return null;
 
-        consumeRange(inventory, 27, 30);
+        consumeRange(inventory, Player.CRAFT_GRID_START, Player.CRAFT_GRID_START + 3);
         return result;
     }
 
