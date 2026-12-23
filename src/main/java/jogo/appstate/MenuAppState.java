@@ -121,7 +121,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
     private static float menuContentHeight(float lineHeight, int scoreRows, float scoreLineHeight, boolean hasMsg) {
         return lineHeight                                   // cabeçalho
                 + GAP + LINE_THICKNESS + GAP                // separador 1
-                + (WORLD_SLOTS * lineHeight)                      // lista de mundos
+                + (WORLD_SLOTS * lineHeight)                // lista de mundos
                 + GAP + LINE_THICKNESS + GAP                // separador 2
                 + lineHeight                                // título da leaderboard
                 + scoreRows * scoreLineHeight + GAP         // pontuações
