@@ -44,7 +44,7 @@ public class CraftingRecipe {
     }
 
     /**
-     * Permite criar receitas com regras flexíveis (Predicate<Item>) e formato fixo por defeito.
+     * Permite criar receitas com regras flexíveis ({@code Predicate<Item>}) e formato fixo por defeito.
      */
     public CraftingRecipe(List<Predicate<Item>> pattern, Supplier<Item> resultFactory, int resultQuantity) {
         this(pattern, resultFactory, resultQuantity, false);
@@ -52,7 +52,7 @@ public class CraftingRecipe {
 
     /**
      * Construtor principal: recebe uma lista de 9 regras (uma por slot da grelha 3x3) e indica se é shapeless.
-     * Usar Predicate<Item> em vez de String permite aceitar categorias de itens (ex.: qualquer tábua de madeira).
+     * Usar {@code Predicate<Item>} em vez de String permite aceitar categorias de itens (ex.: qualquer tábua de madeira).
      */
     public CraftingRecipe(List<Predicate<Item>> pattern, Supplier<Item> resultFactory, int resultQuantity, boolean shapeless) {
         if (pattern == null || pattern.size() != 9) {
@@ -85,7 +85,7 @@ public class CraftingRecipe {
     }
 
     /**
-     * Converte o formato antigo (array de 9 Strings) para uma lista de 9 regras Predicate<Item>.
+     * Converte o formato antigo (array de 9 Strings) para uma lista de 9 regras {@code Predicate<Item>}.
      * Mantém compatibilidade com receitas definidas apenas pelo nome do item (como pedra e paus).
      */
     private static List<Predicate<Item>> toPredicates(String[] names) {

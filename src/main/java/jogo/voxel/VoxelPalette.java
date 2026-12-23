@@ -38,7 +38,7 @@ import jogo.voxel.blocks.WoodBlockType;
 public class VoxelPalette {
     /**
      * Maior id permitido. O byte do Java vai de -128 a 127: um id de 128 ou mais fica negativo
-     * e Item.getBlockId() < 0 quer dizer "não se pode colocar".
+     * e {@code Item.getBlockId() < 0} quer dizer "não se pode colocar".
      */
     public static final int MAX_ID = Byte.MAX_VALUE; // 127
 
