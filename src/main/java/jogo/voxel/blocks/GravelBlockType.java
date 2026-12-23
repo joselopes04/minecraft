@@ -4,7 +4,9 @@ import jogo.config.BlockConfig;
 import jogo.gameobject.item.ToolType;
 import jogo.voxel.VoxelBlockType;
 
+/** Gravilha: bloco mole que cai quando não tem apoio. */
 public class GravelBlockType extends VoxelBlockType {
+    /** Cria o tipo de bloco "gravel". */
     public GravelBlockType() {
         super("gravel"); // Textures/gravel.png
     }

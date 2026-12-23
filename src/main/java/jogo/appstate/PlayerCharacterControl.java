@@ -14,6 +14,13 @@ import com.jme3.math.Vector3f;
  */
 public class PlayerCharacterControl extends BetterCharacterControl { // ADICIONADO: herda andar, saltar, gravidade, chão... só muda a forma
 
+    /**
+     * Cria o controlo com uma caixa de colisão.
+     *
+     * @param halfWidth metade da largura do jogador
+     * @param height altura total do jogador
+     * @param mass massa do corpo (kg)
+     */
     public PlayerCharacterControl(float halfWidth, float height, float mass) { // ADICIONADO: halfWidth = metade da largura do jogador
         super(halfWidth, height, mass); // ADICIONADO: o construtor original chama o getShape() de baixo
     }
@@ -25,7 +32,11 @@ public class PlayerCharacterControl extends BetterCharacterControl { // ADICIONA
     private final Vector3f tmpVelocity = new Vector3f();
     private final Vector3f tmpGravity = new Vector3f();
 
-    /** Faz o jogador flutuar com esta velocidade vertical (m/s), sem precisar de chão como o jump(). */
+    /**
+     * Faz o jogador flutuar com esta velocidade vertical, sem precisar de chão como o jump().
+     *
+     * @param verticalSpeed velocidade vertical pretendida (m/s)
+     */
     public void startFloating(float verticalSpeed) {
         floatSpeed = verticalSpeed;
         floating = true;

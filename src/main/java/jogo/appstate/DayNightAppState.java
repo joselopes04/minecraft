@@ -10,7 +10,10 @@ import jogo.voxel.BlockLighting;
 
 import static jogo.config.WorldConfig.DayNight.*;   // SKY_DAY_R, SKY_DAY_G, SKY_DAY_B
 
-// Ciclo de dia e noite: controla a luminosidade e a dificuldade 
+/**
+ * Ciclo de dia e noite: controla a luminosidade (céu, blocos e modelos) e a dificuldade
+ * (o intervalo entre spawns diminui a cada dia).
+ */
 public class DayNightAppState extends BaseAppState {
 
     private ViewPort viewPort;
@@ -19,6 +22,9 @@ public class DayNightAppState extends BaseAppState {
     private boolean night = false;
     private float brightness = 1f;
     private float lastApplied = -1f;
+
+    /** Cria o ciclo a começar ao meio dia do dia 1. */
+    public DayNightAppState() {}
 
     // Incializa o ciclo dia e noite
     @Override
@@ -66,13 +72,17 @@ public class DayNightAppState extends BaseAppState {
             world.setBrightness(brightness);
     }
 
-    // Intervalo entre spawns: menor à noite e diminui a cada dia
+    /**
+     * Intervalo entre spawns de inimigos: diminui a cada dia, até um mínimo.
+     *
+     * @return segundos entre spawns
+     */
     public float getSpawnInterval() {
         float interval =  WorldConfig.Spawning.INTERVAL * (float) Math.pow(WorldConfig.Spawning.DIFFICULTY_FACTOR, day - 1);
         return Math.max(WorldConfig.Spawning.MIN_INTERVAL, interval);
     }
 
-    // Reinicia o ciclo de dia e noite ao meio dia do dia 1
+    /** Reinicia o ciclo de dia e noite ao meio dia do dia 1. */
     public void reset() {
         secondsElapsed = 0f;
         day = 1;
@@ -81,24 +91,49 @@ public class DayNightAppState extends BaseAppState {
         applyLighting(true);
     }
 
+    /**
+     * Devolve o dia atual.
+     *
+     * @return número do dia (começa em 1)
+     */
     public int getDay() {
         return day;
     }
 
+    /**
+     * Devolve o momento do ciclo atual.
+     *
+     * @return segundos desde o início do ciclo de hoje
+     */
     public float getTime() {
         return secondsElapsed;
     }
 
-    // Repõe o dia e o momento do ciclo vindos do save (saves antigos: dia 0 → dia 1)
+    /**
+     * Repõe o dia e o momento do ciclo vindos do save (saves antigos: dia 0 → dia 1).
+     *
+     * @param savedDay dia guardado
+     * @param savedTime segundos dentro do ciclo guardados
+     */
     public void restore(int savedDay, float savedTime) {
         day = Math.max(1, savedDay);
         secondsElapsed = savedTime;
     }
 
+    /**
+     * Diz se é noite (luminosidade abaixo do limiar).
+     *
+     * @return true se for noite
+     */
     public boolean isNight() {
         return night;
     }
 
+    /**
+     * Devolve a luminosidade atual.
+     *
+     * @return valor entre a luminosidade mínima e 1
+     */
     public float getBrightness() {
         return brightness;
     }

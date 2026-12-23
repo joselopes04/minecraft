@@ -12,6 +12,11 @@ import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 
+/**
+ * Lê o teclado e o rato e guarda o que o jogador pediu (andar, saltar, partir, colocar, ...).
+ * Os outros AppStates leem os pedidos com os métodos consume*, que os limpam depois de lidos,
+ * para cada clique ou tecla contar só uma vez.
+ */
 public class InputAppState extends BaseAppState implements ActionListener, AnalogListener {
 
     private boolean forward, backward, left, right;
@@ -31,6 +36,9 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
     private volatile int hotbarScrollDelta = 0;
     private float mouseDX, mouseDY;
     private boolean mouseCaptured = true;
+
+    /** Cria o AppState sem pedidos pendentes e com o rato capturado. */
+    public InputAppState() {}
 
     @Override
     protected void initialize(Application app) {
@@ -192,79 +200,139 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         }
     }
 
+    /**
+     * Direção do movimento pedida pelas teclas WASD, relativa à câmara.
+     *
+     * @return x = direita/esquerda, z = trás/frente (frente é -z, como no jME); componentes entre -1 e 1
+     */
     public Vector3f getMovementXZ() {
         float fb = (forward ? 1f : 0f) + (backward ? -1f : 0f);
         float lr = (right ? 1f : 0f) + (left ? -1f : 0f);
         return new Vector3f(lr, 0f, -fb); // -fb so forward maps to -Z in JME default
     }
 
+    /**
+     * Diz se a tecla de correr (Shift) está carregada.
+     *
+     * @return true se está a correr
+     */
     public boolean isSprinting() {
         return sprint;
     }
 
+    /**
+     * Diz se a tecla de salto está a ser carregada (para o buffer do salto e para nadar).
+     *
+     * @return true se o espaço está carregado
+     */
     public boolean isJumpHeld() {
         return jumpHeld;
     }
 
+    /**
+     * Consome o pedido de salto (espaço).
+     *
+     * @return true se houve um pedido desde a última chamada
+     */
     public boolean consumeJumpRequested() {
         boolean jr = jumpRequested;
         jumpRequested = false;
         return jr;
     }
 
+    /**
+     * Consome o pedido de partir bloco / atacar (botão esquerdo com rato capturado).
+     *
+     * @return true se houve um pedido desde a última chamada
+     */
     public boolean consumeBreakRequested() {
         boolean r = breakRequested;
         breakRequested = false;
         return r;
     }
 
-    /** Consome o pedido de colocação de bloco (botão direito com rato capturado). */
+    /**
+     * Consome o pedido de colocação de bloco (botão direito com rato capturado).
+     *
+     * @return true se houve um pedido desde a última chamada
+     */
     public boolean consumePlaceRequested() {
         boolean r = placeRequested;
         placeRequested = false;
         return r;
     }
 
-    /** Consome o clique esquerdo na interface (botão esquerdo com inventário aberto). */
+    /**
+     * Consome o clique esquerdo na interface (botão esquerdo com inventário aberto).
+     *
+     * @return true se houve um clique desde a última chamada
+     */
     public boolean consumeUiLeftClickRequested() {
         boolean r = uiLeftClickRequested;
         uiLeftClickRequested = false;
         return r;
     }
 
-    /** Consome o clique direito na interface (botão direito com inventário aberto). */
+    /**
+     * Consome o clique direito na interface (botão direito com inventário aberto).
+     *
+     * @return true se houve um clique desde a última chamada
+     */
     public boolean consumeUiRightClickRequested() {
         boolean r = uiRightClickRequested;
         uiRightClickRequested = false;
         return r;
     }
 
+    /**
+     * Consome o pedido de ligar/desligar o sombreamento (L).
+     *
+     * @return true se houve um pedido desde a última chamada
+     */
     public boolean consumeToggleShadingRequested() {
         boolean r = toggleShadingRequested;
         toggleShadingRequested = false;
         return r;
     }
 
+    /**
+     * Consome o pedido de renascer (R).
+     *
+     * @return true se houve um pedido desde a última chamada
+     */
     public boolean consumeRespawnRequested() {
         boolean r = respawnRequested;
         respawnRequested = false;
         return r;
     }
 
-    /** Consome o pedido de guardar o mundo (F5). */
+    /**
+     * Consome o pedido de guardar o mundo (F5).
+     *
+     * @return true se houve um pedido desde a última chamada
+     */
     public boolean consumeSaveRequested() {
         boolean r = saveRequested;
         saveRequested = false;
         return r;
     }
 
-    /** Consome o pedido de largar o item selecionado (Q). */
+    /**
+     * Consome o pedido de largar o item selecionado (Q).
+     *
+     * @return true se houve um pedido desde a última chamada
+     */
     public boolean consumeDropRequested() {
         boolean r = dropRequested;
         dropRequested = false;
         return r;
     }
 
+    /**
+     * Consome o pedido de interagir (E).
+     *
+     * @return true se houve um pedido desde a última chamada
+     */
     public boolean consumeInteractRequested() {
         boolean r = interactRequested;
         interactRequested = false;
@@ -272,7 +340,9 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
     }
 
     /**
-     * Retorna o índice do slot da hotbar pedido via teclas 1-9 (0 a 8), ou -1 se não houver pedido.
+     * Consome o slot da hotbar pedido pelas teclas 1-9.
+     *
+     * @return o índice do slot (0 a 8), ou -1 se não houver pedido
      */
     public int consumeRequestedHotbarSlot() {
         int slot = requestedHotbarSlot;
@@ -281,7 +351,9 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
     }
 
     /**
-     * Retorna o deslocamento acumulado da roda do rato para navegação na hotbar.
+     * Consome o deslocamento acumulado da roda do rato para navegação na hotbar.
+     *
+     * @return número de slots a avançar (positivo) ou recuar (negativo)
      */
     public int consumeHotbarScrollDelta() {
         int delta = hotbarScrollDelta;
@@ -289,6 +361,11 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         return delta;
     }
 
+    /**
+     * Consome o movimento do rato acumulado desde a última chamada.
+     *
+     * @return deslocamento (x, y) em unidades analógicas do rato
+     */
     public Vector2f consumeMouseDelta() {
         Vector2f d = new Vector2f(mouseDX, mouseDY);
         mouseDX = 0f;
@@ -296,6 +373,11 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         return d;
     }
 
+    /**
+     * Captura o rato (cursor escondido, controla a câmara) ou liberta-o (cursor visível, para a interface).
+     *
+     * @param captured true para capturar
+     */
     public void setMouseCaptured(boolean captured) {
         this.mouseCaptured = captured;
         var im = getApplication().getInputManager();
@@ -305,6 +387,11 @@ public class InputAppState extends BaseAppState implements ActionListener, Analo
         mouseDY = 0f;
     }
 
+    /**
+     * Diz se o rato está capturado.
+     *
+     * @return true se o rato controla a câmara; false se o cursor está visível
+     */
     public boolean isMouseCaptured() {
         return mouseCaptured;
     }

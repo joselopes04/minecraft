@@ -6,18 +6,39 @@ import jogo.voxel.BlockFamily;
 import jogo.voxel.BlockPart;
 import jogo.voxel.VoxelBlockType;
 
-/** Um bloco de qualquer família. Não decide nada sozinho: pergunta sempre à família. */
+/**
+ * Um bloco de qualquer família. Não decide nada sozinho: pergunta sempre à família.
+ *
+ * @param <P> tipo das partes da família (ex.: WoodPart)
+ */
 public class FamilyBlockType<P extends BlockPart> extends VoxelBlockType {
     private final BlockFamily<P> family;
     private final P part;
 
+    /**
+     * Cria o bloco de uma parte de uma família (ex.: o tronco de carvalho).
+     *
+     * @param family família do bloco (ex.: WoodType.OAK)
+     * @param part parte do bloco (ex.: WoodPart.LOG)
+     */
     public FamilyBlockType(BlockFamily<P> family, P part) {
         super(family.blockName(part), family.isMultiTexture(part));
         this.family = family;
         this.part = part;
     }
 
+    /**
+     * Devolve a família do bloco.
+     *
+     * @return a família
+     */
     public BlockFamily<P> getFamily() { return family; }
+
+    /**
+     * Devolve a parte do bloco.
+     *
+     * @return a parte
+     */
     public P getPart() { return part; }
 
     /** Pergunta à família se esta parte é opaca. */

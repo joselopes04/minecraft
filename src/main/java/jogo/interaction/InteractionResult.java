@@ -8,6 +8,8 @@ package jogo.interaction;
  *         com o próximo elemento no caminho do raycast.
  */
 public enum InteractionResult {
+    /** A interação foi tratada; não se propaga. */
     CONSUME,
+    /** O alvo ignorou a interação; tenta-se o próximo. */
     PASS
 }

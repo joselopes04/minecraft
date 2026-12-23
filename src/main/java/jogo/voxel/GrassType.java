@@ -14,25 +14,35 @@ import jogo.gameobject.item.ToolType;
  * {@code Textures/Blocos/<nome>_top.png}, {@code _side.png}, {@code _bottom.png} e {@code Textures/Items/<nome>.png}.
  */
 public enum GrassType implements BlockFamily<GrassPart> {
+    /** Relva da savana. */
     SAVANNA(2),
+    /** Relva original ("grass"), das planícies. */
     PLAINS(0),
+    /** Relva da floresta. */
     FOREST(3),
+    /** Relva da selva. */
     JUNGLE(4),
+    /** Relva do pântano. */
     SWAMP(5),
+    /** Relva com neve. */
     SNOW(6);
 
     private final int index;
 
     GrassType(int index) { this.index = index; }
 
-    /** Índice fixo (não depende da ordem das constantes no enum). */
+    /**
+     * Índice fixo (não depende da ordem das constantes no enum).
+     *
+     * @return o índice, que define o id do bloco
+     */
     public int index() { return index; }
 
     /** Ex. SWAMP -> "swamp". */
     @Override
     public String id() { return name().toLowerCase(); }
 
-    /** PLAINS -> "grass" (relva original), os outros -> {@code "<tipo>_grass"}, ex. "snow_grass". */
+    /** PLAINS -&gt; "grass" (relva original), os outros -&gt; {@code "<tipo>_grass"}, ex. "snow_grass". */
     @Override
     public String blockName(GrassPart part) {
         return this == PLAINS ? part.suffix() : id() + "_" + part.suffix();

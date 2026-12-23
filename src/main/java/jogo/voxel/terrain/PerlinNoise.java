@@ -2,11 +2,20 @@ package jogo.voxel.terrain;
 
 import java.util.Random;
 
+/**
+ * Ruído de Perlin 2D e 3D determinístico (a mesma seed dá sempre o mesmo terreno),
+ * com soma de oitavas (fractal Brownian motion) para relevo mais natural.
+ */
 public class PerlinNoise {
 
     /** Tabela de permutação: baralhada primeiro e duplicada depois (evita overflow em X+1). */
     private final int[] permutation = new int[512];
 
+    /**
+     * Cria o gerador, baralhando a tabela de permutação com a seed.
+     *
+     * @param seed seed do ruído
+     */
     public PerlinNoise(long seed) {
         int[] p = new int[256];
         for (int i = 0; i < 256; i++) p[i] = i;
@@ -41,7 +50,13 @@ public class PerlinNoise {
         }
     }
 
-    // Calcula o valor do ruído Perlin para a posição (x,y), o valor está entre -1 e 1
+    /**
+     * Calcula o valor do ruído Perlin para a posição (x,y), o valor está entre -1 e 1.
+     *
+     * @param x coordenada x (no espaço do ruído)
+     * @param y coordenada y (no espaço do ruído)
+     * @return valor do ruído, entre -1 e 1
+     */
     public double noise(double x, double y) {
         double floorX = Math.floor(x);
         double floorY = Math.floor(y);
@@ -78,7 +93,14 @@ public class PerlinNoise {
         return ((h & 1) == 0 ? u : -u) + ((h & 2) == 0 ? v : -v);
     }
 
-    // Ruído Perlin 3D na posição (x,y,z), valor aproximadamente entre -1 e 1 (usado para as manchas de pedra)
+    /**
+     * Ruído Perlin 3D na posição (x,y,z) (usado para as manchas de pedra).
+     *
+     * @param x coordenada x (no espaço do ruído)
+     * @param y coordenada y (no espaço do ruído)
+     * @param z coordenada z (no espaço do ruído)
+     * @return valor do ruído, aproximadamente entre -1 e 1
+     */
     public double noise(double x, double y, double z) {
         double floorX = Math.floor(x), floorY = Math.floor(y), floorZ = Math.floor(z);
         int X = (int) floorX & 255, Y = (int) floorY & 255, Z = (int) floorZ & 255; // célula da grelha
@@ -103,7 +125,17 @@ public class PerlinNoise {
         return linearInterpolation(w, linearInterpolation(v, x1, x2), linearInterpolation(v, x3, x4));
     }
 
-   // Combina as várias oitavas de ruído Perlin para criar um padrão mais complexo e natural. O resultado está em [-1, 1].
+    /**
+     * Combina as várias oitavas de ruído Perlin para criar um padrão mais complexo e natural.
+     *
+     * @param x coordenada x (no espaço do ruído)
+     * @param y coordenada y (no espaço do ruído)
+     * @param octaves número de oitavas somadas (maior que 0)
+     * @param persistence peso de cada oitava em relação à anterior
+     * @param lacunarity frequência de cada oitava em relação à anterior
+     * @return valor do ruído, em [-1, 1]
+     * @throws IllegalArgumentException se octaves for 0 ou negativo
+     */
     public double fractalBrownianMotion(double x, double y, int octaves, double persistence, double lacunarity) {
         // Sem oitavas o ciclo não corre e o resultado seria 0.0 / 0.0 = NaN (terreno errado sem aviso)
         if (octaves <= 0) {

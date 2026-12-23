@@ -15,6 +15,10 @@ final class SaveFiles {
     /**
      * Põe o temporário no lugar do ficheiro final. Com ATOMIC_MOVE quem lê vê o ficheiro antigo ou o
      * novo, nunca um a meio; se o sistema de ficheiros não o suportar, faz uma substituição normal.
+     *
+     * @param tmp  ficheiro temporário já escrito
+     * @param file ficheiro final a substituir
+     * @throws IOException se não for possível mover o ficheiro
      */
     static void replace(Path tmp, Path file) throws IOException {
         try {

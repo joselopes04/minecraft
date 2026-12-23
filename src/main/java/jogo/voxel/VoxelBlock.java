@@ -2,6 +2,9 @@ package jogo.voxel;
 
 import java.util.Objects;
 
+/**
+ * Bloco simples (nome e se é sólido), imutável; os iguais em nome e solidez são equals.
+ */
 public class VoxelBlock {
     private final String name;
     private final boolean solid;
@@ -11,7 +14,18 @@ public class VoxelBlock {
         this.solid = solid;
     }
 
+    /**
+     * Devolve o nome do bloco.
+     *
+     * @return o nome
+     */
     public String getName() { return name; }
+
+    /**
+     * Diz se o bloco é sólido.
+     *
+     * @return true se for sólido
+     */
     public boolean isSolid() { return solid; }
     
 
@@ -32,7 +46,18 @@ public class VoxelBlock {
     }
 
     // Factory helpers
+    /**
+     * Cria um bloco de ar.
+     *
+     * @return bloco "air", não sólido
+     */
     public static VoxelBlock air() { return new VoxelBlock("air", false); }
+
+    /**
+     * Cria um bloco sólido genérico.
+     *
+     * @return bloco "solid", sólido
+     */
     public static VoxelBlock solid() { return new VoxelBlock("solid", true); }
 }
 

@@ -43,6 +43,11 @@ public class MenuAppState extends BaseAppState implements ActionListener {
     private int chosen = 0;
     private boolean deleteMode = false; // true depois de carregar D
 
+    /**
+     * Cria o menu de escolha do mundo.
+     *
+     * @param onChosen chamado com o número do mundo escolhido e o seu save (ou null se for um mundo novo)
+     */
     public MenuAppState(BiConsumer<Integer, SaveGame> onChosen) {
         this.onChosen = onChosen;
     }

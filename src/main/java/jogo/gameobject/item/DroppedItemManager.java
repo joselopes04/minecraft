@@ -21,10 +21,23 @@ public class DroppedItemManager {
 
     /** O que o gestor precisa de saber do terreno. */
     public interface Terrain {
-        /** @return true se a coluna (x, z) já está carregada */
+        /**
+         * Diz se a coluna (x, z) já está carregada.
+         *
+         * @param x coordenada X do mundo (em blocos)
+         * @param z coordenada Z do mundo (em blocos)
+         * @return true se a coluna já está carregada
+         */
         boolean isColumnLoaded(int x, int z);
 
-        /** @return true se a célula não é ar (o item pousa em cima dela) */
+        /**
+         * Diz se a célula tem um bloco (o item pousa em cima dela).
+         *
+         * @param x coordenada X do mundo (em blocos)
+         * @param y coordenada Y do mundo (em blocos)
+         * @param z coordenada Z do mundo (em blocos)
+         * @return true se a célula não é ar
+         */
         boolean hasBlock(int x, int y, int z);
     }
 
@@ -37,7 +50,10 @@ public class DroppedItemManager {
     private final Consumer<DroppedItem> onRemoved;
     private float mergeTimer = 0f; // tempo desde a última junção de pilhas iguais
 
-    /** @param onRemoved chamado sempre que um item sai do chão (expirou, foi apanhado, juntado ou substituído) */
+    /**
+     * Cria um gestor sem itens.
+     *
+     * @param onRemoved chamado sempre que um item sai do chão (expirou, foi apanhado, juntado ou substituído) */
     public DroppedItemManager(Consumer<DroppedItem> onRemoved) {
         this.onRemoved = onRemoved;
     }
@@ -45,6 +61,9 @@ public class DroppedItemManager {
     /**
      * Põe um item no chão. Com o limite atingido, o mais antigo sai.
      *
+     * @param item o item a largar
+     * @param pos posição inicial
+     * @param velocity velocidade inicial
      * @param age segundos que o item já tinha (maior que 0 quando vem do save)
      * @return o item no chão, ou null se item for null
      */
@@ -65,6 +84,8 @@ public class DroppedItemManager {
      * Avança a física dos itens, tira os que expiraram, dá ao jogador os que estão perto
      * e, de tempos a tempos, junta pilhas iguais.
      *
+     * @param tpf       tempo desde o último frame, em segundos
+     * @param terrain   o terreno, para saber onde os itens pousam
      * @param playerPos posição de apanhar (o centro do jogador)
      * @param collect   guarda o item no inventário; true se coube todo
      */
@@ -84,7 +105,11 @@ public class DroppedItemManager {
         }
     }
 
-    /** @return true se o item deve sair do chão */
+    /**
+     * Atualiza um item.
+     *
+     * @return true se o item deve sair do chão
+     */
     private static boolean updateOne(DroppedItem drop, float tpf, Terrain terrain, Vec3 playerPos,
             Predicate<Item> collect) {
         Vec3 p = drop.getPosition();
@@ -117,7 +142,11 @@ public class DroppedItemManager {
         }
     }
 
-    /** @return os itens no chão, do mais antigo para o mais novo (só leitura) */
+    /**
+     * Devolve os itens no chão.
+     *
+     * @return os itens, do mais antigo para o mais novo (só leitura)
+     */
     public Collection<DroppedItem> getDrops() {
         return Collections.unmodifiableSet(drops);
     }

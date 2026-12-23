@@ -11,9 +11,22 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Gera texturas procedimentais simples (xadrez, ruído, blocos aleatórios, riscas)
+ * diretamente em memória, sem ficheiros de imagem.
+ */
 public final class ProcTextures {
     private ProcTextures() {}
 
+    /**
+     * Textura em xadrez de duas cores, com filtragem suave e repetição.
+     *
+     * @param size largura e altura da imagem, em píxeis
+     * @param squares número de quadrados em cada lado (pelo menos 1)
+     * @param a cor dos quadrados pares
+     * @param b cor dos quadrados ímpares
+     * @return a textura gerada
+     */
     public static Texture2D checker(int size, int squares, ColorRGBA a, ColorRGBA b) {
         int w = size;
         int h = size;
@@ -36,6 +49,17 @@ public final class ProcTextures {
         return tex;
     }
 
+    /**
+     * Textura de ruído píxel a píxel com duas cores, com filtragem nítida.
+     *
+     * @param width largura em píxeis (pelo menos 1)
+     * @param height altura em píxeis (pelo menos 1)
+     * @param randomness fração (0 a 1) de píxeis com a cor b
+     * @param seed semente do padrão
+     * @param a cor principal
+     * @param b cor do ruído
+     * @return a textura gerada
+     */
     public static Texture2D random(int width, int height, double randomness, int seed, ColorRGBA a, ColorRGBA b) {
         int w = Math.max(1, width);
         int h = Math.max(1, height);
@@ -57,6 +81,18 @@ public final class ProcTextures {
         return tex;
     }
 
+    /**
+     * Textura de ruído em blocos (células quadradas) com duas cores, com filtragem nítida.
+     *
+     * @param width largura em píxeis (pelo menos 1)
+     * @param height altura em píxeis (pelo menos 1)
+     * @param cellSize lado de cada célula, em píxeis (pelo menos 1)
+     * @param randomness fração (0 a 1) de células com a cor b
+     * @param seed semente do padrão
+     * @param a cor principal
+     * @param b cor das células de ruído
+     * @return a textura gerada
+     */
     public static Texture2D randomBlocks(int width, int height, int cellSize, double randomness, int seed, ColorRGBA a, ColorRGBA b) {
         int w = Math.max(1, width);
         int h = Math.max(1, height);
@@ -82,7 +118,17 @@ public final class ProcTextures {
         return tex;
     }
 
-    // New: list-based palette version
+    /**
+     * Textura de ruído em blocos, em que cada célula tem uma cor escolhida da paleta.
+     *
+     * @param width largura em píxeis (pelo menos 1)
+     * @param height altura em píxeis (pelo menos 1)
+     * @param cellSize lado de cada célula, em píxeis (pelo menos 1)
+     * @param seed semente do padrão
+     * @param colors paleta de cores possíveis
+     * @return a textura gerada
+     * @throws IllegalArgumentException se a paleta for null ou estiver vazia
+     */
     public static Texture2D randomBlocks(int width, int height, int cellSize, int seed, List<ColorRGBA> colors) {
         int w = Math.max(1, width);
         int h = Math.max(1, height);
@@ -109,11 +155,32 @@ public final class ProcTextures {
         return tex;
     }
 
-    // Convenience varargs version
+    /**
+     * Versão varargs de {@link #randomBlocks(int, int, int, int, List)}.
+     *
+     * @param width largura em píxeis (pelo menos 1)
+     * @param height altura em píxeis (pelo menos 1)
+     * @param cellSize lado de cada célula, em píxeis (pelo menos 1)
+     * @param seed semente do padrão
+     * @param colors paleta de cores possíveis
+     * @return a textura gerada
+     * @throws IllegalArgumentException se não for dada nenhuma cor
+     */
     public static Texture2D randomBlocks(int width, int height, int cellSize, int seed, ColorRGBA... colors) {
         return randomBlocks(width, height, cellSize, seed, Arrays.asList(colors));
     }
 
+    /**
+     * Textura com riscas alternadas de duas cores.
+     *
+     * @param width largura em píxeis (pelo menos 1)
+     * @param height altura em píxeis (pelo menos 1)
+     * @param bands número de riscas
+     * @param a cor das riscas pares
+     * @param b cor das riscas ímpares
+     * @param vertical true para riscas verticais, false para horizontais
+     * @return a textura gerada
+     */
     public static Texture2D stripes(int width, int height, int bands, ColorRGBA a, ColorRGBA b, boolean vertical) {
         int w = Math.max(1, width);
         int h = Math.max(1, height);

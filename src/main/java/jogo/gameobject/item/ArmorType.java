@@ -8,6 +8,7 @@ import java.util.function.Predicate;
  * Tipos de peça de armadura e a respetiva receita.
  */
 public enum ArmorType {
+    /** Capacete. */
     HELMET("helmet", 11, 2f) {
         @Override
         public List<Predicate<Item>> pattern(Predicate<Item> m) {
@@ -18,6 +19,7 @@ public enum ArmorType {
             );
         }
     },
+    /** Peitoral (a peça que mais protege). */
     CHESTPLATE("chestplate", 16, 5f) {
         @Override
         public List<Predicate<Item>> pattern(Predicate<Item> m) {
@@ -28,6 +30,7 @@ public enum ArmorType {
             );
         }
     },
+    /** Calças. */
     LEGGINGS("leggings", 15, 4f) {
         @Override
         public List<Predicate<Item>> pattern(Predicate<Item> m) {
@@ -38,6 +41,7 @@ public enum ArmorType {
             );
         }
     },
+    /** Botas. */
     BOOTS("boots", 13, 1.5f) {
         @Override
         public List<Predicate<Item>> pattern(Predicate<Item> m) {
@@ -59,20 +63,39 @@ public enum ArmorType {
         this.baseDamageReduction = baseDamageReduction;
     }
 
-    /** Sufixo usado no nome do item e da textura (ex.: "iron" + "helmet" -> "iron_helmet"). */
+    /**
+     * Sufixo usado no nome do item e da textura (ex.: "iron" + "helmet" -&gt; "iron_helmet").
+     *
+     * @return o sufixo
+     */
     public String suffix() {
         return suffix;
     }
 
-    /** Durabilidade máxima = fator do material * durabilidade base da peça. */
+    /**
+     * Durabilidade máxima = fator do material * durabilidade base da peça.
+     *
+     * @param material material da peça
+     * @return a durabilidade máxima
+     */
     public int maxDurability(ArmorMaterial material) {
         return material.durabilityFactor() * baseDurability;
     }
 
+    /**
+     * Redução de dano da peça antes do multiplicador do material.
+     *
+     * @return a redução de dano base
+     */
     public float baseDamageReduction() {
         return baseDamageReduction;
     }
 
-    /** Constrói o padrão 3x3 (9 slots) da receita para o material indicado. */
+    /**
+     * Constrói o padrão 3x3 (9 slots) da receita para o material indicado.
+     *
+     * @param material regra do ingrediente (ver {@link ArmorMaterial#ingredient()})
+     * @return 9 regras, linha a linha (null = slot vazio)
+     */
     public abstract List<Predicate<Item>> pattern(Predicate<Item> material);
 }

@@ -12,9 +12,12 @@ import jogo.framework.world.WorldQuery;
  */
 public class BabyZombie extends Zombie {
 
-    private float zigzagTime = 0f; // tempo de perseguição, para a fase do ziguezague
-    private float leapTimer = 0f;  // tempo até poder voltar a saltar
+    /** Tempo de perseguição, para a fase do ziguezague. */
+    private float zigzagTime = 0f;
+    /** Tempo até poder voltar a saltar. */
+    private float leapTimer = 0f;
 
+    /** Cria um zombie bebé: mais fraco, mas ataca mais depressa. */
     public BabyZombie() {
         super("Baby Zombie", ATTACK_DAMAGE, ATTACK_COOLDOWN); // mais fraco, mas ataca mais depressa
     }

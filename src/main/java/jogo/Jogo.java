@@ -26,11 +26,19 @@ import jogo.gameobject.character.Player;
 import jogo.save.SaveGame;
 
 /**
- * Main application entry.
+ * Aplicação principal do jogo (jMonkeyEngine): arranca o motor e liga os AppStates.
  */
 public class Jogo extends SimpleApplication {
   private static final Logger BULLET_LOGGER = Logger.getLogger("com.jme3.bullet"); // Suppress Bullet physics debug logs
 
+    /** Cria a aplicação (a configuração é feita em main e em simpleInitApp). */
+    public Jogo() {}
+
+    /**
+     * Ponto de entrada: configura a janela e arranca o jogo.
+     *
+     * @param args argumentos da linha de comandos (não usados)
+     */
     public static void main(String[] args) {
 
         BULLET_LOGGER.setLevel(Level.WARNING); // Suppress Bullet physics debug logs

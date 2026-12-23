@@ -34,6 +34,16 @@ public class InteractionAppState extends BaseAppState {
     private final Player player;
     private float reach = PlayerConfig.Interaction.REACH; // Alcance máximo do raio de interação em metros
 
+    /**
+     * Cria o AppState de interação.
+     *
+     * @param rootNode nó da cena onde se procuram os objetos atingidos pelo raio
+     * @param cam câmara do jogador (origem e direção do raio)
+     * @param input pedidos do teclado (tecla E)
+     * @param renderIndex liga os spatials atingidos aos seus GameObjects
+     * @param world mundo voxel (para interagir com blocos)
+     * @param player jogador que interage
+     */
     public InteractionAppState(Node rootNode, Camera cam, InputAppState input, RenderIndex renderIndex, WorldAppState world, Player player) {
         this.rootNode = rootNode;
         this.cam = cam;
@@ -43,6 +53,15 @@ public class InteractionAppState extends BaseAppState {
         this.player = player;
     }
 
+    /**
+     * Cria o AppState de interação sem jogador associado.
+     *
+     * @param rootNode nó da cena onde se procuram os objetos atingidos pelo raio
+     * @param cam câmara do jogador (origem e direção do raio)
+     * @param input pedidos do teclado (tecla E)
+     * @param renderIndex liga os spatials atingidos aos seus GameObjects
+     * @param world mundo voxel (para interagir com blocos)
+     */
     public InteractionAppState(Node rootNode, Camera cam, InputAppState input, RenderIndex renderIndex, WorldAppState world) {
         this(rootNode, cam, input, renderIndex, world, null);
     }

@@ -21,16 +21,26 @@ import jogo.voxel.MeshBuilder;
  */
 public class FurnaceBlockType extends BlocoInteragivel {
 
+    /** Título da janela da fornalha. */
     public static final String CONTAINER_TITLE = "Fornalha";
+    /** Slot do item a fundir. */
     public static final int INPUT_SLOT = 0;
+    /** Slot do combustível. */
     public static final int FUEL_SLOT = 1;
+    /** Slot do resultado. */
     public static final int RESULT_SLOT = 2;
+    /** Número de slots da fornalha. */
     public static final int SIZE = 3;
 
     private static final String LIT_FRONT_TEXTURE = "Textures/Blocos/furnace_front_lit.png";
 
     private final boolean lit;
 
+    /**
+     * Cria o tipo de bloco da fornalha.
+     *
+     * @param lit true para a fornalha acesa (muda só a textura da frente)
+     */
     public FurnaceBlockType(boolean lit) {
         super("furnace", true);
         this.lit = lit;

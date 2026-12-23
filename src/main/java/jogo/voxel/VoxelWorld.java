@@ -30,6 +30,11 @@ import jogo.inventory.FurnaceContainer;
 import jogo.util.ProcTextures;
 import jogo.voxel.terrain.TerrainGenerator;
 
+/**
+ * O mundo voxel: infinito em X/Z, carregado em colunas de chunks à volta do jogador.
+ * Lê e altera blocos, guarda os contentores (baús, fornalhas), aplica a gravidade,
+ * faz raycasts a partir da câmara e reconstrói as malhas das chunks alteradas.
+ */
 public class VoxelWorld {
     private final AssetManager assetManager;
     private final int sizeY;
@@ -63,6 +68,13 @@ public class VoxelWorld {
     private final ArrayDeque<ChunkPos> toGenerate = new ArrayDeque<>();
     private final List<ChunkPos> toMesh = new ArrayList<>();
 
+    /**
+     * Cria um mundo vazio (as colunas são geradas por {@link #loadAround} e {@link #update}).
+     *
+     * @param assetManager para carregar texturas e materiais
+     * @param sizeY altura do mundo, em blocos
+     * @param terrainGenerator gerador do terreno das colunas novas
+     */
     public VoxelWorld(AssetManager assetManager, int sizeY, TerrainGenerator terrainGenerator) {
         this.assetManager = assetManager;
         this.sizeY = sizeY;
@@ -99,13 +111,30 @@ public class VoxelWorld {
     private int ly(int y) { return Math.floorMod(y, chunkSize); }
     private int lz(int z) { return Math.floorMod(z, chunkSize); }
 
-    /** Devolve AIR fora da altura do mundo ou em colunas que ainda não estão carregadas. */
+    /**
+     * Lê o id do bloco numa posição do mundo.
+     * Devolve AIR fora da altura do mundo ou em colunas que ainda não estão carregadas.
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param y coordenada Y do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @return o id do bloco, ou AIR_ID
+     */
     public byte getBlock(int x, int y, int z) {
         Chunk c = getChunk(x, y, z);
         if (c == null) return VoxelPalette.AIR_ID;
         return c.get(lx(x), ly(y), lz(z));
     }
 
+    /**
+     * Muda um bloco e marca a sua chunk (e as vizinhas, se estiver numa aresta) para reconstruir.
+     * A coluna passa a ser guardada. Fora do mundo carregado não faz nada.
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param y coordenada Y do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @param id novo id do bloco
+     */
     public void setBlock(int x, int y, int z, byte id) {
         Chunk c = getChunk(x, y, z);
         if (c != null) {
@@ -137,6 +166,10 @@ public class VoxelWorld {
     /**
      * Carrega já, sem limite por frame, as colunas num raio à volta de pos.
      * Usado no arranque e no respawn, para o jogador não cair no vazio.
+     *
+     * @param pos posição à volta da qual carregar
+     * @param radius raio em colunas
+     * @param space espaço físico para as chunks (pode ser null)
      */
     public void loadAround(Vector3f pos, int radius, PhysicsSpace space) {
         ChunkPos center = columnOf(pos);
@@ -151,6 +184,9 @@ public class VoxelWorld {
     /**
      * Chamar uma vez por frame: carrega as colunas que faltam perto do jogador
      * (no máximo COLUMNS_PER_FRAME de cada tipo) e descarrega as que ficaram longe.
+     *
+     * @param playerPos posição atual do jogador
+     * @param space espaço físico para as chunks (pode ser null)
      */
     public void update(Vector3f playerPos, PhysicsSpace space) {
         ChunkPos center = columnOf(playerPos);
@@ -253,6 +289,15 @@ public class VoxelWorld {
 
     // ---------- Blocos, contentores e gravidade ----------
 
+    /**
+     * Parte o bloco (fica ar) e apaga o contentor dessa posição.
+     * Não parte blocos inquebráveis nem contentores com itens dentro.
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param y coordenada Y do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @return true se o bloco foi partido
+     */
     public boolean breakAt(int x, int y, int z) {
         if (!inBounds(x,y,z)) return false;
         if (!getBlockType(x, y, z).isBreakable()) return false; // ex. bedrock
@@ -265,7 +310,14 @@ public class VoxelWorld {
         return true;
     }
 
-    /** Remove um bloco líquido (usado pelo balde). Devolve false se a posição não for líquido. */
+    /**
+     * Remove um bloco líquido (usado pelo balde).
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param y coordenada Y do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @return true se removeu; false se a posição não for líquido
+     */
     public boolean takeLiquidAt(int x, int y, int z) {
         if (!inBounds(x, y, z)) return false;
         if (!getBlockType(x, y, z).isLiquid()) return false;
@@ -275,18 +327,33 @@ public class VoxelWorld {
 
     /**
      * Obtém o contentor associado à posição ou cria um novo com o título e tamanho indicados.
+     *
+     * @param pos posição do bloco
+     * @param kind tipo de contentor
+     * @param title título mostrado na interface
+     * @param slots número de espaços
+     * @return o contentor existente ou o novo
      */
     public Container getOrCreateContainer(BlockPos pos, ContainerKind kind, String title, int slots) {
         return getOrCreateContainer(pos, () -> new Container(kind, title, slots));
     }
 
-    /** Igual, para blocos com um tipo de contentor próprio (ex. fornalha). */
+    /**
+     * Igual, para blocos com um tipo de contentor próprio (ex. fornalha).
+     *
+     * @param pos posição do bloco
+     * @param factory cria o contentor se ainda não existir
+     * @return o contentor existente ou o novo
+     */
     public Container getOrCreateContainer(BlockPos pos, Supplier<Container> factory) {
         return containers.computeIfAbsent(pos, p -> factory.get());
     }
 
     /**
-     * Obtém o contentor existente numa posição específica (ou null se não existir).
+     * Obtém o contentor existente numa posição específica.
+     *
+     * @param pos posição do bloco
+     * @return o contentor, ou null se não existir
      */
     public Container getContainer(BlockPos pos) {
         return containers.get(pos);
@@ -294,6 +361,8 @@ public class VoxelWorld {
 
     /**
      * Remove o contentor associado à posição (neste caso, quando o mesmo é destruído).
+     *
+     * @param pos posição do bloco
      */
     public void removeContainer(BlockPos pos) {
         containers.remove(pos);
@@ -308,7 +377,11 @@ public class VoxelWorld {
         return Collections.unmodifiableMap(containers);
     }
 
-    /** Repõe os inventários guardados. Nos saves antigos as fornalhas eram Containers simples. */
+    /**
+     * Repõe os inventários guardados. Nos saves antigos as fornalhas eram Containers simples.
+     *
+     * @param data contentores lidos do save, por posição
+     */
     public void importContainers(Map<BlockPos, Container> data) {
         for (Map.Entry<BlockPos, Container> e : data.entrySet()) {
             Container c = e.getValue();
@@ -320,6 +393,8 @@ public class VoxelWorld {
     /**
      * Faz trabalhar as fornalhas das colunas carregadas (as outras ficam em pausa) e troca
      * o bloco entre aceso e apagado quando o estado muda.
+     *
+     * @param tpf tempo desde o último frame, em segundos
      * @return true se algum bloco mudou (é preciso reconstruir chunks/física).
      */
     public boolean updateFurnaces(float tpf) {
@@ -344,6 +419,8 @@ public class VoxelWorld {
     /**
      * Blocos de todas as colunas que o jogador alterou (carregadas ou já descarregadas).
      * As outras não precisam de ser guardadas: voltam a ser geradas iguais pela seed.
+     *
+     * @return os blocos de cada coluna alterada (ver {@link ChunkColumn#exportBlocks()})
      */
     public Map<ChunkPos, byte[]> exportModifiedColumns() {
         Map<ChunkPos, byte[]> out = new HashMap<>();
@@ -357,6 +434,9 @@ public class VoxelWorld {
     /**
      * Repõe as colunas guardadas. Ficam em savedColumns, por isso são usadas em vez do
      * gerador quando o jogador se aproximar (ver ensureGenerated).
+     * Colunas com outro tamanho (a altura do mundo mudou) são ignoradas.
+     *
+     * @param data blocos de cada coluna, lidos do save
      */
     public void importColumns(Map<ChunkPos, byte[]> data) {
         int expected = chunkCountY * chunkSize * chunkSize * chunkSize;
@@ -371,12 +451,24 @@ public class VoxelWorld {
     /**
      * Retorna o VoxelBlockType presente nas coordenadas inteiras fornecidas,
      * convertendo o ID do bloco através da paleta do mundo.
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param y coordenada Y do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @return o tipo do bloco (ar fora do mundo carregado)
      */
     public VoxelBlockType getBlockType(int x, int y, int z) {
         return palette.get(getBlock(x, y, z));
     }
 
-    /** A célula está dentro do mundo carregado e não é sólida (ar ou água)? */
+    /**
+     * A célula está dentro do mundo carregado e não é sólida (ar ou água)?
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param y coordenada Y do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @return true se um bloco com gravidade pode cair para lá
+     */
     public boolean canFallInto(int x, int y, int z) {
         if (!inBounds(x, y, z)) return false; // protege contra y = -1 e colunas por carregar
         return !palette.get(getBlock(x, y, z)).isSolid();
@@ -385,6 +477,10 @@ public class VoxelWorld {
     /**
      * Faz cair instantaneamente o bloco com gravidade em (x,y,z) e toda a
      * coluna de blocos com gravidade que estiver por cima dele.
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param y coordenada Y do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
      * @return true se algum bloco mudou (é preciso reconstruir chunks/física).
      */
     public boolean applyGravity(int x, int y, int z) {
@@ -404,8 +500,20 @@ public class VoxelWorld {
         return changed;
     }
 
+    /**
+     * Devolve o nó da cena com todas as colunas carregadas.
+     *
+     * @return o nó do mundo
+     */
     public Node getNode() { return node; }
 
+    /**
+     * Procura o bloco sólido mais alto de uma coluna de blocos.
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @return a coordenada Y, ou -1 se não houver blocos sólidos (ou a coluna não estiver carregada)
+     */
     public int getTopSolidY(int x, int z) {
         for (int y = sizeY - 1; y >= 0; y--) {
             if (palette.get(getBlock(x, y, z)).isSolid()) return y;
@@ -413,7 +521,11 @@ public class VoxelWorld {
         return -1;
     }
 
-    /** Spawn no centro da coluna (0,0). Chamar depois de loadAround para o terreno já existir. */
+    /**
+     * Spawn no centro da coluna (0,0). Chamar depois de loadAround para o terreno já existir.
+     *
+     * @return posição 3 blocos acima do chão (ou SPAWN_LEVEL se não houver chão)
+     */
     public Vector3f getRecommendedSpawn() {
         int cx = chunkSize / 2;
         int cz = chunkSize / 2;
@@ -444,6 +556,13 @@ public class VoxelWorld {
         m.getAdditionalRenderState().setWireframe(wireframe);
     }
 
+    /**
+     * Procura o primeiro bloco sólido ao longo da linha de visão da câmara.
+     *
+     * @param cam câmara do jogador
+     * @param maxDistance alcance máximo, em blocos
+     * @return a posição do bloco, ou vazio se não houver nenhum ao alcance
+     */
     public Optional<BlockPos> pickFirstSolid(Camera cam, float maxDistance) {
         return raycastSolid(cam, maxDistance).map(RayHit::solid);
     }
@@ -500,6 +619,10 @@ public class VoxelWorld {
     /**
      * Procura o primeiro bloco líquido (ex.: água ou lava) ao longo da linha de visão da câmara.
      * Se encontrar um bloco sólido antes do líquido, devolve Optional.empty().
+     *
+     * @param cam câmara do jogador
+     * @param maxDistance alcance máximo, em blocos
+     * @return a posição do líquido, ou vazio
      */
     public Optional<BlockPos> pickFirstLiquid(Camera cam, float maxDistance) {
         Vector3f origin = cam.getLocation();
@@ -528,6 +651,10 @@ public class VoxelWorld {
      * para permitir colocar um novo bloco nessa posição.
      * Usa a travessia de {@link #raycastSolid(Camera, float)}: é a célula atravessada antes do bloco sólido
      * (nunca é sólida, porque a travessia só continua por células vazias ou fora dos limites).
+     *
+     * @param cam câmara do jogador
+     * @param maxDistance alcance máximo, em blocos
+     * @return a célula onde colocar o bloco, ou vazio
      */
     public Optional<BlockPos> pickPlaceTarget(Camera cam, float maxDistance) {
         return raycastSolid(cam, maxDistance).map(RayHit::previous).filter(p -> inBounds(p.x(), p.y(), p.z()));
@@ -536,6 +663,12 @@ public class VoxelWorld {
     /**
      * Coloca um bloco sólido nas coordenadas indicadas se a célula estiver livre e dentro dos limites,
      * garantindo que não substitui blocos sólidos já existentes.
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param y coordenada Y do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @param blockId id do bloco a colocar
+     * @return true se o bloco foi colocado
      */
     public boolean placeAt(int x, int y, int z, byte blockId) {
         if (!inBounds(x, y, z) || isSolid(x, y, z)) return false;
@@ -553,6 +686,11 @@ public class VoxelWorld {
         return y >= 0 && y < sizeY && getColumn(x, z) != null;
     }
 
+    /**
+     * Liga ou desliga a iluminação (material Lighting ou Unshaded) das geometrias de debug.
+     *
+     * @param lit true para usar iluminação
+     */
     public void setLit(boolean lit) {
         if (this.lit == lit) return;
         this.lit = lit;
@@ -579,6 +717,11 @@ public class VoxelWorld {
         }
     }
 
+    /**
+     * Liga ou desliga o modo wireframe (só as arestas dos triângulos).
+     *
+     * @param wireframe true para desenhar em wireframe
+     */
     public void setWireframe(boolean wireframe) {
         if (this.wireframe == wireframe) return;
         this.wireframe = wireframe;
@@ -586,16 +729,39 @@ public class VoxelWorld {
         for (Geometry g : geoms.values()) applyRenderFlags(g.getMaterial());
     }
 
+    /**
+     * Liga ou desliga o back-face culling (não desenhar as faces de trás).
+     *
+     * @param culling true para ligar o culling
+     */
     public void setCulling(boolean culling) {
         if (this.culling == culling) return;
         this.culling = culling;
         for (Geometry g : geoms.values()) applyRenderFlags(g.getMaterial());
     }
 
+    /**
+     * Diz se a iluminação está ligada.
+     *
+     * @return true se ligada
+     */
     public boolean isLit() { return lit; }
+
+    /**
+     * Diz se o modo wireframe está ligado.
+     *
+     * @return true se ligado
+     */
     public boolean isWireframe() { return wireframe; }
+
+    /**
+     * Diz se o back-face culling está ligado.
+     *
+     * @return true se ligado
+     */
     public boolean isCulling() { return culling; }
 
+    /** Troca os três modos de debug (iluminação, wireframe e culling) de uma vez. */
     public void toggleRenderDebug() {
         System.out.println("Toggled render debug");
         setLit(!isLit());
@@ -603,12 +769,19 @@ public class VoxelWorld {
         setCulling(!isCulling());
     }
 
+    /**
+     * Devolve a paleta de tipos de bloco do mundo.
+     *
+     * @return a paleta
+     */
     public VoxelPalette getPalette() {
         return palette;
     }
 
     /**
-     * Rebuilds meshes only for dirty chunks of the columns that are on screen.
+     * Reconstrói a malha e a física só das chunks dirty das colunas que estão na cena.
+     *
+     * @param physicsSpace espaço físico (pode ser null)
      */
     public void rebuildDirtyChunks(PhysicsSpace physicsSpace) {
         int rebuilt = 0;

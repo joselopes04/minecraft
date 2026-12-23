@@ -13,28 +13,48 @@ import jogo.interaction.InteractionContext;
  */
 public class Villager extends Ally {
 
-    private Zombie threat; // zombie de quem foge (escolhido em chooseTarget)
-    private boolean killedByZombie = false; // true se morreu com um ataque de zombie (vira zombie villager)
+    /** Zombie de quem foge (escolhido em chooseTarget). */
+    private Zombie threat;
+    /** true se morreu com um ataque de zombie (vira zombie villager). */
+    private boolean killedByZombie = false;
 
+    /** Cria um villager por domesticar. */
     public Villager() {
         super("Villager", MAX_HEALTH);
     }
 
-    // Foge do zombie mais próximo dentro da distância de fuga
+    /**
+     * Foge do zombie mais próximo dentro da distância de fuga.
+     *
+     * @param npcs procura de outros NPCs
+     * @param player o jogador (não usado)
+     */
     @Override
     public void chooseTarget(NpcQuery npcs, Character player) {
         threat = npcs.nearest(Zombie.class, position, FLEE_DIST * FLEE_DIST, z -> true);
     }
 
+    /** Marca que este villager foi morto por um zombie (para dar lugar a um zombie villager). */
     public void markKilledByZombie() {
         this.killedByZombie = true;
     }
 
+    /**
+     * Diz se este villager foi morto por um zombie.
+     *
+     * @return true se deve virar zombie villager
+     */
     public boolean wasKilledByZombie() {
         return killedByZombie;
     }
 
-    // Se houver um zombie perto, foge dele; senão comporta-se como um aliado normal
+    /**
+     * Se houver um zombie perto, foge dele; senão comporta-se como um aliado normal.
+     *
+     * @param timePerFrame tempo do frame, em segundos
+     * @param player o jogador
+     * @param world consulta da altura do terreno
+     */
     @Override
     public void updateAI(float timePerFrame, Character player, WorldQuery world) {
         if (isDead()) return;

@@ -14,9 +14,12 @@ import jogo.gameobject.item.Item;
  */
 public class Container implements java.io.Serializable {
     private static final long serialVersionUID = 1L;
+    /** Nome mostrado na interface. */
     private final String title;
+    /** Os slots (null = vazio). */
     private final Item[] slots;
-    private ContainerKind kind; // não é final: nos saves antigos é preenchido em readObject
+    /** Tipo do contentor. Não é final: nos saves antigos é preenchido em readObject. */
+    private ContainerKind kind;
 
     /**
      * Cria um novo contentor com um tipo, um título e número de slots definido.
@@ -31,23 +34,41 @@ public class Container implements java.io.Serializable {
         this.slots = new Item[Math.max(1, size)];
     }
 
-    /** Saves antigos não têm o campo kind: deduz-se do título uma única vez, ao carregar. */
+    /**
+     * Saves antigos não têm o campo kind: deduz-se do título uma única vez, ao carregar.
+     *
+     * @param in stream de onde se lê o contentor
+     * @throws IOException se a leitura falhar
+     * @throws ClassNotFoundException se uma classe gravada já não existir
+     */
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
         if (kind == null) kind = ContainerKind.fromLegacyTitle(title);
     }
 
-    /** Retorna o tipo do contentor. */
+    /**
+     * Retorna o tipo do contentor.
+     *
+     * @return o tipo
+     */
     public ContainerKind getKind() {
         return kind;
     }
 
-    /** Retorna o título do contentor. */
+    /**
+     * Retorna o título do contentor.
+     *
+     * @return o título
+     */
     public String getTitle() {
         return title;
     }
 
-    /** Retorna o número total de slots disponíveis. */
+    /**
+     * Retorna o número total de slots disponíveis.
+     *
+     * @return o número de slots
+     */
     public int getSize() {
         return slots.length;
     }
@@ -131,7 +152,11 @@ public class Container implements java.io.Serializable {
         return item.getQuantity() <= 0;
     }
 
-    /** Retorna true se nenhum slot tiver itens. */
+    /**
+     * Diz se o contentor está vazio.
+     *
+     * @return true se nenhum slot tiver itens
+     */
     public boolean isEmpty() {
         for (Item item : slots) {
             if (item != null && item.getQuantity() > 0) return false;

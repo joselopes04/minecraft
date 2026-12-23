@@ -12,8 +12,10 @@ import jogo.inventory.ContainerKind;
 /** Baú: guarda 27 itens, por posição no mundo. */
 public class ChestBlockType extends BlocoInteragivel {
 
+    /** Número de slots de cada baú. */
     public static final int SLOTS = 27;
 
+    /** Cria o tipo de bloco "chest" (uma textura por face). */
     public ChestBlockType() {
         super("chest", true);
     }

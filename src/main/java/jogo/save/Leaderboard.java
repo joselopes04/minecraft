@@ -19,7 +19,9 @@ import java.util.Scanner;
  */
 public final class Leaderboard {
 
+    /** Número máximo de pontuações guardadas. */
     public static final int MAX = 10;
+    /** Ficheiro usado no jogo (os testes usam outro). */
     public static final Path DEFAULT_PATH = Paths.get("saves", "highscores.txt");
 
     // Da pior para a melhor: menos kills primeiro; com as mesmas kills, quem chegou a um dia mais baixo
@@ -28,6 +30,9 @@ public final class Leaderboard {
 
     // Fila com a pior pontuação à cabeça: é a primeira a sair quando a tabela enche
     private final PriorityQueue<ScoreEntry> queue = new PriorityQueue<>(WORST_FIRST);
+
+    /** Cria uma tabela vazia. */
+    public Leaderboard() {}
 
     /**
      * Junta uma pontuação; se passar do máximo, sai a pior.
@@ -55,7 +60,8 @@ public final class Leaderboard {
      * Igual a {@link #load(Path)} com {@link #DEFAULT_PATH}.
      *
      * @return a tabela lida (vazia se o ficheiro não existir)
-     * @throws IOException se a leitura falhar ou houver uma linha inválida
+     * @throws CorruptFileException se houver uma linha inválida
+     * @throws IOException          se a leitura do disco falhar
      */
     public static Leaderboard load() throws IOException {
         return load(DEFAULT_PATH);
@@ -102,7 +108,7 @@ public final class Leaderboard {
     }
 
     /**
-     * Guarda um ficheiro corrompido à parte (highscores.txt -> highscores.corrupt.txt), para a tabela
+     * Guarda um ficheiro corrompido à parte ({@code highscores.txt -> highscores.corrupt.txt}), para a tabela
      * poder recomeçar vazia sem se perderem as linhas antigas.
      *
      * @param file ficheiro corrompido

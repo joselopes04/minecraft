@@ -13,6 +13,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+/**
+ * Gera o terreno do mundo a partir de uma seed: altura de cada coluna (biomas e oceanos),
+ * o bloco em cada posição (pedras, minérios, água), lagos de lava e árvores.
+ * É determinístico: a mesma seed e posição dão sempre o mesmo resultado.
+ */
 public class TerrainGenerator {
 
     private final PerlinNoise perlin;
@@ -20,7 +25,12 @@ public class TerrainGenerator {
     private final BiomeGenerator biomes;
     private final TreeGenerator trees;
 
-    // Coluna de um lago de lava: lava em (bottom, level], ar em (level, superfície]
+    /**
+     * Coluna de um lago de lava: lava em (bottom, level], ar em (level, superfície].
+     *
+     * @param level y da superfície da lava
+     * @param bottom y logo abaixo da lava mais funda (a lava começa em bottom + 1)
+     */
     public record LavaLake(int level, int bottom) { }
 
     // Mancha de uma pedra no subsolo: aparece onde o ruído 3D passa o threshold, entre minY e maxY
@@ -31,7 +41,11 @@ public class TerrainGenerator {
 
     private final long seed;
 
-    // Construtor que recebe uma seed
+    /**
+     * Cria o gerador e os geradores de ruído, biomas, árvores e manchas de pedra derivados da seed.
+     *
+     * @param seed seed do mundo
+     */
     public TerrainGenerator(long seed) {
         this.seed = seed;
         this.perlin = new PerlinNoise(seed*67);
@@ -51,12 +65,25 @@ public class TerrainGenerator {
         veins.add(new StoneVein(type, new PerlinNoise(seed * 101 + type.index()), scale, threshold, minY, maxY));
     }
 
-    // Desenha as árvores que tocam a coluna com canto (baseX, baseZ) e lado size
+    /**
+     * Desenha as árvores que tocam a coluna com canto (baseX, baseZ) e lado size.
+     *
+     * @param baseX x do canto da coluna
+     * @param baseZ z do canto da coluna
+     * @param size lado da coluna, em blocos
+     * @param sink recebe cada bloco das árvores
+     */
     public void generateTrees(int baseX, int baseZ, int size, TreeGenerator.BlockSink sink) {
         trees.generateTrees(baseX, baseZ, size, sink);
     }
 
-    //Devolve a altura do bloco sólido mais alto no ponto (x,z)
+    /**
+     * Devolve a altura do bloco sólido mais alto no ponto (x,z).
+     *
+     * @param x coordenada x do mundo
+     * @param z coordenada z do mundo
+     * @return y da superfície do terreno (pelo menos 1)
+     */
     public int generateTerrainHeight(int x, int z) {
         double noiseValue = perlin.fractalBrownianMotion(x * SCALE, z * SCALE, OCTAVES, PERSISTENCE, LACUNARITY); //Calcula o valor do ruído Perlin para a posição (x,z), o valor está entre -1 e 1
 
@@ -85,7 +112,13 @@ public class TerrainGenerator {
         return t * t * (3 - 2 * t);
     }
 
-    //gera lagos de lava
+    /**
+     * Gera lagos de lava: diz se a coluna (x,z) pertence a um lago e com que forma.
+     *
+     * @param x coordenada x do mundo
+     * @param z coordenada z do mundo
+     * @return o lago nesta coluna, ou null se a coluna não tiver lava
+     */
     public LavaLake getLavaLake(int x, int z) {
         int cellX = Math.floorDiv(x, LAVA_CELL);
         int cellZ = Math.floorDiv(z, LAVA_CELL);
@@ -123,17 +156,37 @@ public class TerrainGenerator {
         return new LavaLake(level, bottom);
     }
 
-    // Bioma dominante na coluna (x,z)
+    /**
+     * Bioma dominante na coluna (x,z).
+     *
+     * @param x coordenada x do mundo
+     * @param z coordenada z do mundo
+     * @return o bioma dessa coluna
+     */
     public Biome getBiome(int x, int z) {
         return biomes.getBiome(x, z);
     }
 
-    // Devolve a altura do bloco mais alto (terreno ou água) nesta coluna.
+    /**
+     * Devolve a altura do bloco mais alto (terreno ou água) nesta coluna.
+     *
+     * @param surfaceHeight altura do terreno na coluna
+     * @return o maior entre a altura do terreno e o nível do mar
+     */
     public int getHighestBlockY(int surfaceHeight) {
         return Math.max(surfaceHeight, SEA_LEVEL); // se a superfície estiver abaixo do nível do mar, devolve o nível do mar
     }
 
-    // Coloca o bloco correto na posição (x,y,z) do mundo, devolvendo o ID do bloco
+    /**
+     * Escolhe o bloco correto para a posição (x,y,z) do mundo.
+     *
+     * @param x coordenada x do mundo
+     * @param y altura
+     * @param z coordenada z do mundo
+     * @param surfaceHeight altura do terreno na coluna (de {@link #generateTerrainHeight(int, int)})
+     * @param biome bioma da coluna
+     * @return o id do bloco (ver VoxelPalette)
+     */
     public byte chooseBlockId(int x, int y, int z, int surfaceHeight, Biome biome) {
        
         // Acima do terreno: água até ao nível do mar, ar daí para cima

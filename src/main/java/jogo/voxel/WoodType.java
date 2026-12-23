@@ -11,7 +11,18 @@ import jogo.gameobject.item.ToolType;
  * Para acrescentar uma madeira: uma linha aqui (com o próximo índice livre, máx. 8) + as texturas.
  */
 public enum WoodType implements BlockFamily<WoodPart> {
-    OAK(0), BIRCH(1), SPRUCE(2), JUNGLE(3), ACACIA(4), DARK_OAK(5);
+    /** Carvalho. */
+    OAK(0),
+    /** Bétula. */
+    BIRCH(1),
+    /** Abeto. */
+    SPRUCE(2),
+    /** Madeira da selva. */
+    JUNGLE(3),
+    /** Acácia. */
+    ACACIA(4),
+    /** Carvalho escuro. */
+    DARK_OAK(5);
 
     private final int index;
 
@@ -19,7 +30,11 @@ public enum WoodType implements BlockFamily<WoodPart> {
         this.index = index;
     }
 
-    /** Índice fixo (não depende da ordem das constantes no enum). */
+    /**
+     * Índice fixo (não depende da ordem das constantes no enum).
+     *
+     * @return o índice, que define os ids dos blocos
+     */
     public int index() {
         return index;
     }

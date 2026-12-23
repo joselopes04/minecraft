@@ -13,13 +13,20 @@ import jogo.voxel.VoxelBlockType;
 public abstract class BlocoInteragivel extends VoxelBlockType implements Interactable {
 
     /**
-     * O parametro "name" corresponde ao Nome identificador do tipo de bloco (usado para localizar texturas, como "bau" ou "fornalha").
+     * Cria um bloco interagível com a mesma textura em todas as faces.
+     *
+     * @param name nome identificador do tipo de bloco (usado para localizar texturas, como "bau" ou "fornalha")
      */
     protected BlocoInteragivel(String name) {
         super(name);
     }
 
-    /** Permite texturas diferentes por face (_top, _side, _front, _bottom). */
+    /**
+     * Permite texturas diferentes por face (_top, _side, _front, _bottom).
+     *
+     * @param name nome identificador do tipo de bloco (usado para localizar texturas)
+     * @param multiTexture true para usar uma textura por face
+     */
     protected BlocoInteragivel(String name, boolean multiTexture) {
         super(name, multiTexture);
     }

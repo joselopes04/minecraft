@@ -27,12 +27,23 @@ public class InventoryCursor {
 
     private Item held;
 
-    /** @return o item na mão, ou null */
+    /** Cria um cursor sem nenhum item na mão. */
+    public InventoryCursor() {}
+
+    /**
+     * Devolve o item agarrado pelo rato.
+     *
+     * @return o item na mão, ou null
+     */
     public Item getHeld() {
         return held;
     }
 
-    /** @return true se não há nenhum item na mão */
+    /**
+     * Diz se o cursor está vazio.
+     *
+     * @return true se não há nenhum item na mão
+     */
     public boolean isEmpty() {
         return held == null;
     }

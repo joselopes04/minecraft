@@ -15,10 +15,13 @@ import jogo.voxel.WoodPart;
 import static jogo.config.WorldConfig.Crafting.SMELT_TIME_SECONDS;
 
 /**
- * Gere as receitas de fusão (Input -> Result) e a duração dos combustíveis da Fornalha.
+ * Gere as receitas de fusão (Input -&gt; Result) e a duração dos combustíveis da Fornalha.
  * Reutiliza a mesma lógica de {@code Predicate<Item>} usada em {@link CraftingRecipe}.
  */
 public class SmeltingManager {
+
+    // Só métodos estáticos: não se instancia
+    private SmeltingManager() {}
 
     private record SmeltRecipe(Predicate<Item> input, Supplier<Item> resultFactory) { }
     /** remainder: o que fica no slot depois de gasto o combustível (null = nada). */
@@ -93,7 +96,12 @@ public class SmeltingManager {
         ));
     }
 
-    /** Devolve o resultado correspondente ao item no INPUT_SLOT, ou null se não for fundível. */
+    /**
+     * Devolve o resultado correspondente ao item no INPUT_SLOT.
+     *
+     * @param input item a fundir (pode ser null)
+     * @return novo item resultado, ou null se não for fundível
+     */
     public static Item findSmeltResult(Item input) {
         if (input == null) return null;
         for (SmeltRecipe recipe : RECIPES) {
@@ -104,7 +112,12 @@ public class SmeltingManager {
         return null;
     }
 
-    /** Devolve a duração em segundos do combustível, ou 0f se o item não arder. */
+    /**
+     * Devolve a duração do combustível.
+     *
+     * @param item item a queimar (pode ser null)
+     * @return segundos que uma unidade arde, ou 0f se o item não arder
+     */
     public static float getFuelDuration(Item item) {
         if (item == null) return 0f;
         for (FuelEntry entry : FUELS) {
@@ -115,7 +128,12 @@ public class SmeltingManager {
         return 0f;
     }
 
-    /** Devolve o item que sobra ao gastar o combustível (ex. balde vazio), ou null se não sobrar nada. */
+    /**
+     * Devolve o item que sobra ao gastar o combustível (ex. balde vazio).
+     *
+     * @param item combustível gasto (pode ser null)
+     * @return o item que sobra, ou null se não sobrar nada
+     */
     public static Item getFuelRemainder(Item item) {
         if (item == null) return null;
         for (FuelEntry entry : FUELS) {
@@ -126,6 +144,12 @@ public class SmeltingManager {
         return null;
     }
 
+    /**
+     * Diz se um item serve de combustível na fornalha.
+     *
+     * @param item item a testar (pode ser null)
+     * @return true se o item arde
+     */
     public static boolean isFuel(Item item) {
         return getFuelDuration(item) > 0f;
     }

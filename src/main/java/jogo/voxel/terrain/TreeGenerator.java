@@ -22,6 +22,15 @@ public class TreeGenerator {
     /** Recebe os blocos de uma árvore. overwriteLeaves = true para troncos (podem tapar folhas). */
     @FunctionalInterface
     public interface BlockSink {
+        /**
+         * Recebe um bloco da árvore.
+         *
+         * @param worldX coordenada x do mundo
+         * @param y altura
+         * @param worldZ coordenada z do mundo
+         * @param id id do bloco (tronco ou folhas)
+         * @param overwriteLeaves true se o bloco pode substituir folhas já colocadas
+         */
         void set(int worldX, int y, int worldZ, byte id, boolean overwriteLeaves);
     }
 
@@ -31,12 +40,25 @@ public class TreeGenerator {
     private final TerrainGenerator terrain;
     private final long seed;
 
+    /**
+     * Cria o gerador de árvores.
+     *
+     * @param terrain gerador do terreno (dá a altura do chão e o bioma de cada árvore)
+     * @param seed seed do mundo
+     */
     public TreeGenerator(TerrainGenerator terrain, long seed) {
         this.terrain = terrain;
         this.seed = seed;
     }
 
-    /** Desenha todas as árvores que podem ter blocos na coluna com canto (baseX, baseZ). */
+    /**
+     * Desenha todas as árvores que podem ter blocos na coluna com canto (baseX, baseZ).
+     *
+     * @param baseX x do canto da coluna
+     * @param baseZ z do canto da coluna
+     * @param size lado da coluna, em blocos
+     * @param sink recebe cada bloco das árvores (e ignora os que caem fora da coluna)
+     */
     public void generateTrees(int baseX, int baseZ, int size, BlockSink sink) {
         int minCellX = Math.floorDiv(baseX - MAX_REACH, CELL);
         int maxCellX = Math.floorDiv(baseX + size - 1 + MAX_REACH, CELL);

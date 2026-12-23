@@ -5,7 +5,16 @@ package jogo.inventory;
  * (que é só texto mostrado no ecrã e pode mudar ou ser traduzido).
  */
 public enum ContainerKind {
-    INVENTORY, CHEST, CRAFTING_TABLE, FURNACE, GENERIC;
+    /** Inventário do jogador. */
+    INVENTORY,
+    /** Baú. */
+    CHEST,
+    /** Mesa de crafting (grelha 3x3 e resultado). */
+    CRAFTING_TABLE,
+    /** Fornalha (entrada, combustível e resultado). */
+    FURNACE,
+    /** Outro contentor, sem comportamento próprio. */
+    GENERIC;
 
     /** Só para saves antigos, que não guardavam o tipo: deduz-o do título original. */
     static ContainerKind fromLegacyTitle(String title) {

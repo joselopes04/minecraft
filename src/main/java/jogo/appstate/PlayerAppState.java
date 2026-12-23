@@ -18,6 +18,10 @@ import jogo.gameobject.character.Player;
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
+/**
+ * Controla o jogador em jogo: corpo físico (Bullet), movimento, salto, natação, câmara,
+ * knockback, dano da lava e renascimento.
+ */
 public class PlayerAppState extends BaseAppState {
 
     // Impulsos do salto, criados uma só vez (o setJumpForce copia os valores, não guarda a referência)
@@ -53,6 +57,17 @@ public class PlayerAppState extends BaseAppState {
     private Vector3f spawnPosition = new Vector3f(25.5f, 12f, 25.5f);
     private boolean wasInWater = false;
 
+    /**
+     * Cria o AppState do jogador e regista-o no mundo.
+     *
+     * @param rootNode nó da cena onde fica o nó do jogador
+     * @param assetManager gestor de assets do jME
+     * @param cam câmara (segue os olhos do jogador)
+     * @param input pedidos do teclado e do rato
+     * @param physicsSpace espaço físico onde fica o corpo do jogador
+     * @param world mundo voxel (pode ser null nos testes)
+     * @param player jogador a controlar (se for null, cria-se um novo)
+     */
     public PlayerAppState(Node rootNode, AssetManager assetManager, Camera cam, InputAppState input, PhysicsSpace physicsSpace, WorldAppState world, Player player) {
         this.rootNode = rootNode;
         this.assetManager = assetManager;
@@ -66,31 +81,76 @@ public class PlayerAppState extends BaseAppState {
         }
     }
 
+    /**
+     * Cria o AppState com um jogador novo.
+     *
+     * @param rootNode nó da cena onde fica o nó do jogador
+     * @param assetManager gestor de assets do jME
+     * @param cam câmara (segue os olhos do jogador)
+     * @param input pedidos do teclado e do rato
+     * @param physicsSpace espaço físico onde fica o corpo do jogador
+     * @param world mundo voxel
+     */
     public PlayerAppState(Node rootNode, AssetManager assetManager, Camera cam, InputAppState input, PhysicsSpace physicsSpace, WorldAppState world) {
         this(rootNode, assetManager, cam, input, physicsSpace, world, new Player());
     }
 
+    /**
+     * Devolve o jogador controlado.
+     *
+     * @return o jogador (lógica sem jME: vida, inventário, ...)
+     */
     public Player getPlayer() {
         return player;
     }
 
     private Vector3f loadedPosition; // posição vinda do save (null = usar spawn)
 
-    /** Chamar antes de anexar o estado, para começar onde o jogador estava no save. */
+    /**
+     * Chamar antes de anexar o estado, para começar onde o jogador estava no save.
+     *
+     * @param pos posição dos pés guardada
+     * @param yaw rotação horizontal da câmara guardada
+     * @param pitch rotação vertical da câmara guardada
+     */
     public void setLoadedState(Vector3f pos, float yaw, float pitch) {
         this.loadedPosition = pos;
         this.yaw = yaw;
         this.pitch = pitch;
     }
 
+    /**
+     * Devolve a posição dos pés do jogador.
+     *
+     * @return cópia da posição (o spawn, se o corpo ainda não existir)
+     */
     public Vector3f getPosition() {
         return playerNode != null ? playerNode.getWorldTranslation().clone() : spawnPosition.clone();
     }
 
+    /**
+     * Devolve a rotação horizontal da câmara.
+     *
+     * @return yaw em radianos
+     */
     public float getYaw() { return yaw; }
+
+    /**
+     * Devolve a rotação vertical da câmara.
+     *
+     * @return pitch em radianos
+     */
     public float getPitch() { return pitch; }
 
-    /** True se o bloco [bx..bx+1]x[by..by+1]x[bz..bz+1] interseta a caixa de colisão do jogador. */
+    /**
+     * Diz se o bloco [bx..bx+1]x[by..by+1]x[bz..bz+1] interseta a caixa de colisão do jogador
+     * (para não se poder colocar um bloco onde o jogador está).
+     *
+     * @param bx x do bloco
+     * @param by y do bloco
+     * @param bz z do bloco
+     * @return true se o bloco ocupa espaço do jogador
+     */
     public boolean overlapsBlock(int bx, int by, int bz) {
         Vector3f feet = getPosition();
         float e = 0.001f; // tocar numa face não conta como sobreposição
@@ -395,6 +455,10 @@ public class PlayerAppState extends BaseAppState {
     @Override
     protected void onDisable() { }
 
+    /**
+     * Volta a pôr o corpo do jogador no espaço físico depois de os blocos à volta mudarem
+     * (partir, colocar, fornalhas), para o Bullet ver as novas colisões; repõe a gravidade do jogador.
+     */
     public void refreshPhysics() {
         if (characterControl != null) {
             physicsSpace.remove(characterControl);

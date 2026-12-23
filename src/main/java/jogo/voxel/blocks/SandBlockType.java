@@ -9,6 +9,7 @@ import jogo.voxel.VoxelBlockType;
 
 /** Bloco de areia: igual a um bloco sólido normal, mas cai quando não tem apoio. */
 public class SandBlockType extends VoxelBlockType {
+    /** Cria o tipo de bloco "sand". */
     public SandBlockType() {
         super("sand"); // textura: Textures/sand.png
     }
