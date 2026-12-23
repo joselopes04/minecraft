@@ -1,5 +1,7 @@
 package jogo.config;
 
+import java.util.List;
+
 // Parâmetros dos NPCs (inimigos e aliados)
 public final class MobConfig {
     private MobConfig() {} // só constantes: não se instancia
@@ -69,7 +71,7 @@ public final class MobConfig {
         public static final int HEAL = 10; // vida curada ao interagir com um villager
         public static final float FLEE_DIST = 8f; // distância a que começa a fugir de um zombie
         public static final float FLEE_SPEED = 3.4f;
-        // Desvios (em radianos) tentados se a direção oposta ao zombie estiver bloqueada
-        public static final float[] FLEE_ANGLES = { 0f, 0.785f, -0.785f, 1.571f, -1.571f };
+        // Ângulos (radianos) tentados pelo villager ao fugir; List.of é imutável, ao contrário de um array
+        public static final List<Float> FLEE_ANGLES = List.of(0f, 0.785f, -0.785f, 1.571f, -1.571f);
     }
 }

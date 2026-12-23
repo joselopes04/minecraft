@@ -2,6 +2,7 @@ package jogo.voxel;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -298,9 +299,13 @@ public class VoxelWorld {
         containers.remove(pos);
     }
 
-    /** Os inventários dos baús/fornalhas, para gravar. */
+    /**
+     * Devolve os contentores do mundo, indexados pela posição do bloco.
+     *
+     * @return vista só de leitura; para alterar use {@link #getOrCreateContainer} ou {@link #removeContainer}
+     */
     public Map<BlockPos, Container> getContainers() {
-        return containers;
+        return Collections.unmodifiableMap(containers);
     }
 
     /** Repõe os inventários guardados. Nos saves antigos as fornalhas eram Containers simples. */

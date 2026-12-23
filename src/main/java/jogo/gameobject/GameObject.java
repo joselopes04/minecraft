@@ -9,8 +9,8 @@ import jogo.framework.math.Vec3;
 public abstract class GameObject implements java.io.Serializable {
     private static final long serialVersionUID = 1L;
 
-    protected final String name;
-    protected Vec3 position = new Vec3();
+    private final String name;               // nenhuma subclasse o usa diretamente: getName()
+    protected Vec3 position = new Vec3();    // as subclasses movem-se através dele (IA, física)
 
     protected GameObject(String name) {
         this.name = name;
@@ -20,8 +20,13 @@ public abstract class GameObject implements java.io.Serializable {
         return name;
     }
 
+    /**
+     * Devolve a posição lógica do objeto.
+     *
+     * @return uma cópia da posição; alterá-la não move o objeto (use {@link #setPosition})
+     */
     public Vec3 getPosition() {
-        return position;
+        return new Vec3(position.x, position.y, position.z);
     }
 
     public void setPosition(Vec3 pos) {
