@@ -33,6 +33,7 @@ application {
 // Compile against the Java 17 API even when Gradle runs on a newer JDK.
 tasks.withType(JavaCompile).configureEach {
     options.release = 17
+    options.encoding = 'UTF-8' // os acentos das strings não dependem do JDK de quem compila
     options.compilerArgs.add('-Xlint:deprecation')
 }
 

@@ -74,7 +74,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
         float textSize = font.getCharSet().getRenderedSize() * 1.4f;
         float lineHeight = textSize * 1.35f;
         String header = deleteMode
-                ? "APAGAR: carrega no nº do mundo a apagar (D para cancelar)"
+                ? "APAGAR: carrega no número do mundo a apagar (D para cancelar)"
                 : "Escolhe um mundo (tecla 1-" + SLOTS + "), D para apagar:";
         String footer = "F5 no jogo para guardar. O Mundo é guardado ao sair.";
         boolean hasMsg = msg != null && !msg.isEmpty();
@@ -163,21 +163,22 @@ public class MenuAppState extends BaseAppState implements ActionListener {
             ranking = Leaderboard.load().ranking();
         } catch (IOException e) {
             System.err.println("Erro ao ler a leaderboard: " + e.getMessage());
-            rows.add("Pontuações ilegíveis (" + Leaderboard.DEFAULT_PATH + ")");
+            rows.add("Resultados ilegíveis (" + Leaderboard.DEFAULT_PATH + ")");
             return rows;
         }
         for (int i = 0; i < ranking.size(); i++) {
             ScoreEntry e = ranking.get(i);
             rows.add((i + 1) + ". " + e.kills() + " zombies  (Dia " + e.day() + ", Mundo " + e.world() + ")");
         }
-        if (rows.isEmpty()) rows.add("Ainda não há pontuações");
+        if (rows.isEmpty()) rows.add("Ainda sem resultados");
         return rows;
     }
 
     /** Título e linhas da leaderboard, com letra mais pequena. @return o y da linha seguinte */
     private float attachLeaderboard(List<String> rows, float textSize, float lineHeight,
                                     float panelX, float panelW, float cursorY) {
-        attachCenteredText("Melhores pontuações", textSize, ColorRGBA.Yellow, panelX, panelW, cursorY);
+        // A fonte Default.fnt do jME não desenha ã, ç nem õ (ficam em branco): textos do ecrã sem essas letras
+        attachCenteredText("Melhores resultados", textSize, ColorRGBA.Yellow, panelX, panelW, cursorY);
         cursorY -= lineHeight;
         float scoreSize = scoreTextSize();
         for (String row : rows) {
@@ -254,7 +255,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
             getStateManager().detach(this);
             onChosen.accept(slot, save);
         } catch (SaveException e) {
-            showText("Não foi possível abrir o mundo " + slot + ": " + e.getMessage());
+            showText("Erro ao abrir o mundo " + slot + ": " + e.getMessage());
         } catch (IOException e) {
             showText("Erro ao carregar o mundo " + slot + ": " + e.getMessage());
         }
