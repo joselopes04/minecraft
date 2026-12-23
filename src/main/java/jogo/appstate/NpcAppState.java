@@ -15,10 +15,13 @@ import jogo.gameobject.character.NpcQuery;
 import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
 import jogo.gameobject.character.ZombieVillager;
+import jogo.save.Leaderboard;
 import jogo.save.SaveGame;
+import jogo.save.ScoreEntry;
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -255,7 +258,22 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
         }
         spawnTimer = WorldConfig.Spawning.INTERVAL;
         addScore(zombieKills); // a ronda acabou: a pontuação entra na fila
+        recordGlobalScore(zombieKills); // e também na leaderboard comum aos mundos
         zombieKills = 0; // a morte reinicia o contador (o recorde mantém-se)
+    }
+
+    // Junta a pontuação à tabela comum em saves/highscores.txt (só na morte: ao sair, a ronda continua no save)
+    private void recordGlobalScore(int kills) {
+        if (kills <= 0) return;
+        DayNightAppState dayNight = getState(DayNightAppState.class);
+        int day = dayNight != null ? dayNight.getDay() : 1;
+        Leaderboard lb = Leaderboard.load();
+        lb.add(new ScoreEntry(kills, day, worldState.getSaveSlot()));
+        try {
+            lb.save();
+        } catch (IOException e) {
+            System.err.println("Erro ao guardar a leaderboard: " + e.getMessage());
+        }
     }
 
     // Junta uma pontuação à fila; se passar do máximo, sai a pior (a cabeça)
