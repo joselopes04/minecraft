@@ -15,6 +15,7 @@ import jogo.config.WorldConfig;
 import static jogo.config.PlayerConfig.Movement.*;
 import static jogo.config.PlayerConfig.Physics.*;
 import jogo.gameobject.character.Player;
+import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
 public class PlayerAppState extends BaseAppState {
@@ -140,40 +141,66 @@ public class PlayerAppState extends BaseAppState {
 
     @Override
     public void update(float tpf) {
-        // Lava: queima mesmo com o inventário aberto. Antes do respawn, para não queimar quem acabou de renascer
-        if (player != null && world != null) {
-            Vector3f feet = playerNode.getWorldTranslation();
-            player.updateLavaDamage(world.isInLava(feet.x, feet.y, feet.z), tpf);
-        }
-
-        // Morreu: faz respawn (resetHealth volta a pô-lo vivo, por isso só acontece uma vez)
-        if (player != null && player.isDead()) {
-            if (world != null) spawnPosition = world.getRecommendedSpawnPosition();
-            respawn();
-            player.resetHealth();
-            System.out.println("[Player] Respawn | Vida: " + player.getHealth());
-
-            // Morte reinicia tudo: volta ao Dia 1 e remove os zombies
-            DayNightAppState dayNight = getState(DayNightAppState.class);
-            if (dayNight != null) dayNight.reset();
-            NpcAppState npcState = getState(NpcAppState.class);
-            if (npcState != null) npcState.resetEnemies();
-            System.out.println("[Jogo] Morreste - de volta ao Dia 1");
-        }
-
+        updateLavaDamage(tpf);
+        respawnIfDead();
         if (input.consumeRespawnRequested()) {
             if (world != null) spawnPosition = world.getRecommendedSpawnPosition();
             respawn();
         }
 
         if (!input.isMouseCaptured()) {
+            // Janela aberta: o jogador fica parado e só a câmara acompanha
             characterControl.setWalkDirection(Vector3f.ZERO);
             characterControl.stopFloating();
             applyViewToCamera();
             return;
         }
 
-        // Seleção da hotbar (teclas 1-9 e scroll do rato)
+        updateHotbarSelection();
+        updateLook();
+
+        Vector3f pos = playerNode.getWorldTranslation();
+        boolean inWater = isInWater(pos);
+        updateWaterGravity(inWater);
+        Vector3f dir = updateWalk(inWater);
+        updateKnockback(tpf);
+        if (!updateFloating(pos, dir)) {
+            updateJump(tpf, inWater);
+        }
+
+        applyViewToCamera();
+        if (player != null && playerNode != null) {
+            Vector3f p = playerNode.getWorldTranslation();
+            player.setPosition(p.x, p.y, p.z);
+        }
+    }
+
+    /** Lava: queima mesmo com o inventário aberto. Antes do respawn, para não queimar quem acabou de renascer. */
+    private void updateLavaDamage(float tpf) {
+        if (player != null && world != null) {
+            Vector3f feet = playerNode.getWorldTranslation();
+            player.updateLavaDamage(world.isInLava(feet.x, feet.y, feet.z), tpf);
+        }
+    }
+
+    /** Morreu: faz respawn (resetHealth volta a pô-lo vivo, por isso só acontece uma vez). */
+    private void respawnIfDead() {
+        if (player == null || !player.isDead()) return;
+        if (world != null) spawnPosition = world.getRecommendedSpawnPosition();
+        respawn();
+        player.resetHealth();
+        System.out.println("[Player] Respawn | Vida: " + player.getHealth());
+
+        // Morte reinicia tudo: volta ao Dia 1 e remove os zombies
+        DayNightAppState dayNight = getState(DayNightAppState.class);
+        if (dayNight != null) dayNight.reset();
+        NpcAppState npcState = getState(NpcAppState.class);
+        if (npcState != null) npcState.resetEnemies();
+        System.out.println("[Jogo] Morreste - de volta ao Dia 1");
+    }
+
+    /** Seleção da hotbar (teclas 1-9 e scroll do rato). */
+    private void updateHotbarSelection() {
         int requestedSlot = input.consumeRequestedHotbarSlot();
         if (requestedSlot >= 0) {
             player.setSelectedSlot(requestedSlot);
@@ -182,7 +209,10 @@ public class PlayerAppState extends BaseAppState {
         if (scrollDelta != 0) {
             player.setSelectedSlot(player.getSelectedSlot() + scrollDelta);
         }
+    }
 
+    /** Roda a vista com o movimento do rato (o pitch fica limitado para não dar a volta). */
+    private void updateLook() {
         Vector2f md = input.consumeMouseDelta();
         if (md.lengthSquared() != 0f) {
             float degX = md.x * mouseSensitivity;
@@ -191,30 +221,30 @@ public class PlayerAppState extends BaseAppState {
             pitch += degY * FastMath.DEG_TO_RAD;
             pitch = FastMath.clamp(pitch, -FastMath.HALF_PI * 0.99f, FastMath.HALF_PI * 0.99f);
         }
+    }
 
-        // 1. Verifica se o jogador está dentro ou à superfície da água (apenas pés e corpo)
-        Vector3f pos = playerNode.getWorldTranslation();
+    /** O jogador está dentro ou à superfície da água (conta só os pés e o corpo)? */
+    private boolean isInWater(Vector3f pos) {
+        if (world == null) return false;
         int bx = (int) Math.floor(pos.x);
-        int byFeet = (int) Math.floor(pos.y + 0.2f);
-        int byBody = (int) Math.floor(pos.y + 1.0f);
         int bz = (int) Math.floor(pos.z);
+        return world.getBlockAt(bx, (int) Math.floor(pos.y + 0.2f), bz) == VoxelPalette.WATER_ID
+                || world.getBlockAt(bx, (int) Math.floor(pos.y + 1.0f), bz) == VoxelPalette.WATER_ID;
+    }
 
-        boolean inWater = false;
-        byte blockFeet = 0, blockBody = 0;
-        if (world != null) {
-            blockFeet = world.getBlockAt(bx, byFeet, bz);
-            blockBody = world.getBlockAt(bx, byBody, bz);
-            inWater = (blockFeet == jogo.voxel.VoxelPalette.WATER_ID
-                    || blockBody == jogo.voxel.VoxelPalette.WATER_ID);
-        }
-
-        // 2. Gravidade mais natural na água (-12f em vez de -4f, para afundar logo ao entrar)
+    /** Gravidade mais fraca na água (para afundar devagar), trocada só quando se entra ou sai. */
+    private void updateWaterGravity(boolean inWater) {
         if (inWater != wasInWater) {
-            characterControl.setGravity(gravity(inWater)); // ALTERADO: substitui o if/else (-12 / -24) pelas constantes de gravidade
+            characterControl.setGravity(gravity(inWater));
             wasInWater = inWater;
         }
+    }
 
-        // 3. Movimento horizontal
+    /**
+     * Movimento horizontal: mais lento na água, mais rápido a correr.
+     * @return a direção de movimento normalizada (ZERO se parado)
+     */
+    private Vector3f updateWalk(boolean inWater) {
         Vector3f wish = input.getMovementXZ();
         Vector3f dir = Vector3f.ZERO;
         if (wish.lengthSquared() > 0f) {
@@ -222,8 +252,11 @@ public class PlayerAppState extends BaseAppState {
         }
         float speed = inWater ? (moveSpeed * 0.65f) : (moveSpeed * (input.isSprinting() ? sprintMultiplier : 1f));
         characterControl.setWalkDirection(dir.mult(speed));
+        return dir;
+    }
 
-        // Knockback: começa quando o inimigo acerta
+    /** Knockback: começa quando o inimigo acerta e, enquanto dura, substitui o movimento do jogador. */
+    private void updateKnockback(float tpf) {
         if (player.consumeKnockback()) {
             knockbackVel.set(player.getKnockbackDirX(), 0f, player.getKnockbackDirZ()).multLocal(player.getKnockbackHorizontal());
             knockbackTimer = KNOCKBACK_DURATION;
@@ -233,20 +266,10 @@ public class PlayerAppState extends BaseAppState {
                 characterControl.jump();
             }
         }
-        // Enquanto dura, substitui o movimento do jogador
         if (knockbackTimer > 0f) {
             knockbackTimer -= tpf;
             characterControl.setWalkDirection(knockbackVel);
         }
-
-        // 4. Flutuar / Salto
-        if (!updateFloating(pos, dir)) {
-            updateJump(tpf, inWater);
-        }
-
-        applyViewToCamera();
-
-        if (player != null && playerNode != null) {Vector3f p = playerNode.getWorldTranslation(); player.setPosition(p.x, p.y, p.z);}
     }
 
     /**

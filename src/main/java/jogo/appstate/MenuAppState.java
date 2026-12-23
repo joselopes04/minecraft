@@ -24,6 +24,12 @@ import jogo.save.SaveGame;
 public class MenuAppState extends BaseAppState implements ActionListener {
 
     private static final int SLOTS = 5;
+
+    // Medidas do painel cinzento
+    private static final float PADDING_X = 40f;
+    private static final float PADDING_Y = 28f;
+    private static final float GAP = 16f;
+    private static final float LINE_THICKNESS = 2f;
     private final BiConsumer<Integer, SaveGame> onChosen; // (slot, save ou null se for novo)
 
     private BitmapFont font;
@@ -54,90 +60,88 @@ public class MenuAppState extends BaseAppState implements ActionListener {
     private void showText(String msg) {
         menuNode.detachAllChildren();
 
-        float screenW = getApplication().getCamera().getWidth();
-        float screenH = getApplication().getCamera().getHeight();
         float textSize = font.getCharSet().getRenderedSize() * 1.4f;
         float lineHeight = textSize * 1.35f;
-
         String header = deleteMode
                 ? "APAGAR: carrega no nº do mundo a apagar (D para cancelar)"
                 : "Escolhe um mundo (tecla 1-" + SLOTS + "), D para apagar:";
-
         String footer = "F5 no jogo para guardar. O Mundo é guardado ao sair.";
         boolean hasMsg = msg != null && !msg.isEmpty();
 
-        // Dimensões do painel cinzento
-        float paddingX = 40f;
-        float paddingY = 28f;
-        float gap = 16f;
-        float lineThickness = 2f;
-
-        float contentH = lineHeight                         // cabeçalho
-                + gap + lineThickness + gap                 // separador 1
-                + (SLOTS * lineHeight)                      // lista de mundos
-                + gap + lineThickness + gap                 // separador 2
-                + lineHeight                                // rodapé
-                + (hasMsg ? (gap * 0.5f + lineHeight) : 0); // mensagem extra opcional
-
-        float maxTextW = Math.max(
-                createText(header, textSize, ColorRGBA.White).getLineWidth(),
-                createText(footer, textSize, ColorRGBA.White).getLineWidth()
-        );
-        if (hasMsg) {
-            maxTextW = Math.max(maxTextW, createText(msg, textSize, ColorRGBA.Yellow).getLineWidth());
-        }
-
-        float panelW = Math.max(maxTextW + paddingX * 2f, 520f);
-        float panelH = contentH + paddingY * 2f;
-        float panelX = (screenW - panelW) / 2f;
-        float panelY = (screenH - panelH) / 2f;
-
         // 1. Fundo cinzento apenas na zona do texto
-        Material bgMat = new Material(getApplication().getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
-        bgMat.setColor("Color", new ColorRGBA(0.25f, 0.25f, 0.28f, 0.90f));
-        bgMat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
-        Geometry bgGeom = new Geometry("MenuBG", new Quad(panelW, panelH));
-        bgGeom.setMaterial(bgMat);
-        bgGeom.setLocalTranslation(panelX, panelY, 0);
-        menuNode.attachChild(bgGeom);
+        float panelW = Math.max(maxTextWidth(textSize, header, footer, hasMsg ? msg : "") + PADDING_X * 2f, 520f);
+        float panelH = menuContentHeight(lineHeight, hasMsg) + PADDING_Y * 2f;
+        float panelX = (getApplication().getCamera().getWidth() - panelW) / 2f;
+        float panelY = (getApplication().getCamera().getHeight() - panelH) / 2f;
+        attachBackground(panelX, panelY, panelW, panelH);
 
-        // Material para as linhas horizontais de separação
-        Material lineMat = new Material(getApplication().getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
-        lineMat.setColor("Color", new ColorRGBA(0.75f, 0.75f, 0.80f, 0.85f));
-        lineMat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
-
-        float lineW = panelW - paddingX * 1.4f;
+        // Material e medidas das linhas horizontais de separação
+        Material lineMat = unshadedMaterial(new ColorRGBA(0.75f, 0.75f, 0.80f, 0.85f));
+        float lineW = panelW - PADDING_X * 1.4f;
         float lineX = panelX + (panelW - lineW) / 2f;
 
-        // 2. Cabeçalho centrado
-        float cursorY = panelY + panelH - paddingY;
+        // 2. Cabeçalho e 3. linha de separação superior
+        float cursorY = panelY + panelH - PADDING_Y;
         attachCenteredText(header, textSize, ColorRGBA.White, panelX, panelW, cursorY);
-        cursorY -= lineHeight + gap;
+        cursorY -= lineHeight + GAP;
+        attachSeparator(lineX, cursorY - LINE_THICKNESS, lineW, LINE_THICKNESS, lineMat);
+        cursorY -= LINE_THICKNESS + GAP;
 
-        // 3. Linha de separação superior
-        attachSeparator(lineX, cursorY - lineThickness, lineW, lineThickness, lineMat);
-        cursorY -= lineThickness + gap;
+        // 4. Lista de mundos e 5. linha de separação inferior
+        cursorY = attachWorldList(textSize, lineHeight, panelX, panelW, cursorY) - GAP;
+        attachSeparator(lineX, cursorY - LINE_THICKNESS, lineW, LINE_THICKNESS, lineMat);
+        cursorY -= LINE_THICKNESS + GAP;
 
-        // 4. Lista de mundos centrada
+        // 6. Rodapé e 7. mensagem de estado/erro (se existir)
+        attachCenteredText(footer, textSize, ColorRGBA.White, panelX, panelW, cursorY);
+        if (hasMsg) {
+            cursorY -= lineHeight + GAP * 0.5f;
+            attachCenteredText(msg, textSize, ColorRGBA.Yellow, panelX, panelW, cursorY);
+        }
+    }
+
+    /** Altura do conteúdo do painel (sem as margens). */
+    private static float menuContentHeight(float lineHeight, boolean hasMsg) {
+        return lineHeight                                   // cabeçalho
+                + GAP + LINE_THICKNESS + GAP                // separador 1
+                + (SLOTS * lineHeight)                      // lista de mundos
+                + GAP + LINE_THICKNESS + GAP                // separador 2
+                + lineHeight                                // rodapé
+                + (hasMsg ? (GAP * 0.5f + lineHeight) : 0); // mensagem extra opcional
+    }
+
+    /** Largura da linha de texto mais comprida (define a largura do painel). */
+    private float maxTextWidth(float textSize, String... lines) {
+        float max = 0f;
+        for (String line : lines) {
+            max = Math.max(max, createText(line, textSize, ColorRGBA.White).getLineWidth());
+        }
+        return max;
+    }
+
+    /** Uma linha por mundo, a dizer se já está guardado. @return o y da linha seguinte */
+    private float attachWorldList(float textSize, float lineHeight, float panelX, float panelW, float cursorY) {
         for (int i = 1; i <= SLOTS; i++) {
             String row = i + " - Mundo " + i + (SaveGame.exists(i) ? "   (guardado)" : "   (novo)");
             attachCenteredText(row, textSize, ColorRGBA.White, panelX, panelW, cursorY);
             cursorY -= lineHeight;
         }
-        cursorY -= gap;
+        return cursorY;
+    }
 
-        // 5. Linha de separação inferior
-        attachSeparator(lineX, cursorY - lineThickness, lineW, lineThickness, lineMat);
-        cursorY -= lineThickness + gap;
+    private void attachBackground(float x, float y, float w, float h) {
+        Geometry bgGeom = new Geometry("MenuBG", new Quad(w, h));
+        bgGeom.setMaterial(unshadedMaterial(new ColorRGBA(0.25f, 0.25f, 0.28f, 0.90f)));
+        bgGeom.setLocalTranslation(x, y, 0);
+        menuNode.attachChild(bgGeom);
+    }
 
-        // 6. Rodapé centrado
-        attachCenteredText(footer, textSize, ColorRGBA.White, panelX, panelW, cursorY);
-
-        // 7. Mensagem de estado/erro (se existir)
-        if (hasMsg) {
-            cursorY -= lineHeight + gap * 0.5f;
-            attachCenteredText(msg, textSize, ColorRGBA.Yellow, panelX, panelW, cursorY);
-        }
+    /** Material Unshaded de cor sólida com transparência. */
+    private Material unshadedMaterial(ColorRGBA color) {
+        Material mat = new Material(getApplication().getAssetManager(), "Common/MatDefs/Misc/Unshaded.j3md");
+        mat.setColor("Color", color);
+        mat.getAdditionalRenderState().setBlendMode(RenderState.BlendMode.Alpha);
+        return mat;
     }
 
     private BitmapText createText(String content, float size, ColorRGBA color) {
