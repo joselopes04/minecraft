@@ -20,6 +20,8 @@ public final class PlayerInventoryLayout {
     public static final int CRAFT_RESULT_SLOT = 31;
     /** Primeiro slot da armadura (32 a 35). */
     public static final int ARMOR_SLOT_START = 32;
+    /** Número de slots de armadura (capacete, peitoral, calças, botas). */
+    public static final int ARMOR_SLOT_COUNT = 4;
     /** Slot do capacete. */
     public static final int HELMET_SLOT = 32;
     /** Slot do peitoral. */

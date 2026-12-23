@@ -212,10 +212,11 @@ public class CraftingManager {
     /** Converte os 4 slots da grelha 2x2 do inventário para o formato 3x3 (canto superior esquerdo). */
     private static Container extract2x2Grid(Container inventory) {
         Container tempGrid = new Container(ContainerKind.GENERIC, "Temp2x2", 9);
-        tempGrid.setItem(0, inventory.getItem(CRAFT_GRID_START));
-        tempGrid.setItem(1, inventory.getItem(CRAFT_GRID_START + 1));
-        tempGrid.setItem(3, inventory.getItem(CRAFT_GRID_START + 2));
-        tempGrid.setItem(4, inventory.getItem(CRAFT_GRID_START + 3));
+        // Grelha 2x2 do inventário -> canto superior esquerdo da grelha 3x3 (posições 0, 1, 3, 4)
+        for (int i = 0; i < CRAFT_GRID_SIZE; i++) {
+            int row = i / 2, col = i % 2;
+            tempGrid.setItem(row * 3 + col, inventory.getItem(CRAFT_GRID_START + i));
+        }
         return tempGrid;
     }
 

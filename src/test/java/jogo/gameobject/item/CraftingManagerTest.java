@@ -1,7 +1,9 @@
 package jogo.gameobject.item;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +22,7 @@ class CraftingManagerTest {
 
     @Test
     void troncoEmQualquerSlotDaGrelhaDaTabuas() {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < PlayerInventoryLayout.CRAFT_GRID_SIZE; i++) {
             Container inv = inventory();
             inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + i, new FamilyItem<>(WoodType.OAK, WoodPart.LOG));
             Item result = CraftingManager.findInventoryMatch(inv);
@@ -34,6 +36,38 @@ class CraftingManagerTest {
         Container inv = inventory();
         inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START - 1, new FamilyItem<>(WoodType.OAK, WoodPart.LOG)); // inventário normal
         assertNull(CraftingManager.findInventoryMatch(inv));
+    }
+
+    @Test
+    void quatroTabuasNaGrelhaDaoMesaDeCrafting() {
+        // Os 4 slots da grelha têm de cair num quadrado 2x2 da 3x3 (posições 0, 1, 3, 4)
+        Container inv = inventory();
+        for (int i = 0; i < PlayerInventoryLayout.CRAFT_GRID_SIZE; i++) {
+            inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + i, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
+        }
+        Item result = CraftingManager.findInventoryMatch(inv);
+        assertTrue(result instanceof CraftingTableItem);
+    }
+
+    @Test
+    void duasTabuasNaVerticalDaoPausEmQualquerColuna() {
+        // Slots 0 e 2 da grelha 2x2 são a coluna da esquerda; 1 e 3 a da direita
+        for (int col = 0; col < 2; col++) {
+            Container inv = inventory();
+            inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + col, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
+            inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + col + 2, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
+            Item result = CraftingManager.findInventoryMatch(inv);
+            assertTrue(result instanceof StickItem, "coluna " + col);
+        }
+    }
+
+    @Test
+    void duasTabuasNaHorizontalNaoDaoPaus() {
+        // Linha de cima da grelha 2x2 (slots 0 e 1): os paus pedem as tábuas na vertical
+        Container inv = inventory();
+        inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
+        inv.setItem(PlayerInventoryLayout.CRAFT_GRID_START + 1, new FamilyItem<>(WoodType.OAK, WoodPart.PLANKS));
+        assertFalse(CraftingManager.findInventoryMatch(inv) instanceof StickItem);
     }
 
     @Test

@@ -36,6 +36,7 @@ import jogo.inventory.Container;
 import jogo.inventory.ContainerKind;
 import jogo.inventory.FurnaceContainer;
 import jogo.inventory.InventoryCursor;
+import jogo.inventory.PlayerInventoryLayout;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.VoxelWorld;
 import jogo.voxel.blocks.CraftingTableBlockType;
@@ -600,15 +601,15 @@ public class HudAppState extends BaseAppState {
     private void drawInventoryCraftGrid(Container container, ContainerLayout l) {
         float craftStartX = l.panelX() + l.panelW() - PANEL_PADDING - (3 * SLOT_SIZE + 2 * SLOT_PADDING + 24f);
         float craftStartY = l.panelY() + l.panelH() - HEADER_H - SLOT_SIZE;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < PlayerInventoryLayout.CRAFT_GRID_SIZE; i++) {
             float sx = craftStartX + (i % 2) * (SLOT_SIZE + SLOT_PADDING);
             float sy = craftStartY - (i / 2) * (SLOT_SIZE + SLOT_PADDING);
-            attachContainerSlot("InvCraftSlot_" + i, container, Player.CRAFT_GRID_START + i, sx, sy, l);
+            attachContainerSlot("InvCraftSlot_" + i, container, PlayerInventoryLayout.CRAFT_GRID_START + i, sx, sy, l);
         }
 
         float resX = craftStartX + 2 * (SLOT_SIZE + SLOT_PADDING) + 20f;
         float resY = craftStartY - (SLOT_SIZE + SLOT_PADDING) / 2f;
-        attachContainerSlot("InvCraftResult", container, Player.CRAFT_RESULT_SLOT, resX, resY, l);
+        attachContainerSlot("InvCraftResult", container, PlayerInventoryLayout.CRAFT_RESULT_SLOT, resX, resY, l);
     }
 
     /** Os 27 slots do inventário pessoal por baixo de um contentor externo (baú, mesa ou fornalha). */
