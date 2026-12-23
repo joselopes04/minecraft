@@ -198,136 +198,166 @@ public class WorldAppState extends BaseAppState {
 
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
         updateDroppedItems(tpf);
-
-        if (voxelWorld.updateFurnaces(tpf)) { // alguma fornalha acendeu ou apagou
-            voxelWorld.rebuildDirtyChunks(physicsSpace);
-            if (playerAppState != null) playerAppState.refreshPhysics();
-        }
+        updateFurnaces(tpf);
 
         if (input != null && input.consumeDropRequested()) dropSelectedItem();
 
         if (input != null && input.isMouseCaptured() && input.consumeBreakRequested()) {
-            Item held = (playerAppState != null && playerAppState.getPlayer() != null)
-                    ? playerAppState.getPlayer().getSelectedItem()
-                    : null;
-            int handDamage = 5;
-            int damage = handDamage + ((held instanceof ToolItem tool) ? Math.round(tool.getDamage()) : 0);
-            boolean isSword = (held instanceof ToolItem tool && tool.getType() == ToolType.SWORD);
-
-            boolean hitEntity = false;
-            var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
-            float maxEntityDist = hit
-                    .map(cell -> cam.getLocation().distance(new Vector3f(cell.x() + 0.5f, cell.y() + 0.5f, cell.z() + 0.5f)))
-                    .orElse(6f);
-
-            Spatial gameObjects = rootNode.getChild("GameObjects");
-            if (gameObjects != null && renderIndex != null) {
-                Ray ray = new Ray(cam.getLocation(), cam.getDirection().normalize());
-                ray.setLimit(6f);
-                CollisionResults results = new CollisionResults();
-                gameObjects.collideWith(ray, results);
-                if (results.size() > 0 && results.getClosestCollision().getDistance() <= maxEntityDist) {
-                    Spatial hitSpatial = results.getClosestCollision().getGeometry();
-                    GameObject obj = renderIndex.lookupHierarchy(hitSpatial);
-                    if (obj instanceof Npc npc) {
-                        Vector3f camDir = cam.getDirection();
-                        npc.hit(damage, camDir.x, camDir.z);
-                        hitEntity = true;
-
-                        // Ataque em área da espada: acerta outros mobs próximos, exceto Ally
-                        if (isSword && gameObjects instanceof Node goNode) {
-                            Vector3f hitPoint = results.getClosestCollision().getContactPoint();
-                            for (Spatial child : goNode.getChildren()) {
-                                GameObject other = renderIndex.lookupHierarchy(child);
-                                if (other instanceof Npc otherNpc && !(otherNpc instanceof Ally) && otherNpc != npc) {
-                                    if (child.getWorldTranslation().distance(hitPoint) <= 3.0f) {
-                                        otherNpc.hit(damage, camDir.x, camDir.z);
-                                    }
-                                }
-                            }
-                        }
-
-                        // Gasta durabilidade da ferramenta ao atacar
-                        damageHeldTool(held);
-                    }
-                }
-            }
-
-            if (!hitEntity) {
-                hit.ifPresent(cell -> {
-                    VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
-                    int required = brokenType.clicksToBreak(held); // cada bloco sabe a sua dureza
-                    if (required == VoxelBlockType.CANNOT_BREAK) {
-                        miningTarget = null;
-                        miningClicks = 0;
-                        return; // ferramenta insuficiente: não parte o bloco
-                    }
-                    BlockPos pos = new BlockPos(cell.x(), cell.y(), cell.z());
-                    if (!pos.equals(miningTarget)) {
-                        miningTarget = pos;
-                        miningClicks = 0;
-                    }
-                    miningClicks++;
-                    if (miningClicks < required) {
-                        return;
-                    }
-                    miningTarget = null;
-                    miningClicks = 0;
-
-                    if (voxelWorld.breakAt(cell.x(), cell.y(), cell.z())) {
-                        voxelWorld.applyGravity(cell.x(), cell.y() + 1, cell.z());
-                        voxelWorld.rebuildDirtyChunks(physicsSpace);
-                        // Gasta durabilidade da ferramenta ao partir o bloco
-                        damageHeldTool(held);
-                        if (playerAppState != null) {
-                            playerAppState.refreshPhysics();
-                            Item drop = brokenType.createDrop();
-                            if (drop != null) {
-                                Vector3f dropPos = new Vector3f(cell.x() + 0.5f, cell.y() + 0.5f, cell.z() + 0.5f);
-                                Vector3f dropVel = new Vector3f(0f, 3.0f, 0f);
-                                spawnDrop(drop, dropPos, dropVel);
-                            }
-                        }
-                    }
-                });
-            }
+            handleBreakRequest();
         }
-
         // Botão direito: baldes, queimar itens na lava ou colocar blocos
         if (input != null && input.isMouseCaptured() && input.consumePlaceRequested()) {
-            if (playerAppState != null && playerAppState.getPlayer() != null) {
-                Player player = playerAppState.getPlayer();
-                Item selected = player.getSelectedItem();
-
-                if (selected != null) {
-                    // 1. Interação com Balde (apanhar ou despejar líquidos)
-                    if (selected instanceof BucketItem bucket) {
-                        handleBucketInteraction(player, bucket);
-                    } else if (!(selected.getBlockId() < 0 && tryBurnItemInLava(player, selected))
-                            && selected.getBlockId() >= 0 && selected.getQuantity() > 0) {
-                        // 2. Colocação normal de blocos (estilo Minecraft)
-                        var target = voxelWorld.pickPlaceTarget(cam, 6f);
-                        target.ifPresent(cell -> {
-                            if (!overlapsPlayer(cell.x(), cell.y(), cell.z())
-                                    && voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), selected.getBlockId())) {
-                                selected.addQuantity(-1);
-                                voxelWorld.applyGravity(cell.x(), cell.y(), cell.z()); // areia colocada no ar cai
-                                // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
-                                if (selected.getQuantity() <= 0) {
-                                    player.getHotbar().setItem(player.getSelectedSlot(), null);
-                                }
-                                voxelWorld.rebuildDirtyChunks(physicsSpace);
-                                playerAppState.refreshPhysics();
-                            }
-                        });
-                    }
-                }
-            }
+            handlePlaceRequest();
         }
 
         if (input != null && input.consumeToggleShadingRequested()) {
             voxelWorld.toggleRenderDebug();
         }
+    }
+
+    /** Faz as fornalhas trabalhar; quando alguma acende ou apaga, o bloco muda e a física é refeita. */
+    private void updateFurnaces(float tpf) {
+        if (voxelWorld.updateFurnaces(tpf)) {
+            voxelWorld.rebuildDirtyChunks(physicsSpace);
+            if (playerAppState != null) playerAppState.refreshPhysics();
+        }
+    }
+
+    /** O item na mão do jogador, ou null. */
+    private Item currentHeldItem() {
+        return (playerAppState != null && playerAppState.getPlayer() != null)
+                ? playerAppState.getPlayer().getSelectedItem()
+                : null;
+    }
+
+    /** Botão esquerdo: ataca o NPC na mira ou, se não houver nenhum à frente do bloco, parte o bloco. */
+    private void handleBreakRequest() {
+        Item held = currentHeldItem();
+        var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
+        float maxEntityDist = hit
+                .map(cell -> cam.getLocation().distance(new Vector3f(cell.x() + 0.5f, cell.y() + 0.5f, cell.z() + 0.5f)))
+                .orElse(6f);
+
+        if (!tryAttackNpc(held, maxEntityDist)) {
+            hit.ifPresent(cell -> mineBlock(cell, held));
+        }
+    }
+
+    /** Dano de um ataque: o da mão mais o da ferramenta, se houver. */
+    private static int attackDamage(Item held) {
+        int handDamage = 5;
+        return handDamage + ((held instanceof ToolItem tool) ? Math.round(tool.getDamage()) : 0);
+    }
+
+    /**
+     * Ataca o NPC mais próximo na mira, se estiver mais perto do que o bloco apontado.
+     * @return true se acertou num NPC
+     */
+    private boolean tryAttackNpc(Item held, float maxEntityDist) {
+        Spatial gameObjects = rootNode.getChild("GameObjects");
+        if (gameObjects == null || renderIndex == null) return false;
+
+        Ray ray = new Ray(cam.getLocation(), cam.getDirection().normalize());
+        ray.setLimit(6f);
+        CollisionResults results = new CollisionResults();
+        gameObjects.collideWith(ray, results);
+        if (results.size() == 0 || results.getClosestCollision().getDistance() > maxEntityDist) return false;
+
+        GameObject obj = renderIndex.lookupHierarchy(results.getClosestCollision().getGeometry());
+        if (!(obj instanceof Npc npc)) return false;
+
+        int damage = attackDamage(held);
+        Vector3f camDir = cam.getDirection();
+        npc.hit(damage, camDir.x, camDir.z);
+        boolean isSword = held instanceof ToolItem tool && tool.getType() == ToolType.SWORD;
+        if (isSword && gameObjects instanceof Node goNode) {
+            sweepAttack(goNode, npc, results.getClosestCollision().getContactPoint(), damage, camDir);
+        }
+        damageHeldTool(held); // Gasta durabilidade da ferramenta ao atacar
+        return true;
+    }
+
+    /** Ataque em área da espada: acerta outros mobs a até 3 blocos do ponto de impacto, exceto Ally. */
+    private void sweepAttack(Node gameObjects, Npc target, Vector3f hitPoint, int damage, Vector3f camDir) {
+        for (Spatial child : gameObjects.getChildren()) {
+            GameObject other = renderIndex.lookupHierarchy(child);
+            if (other instanceof Npc otherNpc && !(otherNpc instanceof Ally) && otherNpc != target
+                    && child.getWorldTranslation().distance(hitPoint) <= 3.0f) {
+                otherNpc.hit(damage, camDir.x, camDir.z);
+            }
+        }
+    }
+
+    /** Conta um clique no bloco; parte-o quando chegar aos cliques que a sua dureza exige. */
+    private void mineBlock(BlockPos cell, Item held) {
+        VoxelBlockType brokenType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
+        int required = brokenType.clicksToBreak(held); // cada bloco sabe a sua dureza
+        if (required == VoxelBlockType.CANNOT_BREAK) {
+            miningTarget = null;
+            miningClicks = 0;
+            return; // ferramenta insuficiente: não parte o bloco
+        }
+        if (!cell.equals(miningTarget)) {
+            miningTarget = cell;
+            miningClicks = 0;
+        }
+        miningClicks++;
+        if (miningClicks < required) {
+            return;
+        }
+        miningTarget = null;
+        miningClicks = 0;
+        breakBlock(cell, brokenType, held);
+    }
+
+    /** Parte o bloco, deixa cair o que estava por cima, gasta a ferramenta e larga o drop. */
+    private void breakBlock(BlockPos cell, VoxelBlockType brokenType, Item held) {
+        if (!voxelWorld.breakAt(cell.x(), cell.y(), cell.z())) return;
+        voxelWorld.applyGravity(cell.x(), cell.y() + 1, cell.z());
+        voxelWorld.rebuildDirtyChunks(physicsSpace);
+        damageHeldTool(held); // Gasta durabilidade da ferramenta ao partir o bloco
+        if (playerAppState == null) return;
+
+        playerAppState.refreshPhysics();
+        Item drop = brokenType.createDrop();
+        if (drop != null) {
+            Vector3f dropPos = new Vector3f(cell.x() + 0.5f, cell.y() + 0.5f, cell.z() + 0.5f);
+            spawnDrop(drop, dropPos, new Vector3f(0f, 3.0f, 0f));
+        }
+    }
+
+    /** Botão direito: usa o balde, queima o item na lava (itens que não são blocos) ou coloca o bloco. */
+    private void handlePlaceRequest() {
+        if (playerAppState == null || playerAppState.getPlayer() == null) return;
+        Player player = playerAppState.getPlayer();
+        Item selected = player.getSelectedItem();
+        if (selected == null) return;
+
+        if (selected instanceof BucketItem bucket) {
+            handleBucketInteraction(player, bucket);
+        } else if (selected.getBlockId() < 0) {
+            tryBurnItemInLava(player, selected);
+        } else if (selected.getQuantity() > 0) {
+            placeSelectedBlock(player, selected);
+        }
+    }
+
+    /** Coloca 1 unidade do bloco selecionado na célula apontada (estilo Minecraft). */
+    private void placeSelectedBlock(Player player, Item selected) {
+        voxelWorld.pickPlaceTarget(cam, 6f).ifPresent(cell -> {
+            if (overlapsPlayer(cell.x(), cell.y(), cell.z())
+                    || !voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), selected.getBlockId())) {
+                return;
+            }
+            selected.addQuantity(-1);
+            voxelWorld.applyGravity(cell.x(), cell.y(), cell.z()); // areia colocada no ar cai
+            // Remove a referência do slot quando a pilha chega a 0 para libertar o compartimento
+            if (selected.getQuantity() <= 0) {
+                player.getHotbar().setItem(player.getSelectedSlot(), null);
+            }
+            voxelWorld.rebuildDirtyChunks(physicsSpace);
+            playerAppState.refreshPhysics();
+        });
     }
 
     /**
