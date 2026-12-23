@@ -21,6 +21,7 @@ import com.jme3.scene.Node;
 import com.jme3.scene.shape.Quad;
 
 import jogo.save.Leaderboard;
+import jogo.save.SaveException;
 import jogo.save.SaveGame;
 import jogo.save.ScoreEntry;
 
@@ -247,6 +248,8 @@ public class MenuAppState extends BaseAppState implements ActionListener {
             SaveGame save = SaveGame.exists(slot) ? SaveGame.load(slot) : null;
             getStateManager().detach(this);
             onChosen.accept(slot, save);
+        } catch (SaveException e) {
+            showText("Mundo " + slot + " corrompido: " + e.getMessage());
         } catch (IOException e) {
             showText("Erro ao carregar o mundo " + slot + ": " + e.getMessage());
         }

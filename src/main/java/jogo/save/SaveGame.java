@@ -2,11 +2,13 @@ package jogo.save;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InvalidClassException;
 import java.io.ObjectInputFilter;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.ObjectStreamException;
 import java.io.Serializable;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import java.util.zip.ZipException;
 
 import jogo.gameobject.item.Item;
 import jogo.interaction.BlockPos;
@@ -84,6 +87,10 @@ public record SaveGame(
         return load(pathFor(slot));
     }
 
+    /**
+     * @throws SaveException se o ficheiro foi lido mas não é um save válido (corrompido, alterado, outra versão)
+     * @throws IOException   se a leitura do disco falhar (ficheiro em falta, sem permissões, ...)
+     */
     static SaveGame load(Path file) throws IOException {
         try (ObjectInputStream in = new ObjectInputStream(
                 new BufferedInputStream(new GZIPInputStream(Files.newInputStream(file))))) {
@@ -92,11 +99,14 @@ public record SaveGame(
         } catch (InvalidClassException e) {
             // A mesma exceção serve para o filtro (mensagem com "REJECTED") e para um serialVersionUID diferente
             boolean rejected = e.getMessage() != null && e.getMessage().contains("REJECTED");
-            throw new IOException(rejected
+            throw new SaveException(rejected
                     ? "save alterado: contém uma classe não permitida"
                     : "save de uma versão incompatível do jogo", e);
+        } catch (ObjectStreamException | EOFException | ZipException e) {
+            // ficheiro truncado ou com lixo: o disco leu bem, o conteúdo é que está estragado
+            throw new SaveException("save corrompido", e);
         } catch (ClassNotFoundException | ClassCastException e) {
-            throw new IOException("save inválido", e);
+            throw new SaveException("save inválido", e);
         }
     }
 }
