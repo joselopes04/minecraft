@@ -52,6 +52,25 @@ public class DroppedItem {
     /** @return true quando o item já passou o tempo de vida e deve desaparecer */
     public boolean isExpired() { return age >= WorldConfig.Items.DESPAWN_SECONDS; }
 
+    /**
+     * Junta a pilha de other a esta, se forem do mesmo item e estiverem a menos de MERGE_DIST.
+     * Passam as unidades que cabem; esta pilha fica com a idade mais nova das duas.
+     *
+     * @param other o outro item no chão
+     * @return true se other ficou vazio e deve ser removido
+     */
+    public boolean mergeFrom(DroppedItem other) {
+        if (other == this || !item.canStackWith(other.item)) return false;
+        float d = WorldConfig.Items.MERGE_DIST;
+        if (position.distSq(other.position) > d * d) return false;
+        int moved = Math.min(other.item.getQuantity(), item.getMaxStackSize() - item.getQuantity());
+        if (moved <= 0) return false;
+        item.addQuantity(moved);
+        other.item.addQuantity(-moved);
+        age = Math.min(age, other.age);
+        return other.item.getQuantity() == 0;
+    }
+
     /** @return segundos desde que o item foi largado (só conta enquanto a coluna está carregada) */
     public float getAge() { return age; }
 

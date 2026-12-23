@@ -64,6 +64,7 @@ public class WorldAppState extends BaseAppState {
 
     // Itens largados no chão e o seu visual (o DroppedItem não conhece o jME)
     private final Map<DroppedItem, Spatial> droppedItems = new LinkedHashMap<>();
+    private float mergeTimer = 0f; // tempo desde a última junção de pilhas iguais no chão
     private final Quaternion dropRotation = new Quaternion(); // reutilizado para rodar os visuais
     private DropVisualFactory dropVisuals;
 
@@ -203,6 +204,11 @@ public class WorldAppState extends BaseAppState {
 
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
         updateDroppedItems(tpf);
+        mergeTimer += tpf;
+        if (mergeTimer >= WorldConfig.Items.MERGE_INTERVAL) {
+            mergeTimer = 0f;
+            mergeNearbyDrops();
+        }
         updateFurnaces(tpf);
 
         if (input != null && input.consumeDropRequested()) dropSelectedItem();
@@ -441,6 +447,21 @@ public class WorldAppState extends BaseAppState {
                 if (player.collectItem(drop.getItem())) {
                     visual.removeFromParent();
                     it.remove();
+                }
+            }
+        }
+    }
+
+    /** Junta pilhas iguais próximas numa só (como no Minecraft); as que ficam vazias saem da cena. */
+    private void mergeNearbyDrops() {
+        List<DroppedItem> drops = new ArrayList<>(droppedItems.keySet());
+        for (int i = 0; i < drops.size(); i++) {
+            DroppedItem a = drops.get(i);
+            if (!droppedItems.containsKey(a)) continue; // já foi absorvido por outro
+            for (int j = i + 1; j < drops.size(); j++) {
+                DroppedItem b = drops.get(j);
+                if (droppedItems.containsKey(b) && a.mergeFrom(b)) {
+                    droppedItems.remove(b).removeFromParent();
                 }
             }
         }
