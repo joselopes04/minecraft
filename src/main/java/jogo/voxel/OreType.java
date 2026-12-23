@@ -18,20 +18,31 @@ import jogo.gameobject.item.ToolType;
  * Como o deepslate começa no 35, só cabem 5 tipos de minério (index 0–4).
  */
 public enum OreType implements BlockFamily<OrePart> {
+    /** Carvão. */
     COAL(0),
+    /** Ferro. */
     IRON(1),
+    /** Ouro. */
     GOLD(2),
+    /** Diamante. */
     DIAMOND(3),
+    /** Esmeralda. */
     EMERALD(4);
 
-    /** Carvões que um minério de carvão dá, ao ser partido ou fundido. */
+    /** Mínimo de carvões que um minério de carvão dá, ao ser partido ou fundido. */
     public static final int COAL_DROP_MIN = 2;
+    /** Máximo de carvões que um minério de carvão dá, ao ser partido ou fundido. */
     public static final int COAL_DROP_MAX = 8;
 
     private final int index;
 
     OreType(int index) { this.index = index; }
 
+    /**
+     * Índice fixo (não depende da ordem das constantes no enum).
+     *
+     * @return o índice, que define os ids dos blocos
+     */
     public int index() { return index; }
 
     @Override

@@ -7,7 +7,14 @@ import com.jme3.scene.VertexBuffer;
 
 import java.util.Arrays;
 
+/**
+ * Junta faces de blocos (posições, normais, UVs, sombreado e índices) e cria uma {@link Mesh}
+ * do jMonkeyEngine. Usado pelas chunks para construir uma malha por material.
+ */
 public class MeshBuilder {
+    /** Cria um construtor de malhas vazio. */
+    public MeshBuilder() {}
+
     // Arrays primitivos que crescem quando enchem (sem boxing de Float/Integer)
     private float[] positions = new float[3 * 256];
     private float[] normals   = new float[3 * 256];
@@ -22,11 +29,21 @@ public class MeshBuilder {
 
     // Optional: enable per-block UV randomization for variety
     private boolean randomizeUV = false;
+
+    /**
+     * Liga a rotação/espelhamento aleatório (mas fixo por posição) das texturas, para dar variedade.
+     *
+     * @param randomizeUV true para variar as UVs por bloco
+     */
     public void setRandomizeUV(boolean randomizeUV) {
         this.randomizeUV = randomizeUV;
     }
 
-    /** true se ainda não foi adicionada nenhuma face. */
+    /**
+     * Diz se a malha ainda está vazia.
+     *
+     * @return true se ainda não foi adicionada nenhuma face
+     */
     public boolean isEmpty() { return indexCount == 0; }
 
     private void ensureVertexCapacity(int extra) {
@@ -66,15 +83,41 @@ public class MeshBuilder {
         indices[indexCount++] = i0; indices[indexCount++] = i0 + 2; indices[indexCount++] = i0 + 3;
     }
 
+    /**
+     * Acrescenta um vértice.
+     *
+     * @param p posição
+     * @param n normal
+     * @param uv coordenadas de textura
+     * @param shade luminosidade do vértice (0 a 1)
+     * @return índice do novo vértice
+     */
     public int addVertex(Vector3f p, Vector3f n, Vector2f uv, float shade) {
         return vertex(p.x, p.y, p.z, n.x, n.y, n.z, uv.x, uv.y, shade);
     }
 
-    // Mantido caso algo no projeto chame sem o shade (usa 1.0f como padrão)
+    /**
+     * Acrescenta um vértice com luminosidade total.
+     * Mantido caso algo no projeto chame sem o shade (usa 1.0f como padrão).
+     *
+     * @param p posição
+     * @param n normal
+     * @param uv coordenadas de textura
+     * @return índice do novo vértice
+     */
     public int addVertex(Vector3f p, Vector3f n, Vector2f uv) {
         return addVertex(p, n, uv, 1.0f);
     }
 
+    /**
+     * Acrescenta um quadrado (dois triângulos) com a textura inteira e luminosidade total.
+     *
+     * @param v0 canto com UV (0,0)
+     * @param v1 canto com UV (0,1)
+     * @param v2 canto com UV (1,1)
+     * @param v3 canto com UV (1,0)
+     * @param n normal da face
+     */
     public void addQuad(Vector3f v0, Vector3f v1, Vector3f v2, Vector3f v3, Vector3f n) {
         ensureVertexCapacity(4);
         int i0 = vertex(v0.x, v0.y, v0.z, n.x, n.y, n.z, 0, 0, 1f);
@@ -113,11 +156,27 @@ public class MeshBuilder {
         faceUV[slot * 2 + 1] = rv + 0.5f;
     }
 
+    /**
+     * Acrescenta uma face de um bloco cúbico completo.
+     *
+     * @param x coordenada local X do bloco
+     * @param y coordenada local Y do bloco
+     * @param z coordenada local Z do bloco
+     * @param face face a desenhar
+     */
     public void addVoxelFace(int x, int y, int z, Face face) {
         addVoxelFace(x, y, z, face, 0f);
     }
 
-    /** @param inset recuo das faces laterais para dentro do bloco (não afeta topo nem fundo) */
+    /**
+     * Acrescenta uma face de um bloco, com sombreado por direção (topo mais claro, fundo mais escuro).
+     *
+     * @param x coordenada local X do bloco
+     * @param y coordenada local Y do bloco
+     * @param z coordenada local Z do bloco
+     * @param face face a desenhar
+     * @param inset recuo das faces laterais para dentro do bloco (não afeta topo nem fundo)
+     */
     public void addVoxelFace(int x, int y, int z, Face face, float inset) {
         float xf = x, yf = y, zf = z;
 
@@ -162,6 +221,11 @@ public class MeshBuilder {
         return h;
     }
 
+    /**
+     * Cria a malha com tudo o que foi acrescentado.
+     *
+     * @return nova malha (o construtor pode continuar a ser usado)
+     */
     public Mesh build() {
         Mesh mesh = new Mesh();
         mesh.setBuffer(VertexBuffer.Type.Position, 3, Arrays.copyOf(positions, vertexCount * 3));
@@ -174,14 +238,38 @@ public class MeshBuilder {
         return mesh;
     }
 
-    public enum Face { PX, NX, PY, NY, PZ, NZ }
+    /** As 6 faces de um bloco, pela direção da normal. */
+    public enum Face {
+        /** Face virada para +X (leste). */
+        PX,
+        /** Face virada para -X (oeste). */
+        NX,
+        /** Face de cima (+Y). */
+        PY,
+        /** Face de baixo (-Y). */
+        NY,
+        /** Face virada para +Z. */
+        PZ,
+        /** Face virada para -Z. */
+        NZ
+    }
 
+    /** Vetores normais de cada {@link Face} (não alterar: são partilhados). */
     public static class FaceNormals {
+        /** Cria o contentor (só tem constantes). */
+        public FaceNormals() {}
+
+        /** Normal de {@link Face#PX}. */
         public static final Vector3f PX = new Vector3f(1,0,0);
+        /** Normal de {@link Face#NX}. */
         public static final Vector3f NX = new Vector3f(-1,0,0);
+        /** Normal de {@link Face#PY}. */
         public static final Vector3f PY = new Vector3f(0,1,0);
+        /** Normal de {@link Face#NY}. */
         public static final Vector3f NY = new Vector3f(0,-1,0);
+        /** Normal de {@link Face#PZ}. */
         public static final Vector3f PZ = new Vector3f(0,0,1);
+        /** Normal de {@link Face#NZ}. */
         public static final Vector3f NZ = new Vector3f(0,0,-1);
     }
 }

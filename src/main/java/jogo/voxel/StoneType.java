@@ -15,15 +15,22 @@ import jogo.gameobject.item.ToolType;
  * Tipos de pedra. Cada pedra tem um índice FIXO (que define os ids dos blocos)
  * e a lista das variantes que tem.
  * Para acrescentar uma pedra: uma linha aqui (com o próximo índice livre, máx. 9) + as texturas
- * Textures/Blocos/<nome>.png de cada variante (ex. basalt.png, polished_basalt.png).
+ * {@code Textures/Blocos/<nome>.png} de cada variante (ex. basalt.png, polished_basalt.png).
  */
 public enum StoneType implements BlockFamily<StonePart> {
+    /** Pedra normal: natural, polida e tijolos. */
     STONE(0, RAW, POLISHED, BRICKS),
+    /** Granito: natural e polido. */
     GRANITE(1, RAW, POLISHED),
+    /** Diorito: natural e polido. */
     DIORITE(2, RAW, POLISHED),
+    /** Andesito: natural e polido. */
     ANDESITE(3, RAW, POLISHED),
+    /** Deepslate (pedra funda): natural, polida e tijolos. */
     DEEPSLATE(4, RAW, POLISHED, BRICKS),
+    /** Tufo: natural e tijolos. */
     TUFF(5, RAW, BRICKS),
+    /** Calcite: só natural. */
     CALCITE(6, RAW);
 
     private final int index;
@@ -34,7 +41,11 @@ public enum StoneType implements BlockFamily<StonePart> {
         this.parts = EnumSet.of(first, rest);
     }
 
-    /** Índice fixo (não depende da ordem das constantes no enum). */
+    /**
+     * Índice fixo (não depende da ordem das constantes no enum).
+     *
+     * @return o índice, que define os ids dos blocos
+     */
     public int index() {
         return index;
     }

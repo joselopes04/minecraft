@@ -11,28 +11,38 @@ import jogo.gameobject.item.ToolType;
  *   120 + index -> relva (ex. 122 = savanna_grass)
  * Exceção: PLAINS é a relva original ("grass", id 3), para não estragar saves nem texturas antigas.
  * Para acrescentar uma relva: uma linha aqui (com o próximo índice livre, máx. 7) + as texturas
- * Textures/Blocos/<nome>_top.png, _side.png, _bottom.png e Textures/Items/<nome>.png.
+ * {@code Textures/Blocos/<nome>_top.png}, {@code _side.png}, {@code _bottom.png} e {@code Textures/Items/<nome>.png}.
  */
 public enum GrassType implements BlockFamily<GrassPart> {
+    /** Relva da savana. */
     SAVANNA(2),
+    /** Relva original ("grass"), das planícies. */
     PLAINS(0),
+    /** Relva da floresta. */
     FOREST(3),
+    /** Relva da selva. */
     JUNGLE(4),
+    /** Relva do pântano. */
     SWAMP(5),
+    /** Relva com neve. */
     SNOW(6);
 
     private final int index;
 
     GrassType(int index) { this.index = index; }
 
-    /** Índice fixo (não depende da ordem das constantes no enum). */
+    /**
+     * Índice fixo (não depende da ordem das constantes no enum).
+     *
+     * @return o índice, que define o id do bloco
+     */
     public int index() { return index; }
 
     /** Ex. SWAMP -> "swamp". */
     @Override
     public String id() { return name().toLowerCase(); }
 
-    /** PLAINS -> "grass" (relva original), os outros -> "<tipo>_grass", ex. "snow_grass". */
+    /** PLAINS -&gt; "grass" (relva original), os outros -&gt; {@code "<tipo>_grass"}, ex. "snow_grass". */
     @Override
     public String blockName(GrassPart part) {
         return this == PLAINS ? part.suffix() : id() + "_" + part.suffix();

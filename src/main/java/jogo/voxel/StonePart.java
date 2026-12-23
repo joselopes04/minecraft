@@ -5,9 +5,12 @@ package jogo.voxel;
  * cada {@link StoneType} declara as que tem.
  */
 public enum StonePart implements BlockPart {
-    RAW,       // natural, ex. "granite"
-    POLISHED,  // polida, ex. "polished_granite"
-    BRICKS;    // tijolos, ex. "deepslate_bricks"
+    /** Natural, ex. "granite". */
+    RAW,
+    /** Polida, ex. "polished_granite". */
+    POLISHED,
+    /** Tijolos, ex. "deepslate_bricks". */
+    BRICKS;
 
     @Override
     public String suffix() { return name().toLowerCase(); }

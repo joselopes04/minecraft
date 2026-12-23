@@ -17,9 +17,11 @@ import java.util.List; // ADICIONADO: tipo da lista
 import java.util.Map;
 
 /**
- * Represents a chunk of the voxel world (e.g., 16x16x16 blocks).
+ * Um bloco cúbico do mundo voxel com SIZE×SIZE×SIZE blocos. Guarda os ids dos blocos,
+ * constrói a malha visual (sólidos e líquidos em nós separados) e o corpo físico.
  */
 public class Chunk {
+    /** Lado da chunk, em blocos. */
     public static final int SIZE = 16;
     private final int chunkX, chunkY, chunkZ;
     private final byte[][][] vox;
@@ -31,6 +33,13 @@ public class Chunk {
 
     private RigidBodyControl rigidBody;
 
+    /**
+     * Cria uma chunk vazia (só ar).
+     *
+     * @param chunkX coordenada X da chunk (em chunks)
+     * @param chunkY coordenada Y da chunk (em chunks)
+     * @param chunkZ coordenada Z da chunk (em chunks)
+     */
     public Chunk(int chunkX, int chunkY, int chunkZ) {
         this.chunkX = chunkX;
         this.chunkY = chunkY;
@@ -41,15 +50,65 @@ public class Chunk {
         node.attachChild(liquidNode);
     }
 
+    /**
+     * Devolve o nó da cena com as malhas desta chunk.
+     *
+     * @return o nó da chunk
+     */
     public Node getNode() { return node; }
+
+    /**
+     * Lê o id de um bloco.
+     *
+     * @param x coordenada local X (0 a SIZE-1)
+     * @param y coordenada local Y (0 a SIZE-1)
+     * @param z coordenada local Z (0 a SIZE-1)
+     * @return o id do bloco (ver {@link VoxelPalette})
+     */
     public byte get(int x, int y, int z) { return vox[x][y][z]; }
+
+    /**
+     * Muda o id de um bloco (não marca a chunk como dirty).
+     *
+     * @param x coordenada local X (0 a SIZE-1)
+     * @param y coordenada local Y (0 a SIZE-1)
+     * @param z coordenada local Z (0 a SIZE-1)
+     * @param id novo id do bloco
+     */
     public void set(int x, int y, int z, byte id) { vox[x][y][z] = id; }
+
+    /**
+     * Devolve a coordenada X da chunk.
+     *
+     * @return X em chunks
+     */
     public int getChunkX() { return chunkX; }
+
+    /**
+     * Devolve a coordenada Y da chunk.
+     *
+     * @return Y em chunks
+     */
     public int getChunkY() { return chunkY; }
+
+    /**
+     * Devolve a coordenada Z da chunk.
+     *
+     * @return Z em chunks
+     */
     public int getChunkZ() { return chunkZ; }
 
+    /** Marca a chunk para reconstruir a malha. */
     public void markDirty() { dirty = true; }
+
+    /**
+     * Diz se a malha tem de ser reconstruída.
+     *
+     * @return true se a chunk mudou desde a última malha
+     */
     public boolean isDirty() { return dirty; }
+
+    /** Indica que a malha já está atualizada. */
     public void clearDirty() { dirty = false; }
 
     /** Todas as faces de uma chunk que partilham o mesmo Material vão para a mesma malha. */
@@ -63,7 +122,13 @@ public class Chunk {
         }
     }
 
-    // Build and attach mesh for this chunk
+    /**
+     * Constrói as malhas desta chunk (só as faces visíveis) e põe-nas no nó.
+     *
+     * @param assetManager para carregar os materiais
+     * @param palette tipos de bloco por id
+     * @param world mundo, para ver os blocos vizinhos noutras chunks
+     */
     public void buildMesh(AssetManager assetManager, VoxelPalette palette, VoxelWorld world) {
         solidNode.detachAllChildren();
         liquidNode.detachAllChildren();
@@ -118,7 +183,9 @@ public class Chunk {
     }
 
     /**
-     * Updates the physics control for this chunk. Call after mesh rebuild.
+     * Recria o corpo físico da chunk a partir das malhas sólidas. Chamar depois de buildMesh.
+     *
+     * @param space espaço físico (null = sem física, só malha visual)
      */
     public void updatePhysics(PhysicsSpace space) {
         removePhysics(space);
@@ -149,6 +216,8 @@ public class Chunk {
     /**
      * Remove o corpo físico desta chunk (se existir).
      * Usar o mesmo space com que a física foi criada; com null só limpa a chunk.
+     *
+     * @param space espaço físico onde o corpo foi adicionado (pode ser null)
      */
     public void removePhysics(PhysicsSpace space) {
         if (rigidBody != null) {
@@ -160,7 +229,11 @@ public class Chunk {
         }
     }
 
-    /** Liberta malhas e física ao descarregar; fica dirty para ser reconstruída se voltar a carregar. */
+    /**
+     * Liberta malhas e física ao descarregar; fica dirty para ser reconstruída se voltar a carregar.
+     *
+     * @param space espaço físico da chunk (pode ser null)
+     */
     public void unload(PhysicsSpace space) {
         removePhysics(space);
         solidNode.detachAllChildren();
