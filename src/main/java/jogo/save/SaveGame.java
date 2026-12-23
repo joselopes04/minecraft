@@ -10,6 +10,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.ObjectStreamException;
 import java.io.Serializable;
+import java.io.UTFDataFormatException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -186,7 +187,7 @@ public record SaveGame(
             throw new SaveException(rejected
                     ? "save alterado: contém uma classe não permitida"
                     : "save de uma versão incompatível do jogo", e);
-        } catch (ObjectStreamException | EOFException | ZipException e) {
+        } catch (ObjectStreamException | EOFException | ZipException | UTFDataFormatException | IllegalStateException e) {
             // ficheiro truncado ou com lixo: o disco leu bem, o conteúdo é que está estragado
             throw new SaveException("save corrompido", e);
         } catch (ClassNotFoundException | ClassCastException e) {
