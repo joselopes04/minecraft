@@ -152,7 +152,14 @@ public class MenuAppState extends BaseAppState implements ActionListener {
     /** Linhas da leaderboard comum aos mundos, da melhor para a pior (relida sempre que o painel é desenhado). */
     private static List<String> leaderboardRows() {
         List<String> rows = new ArrayList<>();
-        List<ScoreEntry> ranking = Leaderboard.load().ranking();
+        List<ScoreEntry> ranking;
+        try {
+            ranking = Leaderboard.load().ranking();
+        } catch (IOException e) {
+            System.err.println("Erro ao ler a leaderboard: " + e.getMessage());
+            rows.add("Não foi possível ler as pontuações");
+            return rows;
+        }
         for (int i = 0; i < ranking.size(); i++) {
             ScoreEntry e = ranking.get(i);
             rows.add((i + 1) + ". " + e.kills() + " zombies  (Dia " + e.day() + ", Mundo " + e.world() + ")");

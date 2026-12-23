@@ -278,7 +278,15 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
      */
     private void recordGlobalScore(int kills, int day) {
         if (kills <= 0) return;
-        Leaderboard lb = Leaderboard.load();
+        Leaderboard lb;
+        try {
+            lb = Leaderboard.load();
+        } catch (IOException e) {
+            // Gravar uma tabela lida só em parte apagava as pontuações que ficaram por ler
+            System.err.println("Leaderboard não lida (" + e.getMessage()
+                    + "): a pontuação não foi registada para não apagar o ficheiro");
+            return;
+        }
         lb.add(new ScoreEntry(kills, day, worldState.getSaveSlot()));
         try {
             lb.save();

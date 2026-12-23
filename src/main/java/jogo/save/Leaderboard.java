@@ -6,7 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -43,12 +42,17 @@ public final class Leaderboard {
         return list;
     }
 
-    public static Leaderboard load() {
+    public static Leaderboard load() throws IOException {
         return load(DEFAULT_PATH);
     }
 
-    /** Lê a tabela; um ficheiro em falta dá uma tabela vazia e as linhas inválidas são ignoradas. */
-    public static Leaderboard load(Path file) {
+    /**
+     * Lê a tabela; um ficheiro em falta dá uma tabela vazia.
+     *
+     * @throws IOException se a leitura falhar ou houver uma linha inválida: quem grava a seguir
+     *                     não deve escrever por cima, senão perdiam-se as pontuações que não foram lidas
+     */
+    public static Leaderboard load(Path file) throws IOException {
         Leaderboard lb = new Leaderboard();
         if (!Files.exists(file)) return lb;
         try (Scanner in = new Scanner(file, StandardCharsets.UTF_8)) {
@@ -59,13 +63,12 @@ public final class Leaderboard {
                 if (line.isEmpty()) continue;
                 ScoreEntry e = parse(line);
                 if (e == null) {
-                    System.err.println("Linha inválida em " + file.getFileName() + " (linha " + lineNo + "): " + line);
-                } else {
-                    lb.add(e);
+                    throw new IOException(file.getFileName() + ": linha " + lineNo + " inválida: " + line);
                 }
+                lb.add(e);
             }
-        } catch (IOException e) {
-            System.err.println("Erro ao ler " + file + ": " + e.getMessage());
+            // O Scanner não lança os erros de leitura: para como se o ficheiro tivesse acabado
+            if (in.ioException() != null) throw in.ioException();
         }
         return lb;
     }
@@ -95,6 +98,6 @@ public final class Leaderboard {
         try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(tmp, StandardCharsets.UTF_8))) {
             for (ScoreEntry e : ranking()) out.println(e.kills() + ";" + e.day() + ";" + e.world());
         }
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        SaveFiles.replace(tmp, file);
     }
 }
