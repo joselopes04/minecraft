@@ -21,7 +21,7 @@ public class FurnaceContainer extends Container {
     private transient int revision = 0;
 
     public FurnaceContainer() {
-        super(FurnaceBlockType.CONTAINER_TITLE, FurnaceBlockType.SIZE);
+        super(ContainerKind.FURNACE, FurnaceBlockType.CONTAINER_TITLE,FurnaceBlockType.SIZE);
     }
 
     /** Converte uma fornalha de um save antigo (Container simples), mantendo os itens. */

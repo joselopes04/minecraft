@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import jogo.inventory.Container;
+import jogo.inventory.ContainerKind;
 import jogo.voxel.OrePart;
 import jogo.voxel.OreType;
 import jogo.voxel.StonePart;
@@ -206,7 +207,7 @@ public class CraftingManager {
 
     /** Converte os 4 slots da grelha 2x2 do inventário para o formato 3x3 (canto superior esquerdo). */
     private static Container extract2x2Grid(Container inventory) {
-        Container tempGrid = new Container("Temp2x2", 9);
+        Container tempGrid = new Container(ContainerKind.GENERIC, "Temp2x2", 9);
         tempGrid.setItem(0, inventory.getItem(27));
         tempGrid.setItem(1, inventory.getItem(28));
         tempGrid.setItem(3, inventory.getItem(29));

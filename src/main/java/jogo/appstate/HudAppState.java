@@ -38,6 +38,7 @@ import jogo.gameobject.item.Item;
 import jogo.gameobject.item.SmeltingManager;
 import jogo.gameobject.item.ToolItem;
 import jogo.inventory.Container;
+import jogo.inventory.ContainerKind;
 import jogo.inventory.FurnaceContainer;
 import jogo.voxel.VoxelBlockType;
 import jogo.voxel.VoxelWorld;
@@ -273,15 +274,12 @@ public class HudAppState extends BaseAppState {
                 if (current == null && heldItem != null) {
                     boolean collectedAll = player.collectItem(heldItem);
                     if (!collectedAll && previous != null && previous != player.getPersonalInventory()) {
-                        if (previous.getSize() == 10) {
-                            collectedAll = previous.addItem(heldItem, 9);
-                        } else if (FurnaceBlockType.CONTAINER_TITLE.equals(previous.getTitle())
-                                && previous.getSize() == FurnaceBlockType.SIZE) {
-                            // Na fornalha, não deixa devolver o item agarrado para o slot de resultado (índice 2)
-                            collectedAll = previous.addItem(heldItem, 2);
-                        } else {
-                            collectedAll = previous.addItem(heldItem);
-                        }
+                        // Na mesa e na fornalha, não deixa devolver o item agarrado para o slot de resultado
+                        collectedAll = switch (previous.getKind()) {
+                            case CRAFTING_TABLE -> previous.addItem(heldItem, CraftingTableBlockType.RESULT_SLOT);
+                            case FURNACE -> previous.addItem(heldItem, FurnaceBlockType.RESULT_SLOT);
+                            default -> previous.addItem(heldItem);
+                        };
                     }
                     if (!collectedAll) {
                         // Sem espaço no inventário nem no contentor: mantém o contentor aberto com o
@@ -418,10 +416,10 @@ public class HudAppState extends BaseAppState {
         int slotIdx = hit.slotIndex();
         Item slotItem = targetContainer.getItem(slotIdx);
 
-        boolean isCraftingTable = CraftingTableBlockType.CONTAINER_TITLE.equals(openContainer.getTitle());
-        boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(openContainer.getTitle());
-        boolean isFurnace = FurnaceBlockType.CONTAINER_TITLE.equals(openContainer.getTitle())
-                && openContainer.getSize() == FurnaceBlockType.SIZE;
+        ContainerKind kind = openContainer.getKind();
+        boolean isCraftingTable = kind == ContainerKind.CRAFTING_TABLE;
+        boolean isPersonalInventory = kind == ContainerKind.INVENTORY;
+        boolean isFurnace = kind == ContainerKind.FURNACE;
 
         if (isCraftingTable && targetContainer == openContainer && slotIdx == CraftingTableBlockType.RESULT_SLOT) {
             handleCraftingResultClick(openContainer, slotItem, CraftingTableBlockType.RESULT_SLOT,
@@ -583,10 +581,10 @@ public class HudAppState extends BaseAppState {
         float screenH = sapp.getCamera().getHeight();
 
         int size = container.getSize();
-        boolean isCraftingTable = CraftingTableBlockType.CONTAINER_TITLE.equals(container.getTitle()) && size == 10;
-        boolean isPersonalInventory = Player.INVENTORY_TITLE.equals(container.getTitle())
-                && size == Player.PERSONAL_INV_TOTAL_SIZE;
-        boolean isFurnace = FurnaceBlockType.CONTAINER_TITLE.equals(container.getTitle()) && size == FurnaceBlockType.SIZE;
+        ContainerKind kind = container.getKind();
+        boolean isCraftingTable = kind == ContainerKind.CRAFTING_TABLE;
+        boolean isPersonalInventory = kind == ContainerKind.INVENTORY;
+        boolean isFurnace = kind == ContainerKind.FURNACE;
         int displaySize = isPersonalInventory ? Player.INV_SIZE : size;
 
         float slotSize = 44f;

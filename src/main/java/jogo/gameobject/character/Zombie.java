@@ -20,7 +20,7 @@ public class Zombie extends Enemy {
                 a -> a instanceof Villager || (a instanceof Dog && a.isTamed()));
     }
 
-    public enum Sound {
+    private enum Sound {
         NONE, GROAN, ATTACK
     }
 
@@ -50,10 +50,16 @@ public class Zombie extends Enemy {
     }
 
     // Devolve o som pendente e limpa-o, para a camada de rendering/áudio o tocar.
-    public Sound consumeSound() {
+    @Override
+    public String consumeSoundPath() {
+        if (isDead()) return null;
         Sound sound = pendingSound;
         pendingSound = Sound.NONE;
-        return sound;
+        return switch (sound) {
+            case GROAN -> "Sounds/zombie/groan.ogg";
+            case ATTACK -> "Sounds/zombie/attack.ogg";
+            default -> null;
+        };
     }
 
     @Override
