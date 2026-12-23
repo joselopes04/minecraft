@@ -8,14 +8,27 @@ import java.nio.file.Path;
  */
 public class CorruptFileException extends SaveException {
 
+    private static final long serialVersionUID = 1L;
+
     private final transient Path file;
 
+    /**
+     * Cria a exceção para uma linha inválida.
+     *
+     * @param file   ficheiro que estava a ser lido
+     * @param lineNo número da linha inválida (a contar de 1)
+     * @param line   conteúdo da linha inválida
+     */
     public CorruptFileException(Path file, int lineNo, String line) {
         super(file.getFileName() + ": linha " + lineNo + " inválida: " + line);
         this.file = file;
     }
 
-    /** @return o ficheiro corrompido */
+    /**
+     * Devolve o ficheiro onde foi encontrada a linha inválida.
+     *
+     * @return o ficheiro corrompido
+     */
     public Path getFile() {
         return file;
     }

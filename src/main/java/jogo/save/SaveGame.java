@@ -67,7 +67,14 @@ public record SaveGame(
         Files.deleteIfExists(pathFor(slot));
     }
 
-    /** @throws SaveException se não for possível escrever o mundo (inclui um campo não serializável num item) */
+    /**
+     * Grava o mundo em {@code saves/mundoN.dat}. Escreve primeiro num ficheiro temporário,
+     * por isso um fecho a meio da escrita não estraga o save anterior.
+     *
+     * @param slot número do mundo (1 a 5)
+     * @throws SaveException se não for possível escrever o mundo (inclui um campo não serializável num item)
+     * @throws IOException   se não for possível substituir o ficheiro final
+     */
     public void save(int slot) throws IOException {
         save(pathFor(slot), "não foi possível gravar o mundo " + slot);
     }
