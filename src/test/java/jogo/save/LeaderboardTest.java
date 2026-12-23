@@ -2,6 +2,7 @@ package jogo.save;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -66,16 +67,48 @@ class LeaderboardTest {
     }
 
     @Test
-    void ficheiroEmFaltaDaTabelaVazia() {
+    void ficheiroEmFaltaDaTabelaVazia() throws IOException {
         assertTrue(Leaderboard.load(dir.resolve("nao-existe.txt")).ranking().isEmpty());
     }
 
+    // Issue #114: uma linha inválida não pode ser ignorada, senão desaparecia na gravação seguinte
     @Test
-    void ignoraLinhasCorrompidas() throws IOException {
+    void linhaCorrompidaLancaExcecao() throws IOException {
         Path file = dir.resolve("highscores.txt");
-        Files.writeString(file, "7;3;2\nabc\n1;2\n-3;1;1\n4;1;5\n", StandardCharsets.UTF_8);
+        String content = "7;3;2\nabc\n4;1;5\n";
+        Files.writeString(file, content, StandardCharsets.UTF_8);
 
-        List<ScoreEntry> ranking = Leaderboard.load(file).ranking();
-        assertEquals(List.of(new ScoreEntry(7, 3, 2), new ScoreEntry(4, 1, 5)), ranking);
+        CorruptFileException e = assertThrows(CorruptFileException.class, () -> Leaderboard.load(file));
+        assertEquals(file, e.getFile());
+        assertEquals(content, Files.readString(file, StandardCharsets.UTF_8)); // o ficheiro fica intacto
+    }
+
+    // Um ficheiro corrompido vai para highscores.corrupt.txt (nada se perde) e a tabela recomeça vazia
+    @Test
+    void ficheiroCorrompidoEGuardadoAParte() throws IOException {
+        Path file = dir.resolve("highscores.txt");
+        String content = "7;3;2\nabc\n";
+        Files.writeString(file, content, StandardCharsets.UTF_8);
+
+        Path bak = Leaderboard.moveAsideCorrupt(file);
+
+        assertEquals(dir.resolve("highscores.corrupt.txt"), bak);
+        assertEquals(content, Files.readString(bak, StandardCharsets.UTF_8));
+        assertTrue(Leaderboard.load(file).ranking().isEmpty());
+    }
+
+    @Test
+    void gravarPorCimaSubstituiOFicheiro() throws IOException {
+        Path file = dir.resolve("highscores.txt");
+        Leaderboard first = new Leaderboard();
+        first.add(new ScoreEntry(5, 2, 1));
+        first.save(file);
+
+        Leaderboard second = new Leaderboard();
+        second.add(new ScoreEntry(8, 3, 2));
+        second.save(file);
+
+        assertEquals(second.ranking(), Leaderboard.load(file).ranking());
+        assertFalse(Files.exists(dir.resolve("highscores.txt.tmp")));
     }
 }

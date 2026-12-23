@@ -11,7 +11,6 @@ import java.io.Serializable;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
@@ -74,7 +73,7 @@ public record SaveGame(
                 new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(tmp))))) {
             out.writeObject(this);
         }
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        SaveFiles.replace(tmp, file);
     }
 
     // Só se aceitam classes do jogo, coleções e tipos básicos: um save alterado à mão não cria outros objetos.

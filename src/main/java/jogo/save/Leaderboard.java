@@ -43,12 +43,20 @@ public final class Leaderboard {
         return list;
     }
 
-    public static Leaderboard load() {
+    public static Leaderboard load() throws IOException {
         return load(DEFAULT_PATH);
     }
 
-    /** Lê a tabela; um ficheiro em falta dá uma tabela vazia e as linhas inválidas são ignoradas. */
-    public static Leaderboard load(Path file) {
+    /**
+     * Lê a tabela; um ficheiro em falta dá uma tabela vazia.
+     *
+     * Quem grava a seguir não deve escrever por cima de um ficheiro que falhou, senão perdiam-se
+     * as pontuações que não foram lidas.
+     *
+     * @throws CorruptFileException se houver uma linha inválida
+     * @throws IOException          se a leitura do disco falhar
+     */
+    public static Leaderboard load(Path file) throws IOException {
         Leaderboard lb = new Leaderboard();
         if (!Files.exists(file)) return lb;
         try (Scanner in = new Scanner(file, StandardCharsets.UTF_8)) {
@@ -58,16 +66,32 @@ public final class Leaderboard {
                 String line = in.nextLine().trim();
                 if (line.isEmpty()) continue;
                 ScoreEntry e = parse(line);
-                if (e == null) {
-                    System.err.println("Linha inválida em " + file.getFileName() + " (linha " + lineNo + "): " + line);
-                } else {
-                    lb.add(e);
-                }
+                if (e == null) throw new CorruptFileException(file, lineNo, line);
+                lb.add(e);
             }
-        } catch (IOException e) {
-            System.err.println("Erro ao ler " + file + ": " + e.getMessage());
+            // O Scanner não lança os erros de leitura: para como se o ficheiro tivesse acabado
+            if (in.ioException() != null) throw in.ioException();
         }
         return lb;
+    }
+
+    public static Path moveAsideCorrupt() throws IOException {
+        return moveAsideCorrupt(DEFAULT_PATH);
+    }
+
+    /**
+     * Guarda um ficheiro corrompido à parte (highscores.txt -> highscores.corrupt.txt), para a tabela
+     * poder recomeçar vazia sem se perderem as linhas antigas.
+     *
+     * @return o caminho para onde o ficheiro foi movido
+     */
+    public static Path moveAsideCorrupt(Path file) throws IOException {
+        String name = file.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String bakName = dot > 0 ? name.substring(0, dot) + ".corrupt" + name.substring(dot) : name + ".corrupt";
+        Path bak = file.resolveSibling(bakName);
+        Files.move(file, bak, StandardCopyOption.REPLACE_EXISTING);
+        return bak;
     }
 
     // "kills;dia;mundo" -> ScoreEntry, ou null se a linha estiver corrompida
@@ -95,6 +119,6 @@ public final class Leaderboard {
         try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(tmp, StandardCharsets.UTF_8))) {
             for (ScoreEntry e : ranking()) out.println(e.kills() + ";" + e.day() + ";" + e.world());
         }
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        SaveFiles.replace(tmp, file);
     }
 }

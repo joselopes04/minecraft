@@ -15,6 +15,7 @@ import jogo.gameobject.character.NpcQuery;
 import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
 import jogo.gameobject.character.ZombieVillager;
+import jogo.save.CorruptFileException;
 import jogo.save.Leaderboard;
 import jogo.save.SaveGame;
 import jogo.save.ScoreEntry;
@@ -22,6 +23,7 @@ import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -278,7 +280,27 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
      */
     private void recordGlobalScore(int kills, int day) {
         if (kills <= 0) return;
-        Leaderboard lb = Leaderboard.load();
+        Leaderboard lb;
+        try {
+            lb = Leaderboard.load();
+        } catch (CorruptFileException e) {
+            // Ficheiro corrompido: guarda-se à parte (nada se perde) e a tabela recomeça vazia
+            try {
+                Path bak = Leaderboard.moveAsideCorrupt();
+                System.err.println("Leaderboard corrompida (" + e.getMessage() + "): guardada em "
+                        + bak + "; recomeça vazia");
+                lb = new Leaderboard();
+            } catch (IOException moveFailed) {
+                System.err.println("Leaderboard corrompida e não foi possível guardá-la à parte ("
+                        + moveFailed.getMessage() + "): a pontuação não foi registada");
+                return;
+            }
+        } catch (IOException e) {
+            // Erro de disco: gravar uma tabela lida só em parte apagava as pontuações que ficaram por ler
+            System.err.println("Leaderboard não lida (" + e.getMessage()
+                    + "): a pontuação não foi registada para não apagar o ficheiro");
+            return;
+        }
         lb.add(new ScoreEntry(kills, day, worldState.getSaveSlot()));
         try {
             lb.save();
