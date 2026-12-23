@@ -158,4 +158,7 @@ public class Zombie extends Enemy {
     public String getModelPath() {
         return "Models/zombie.gltf";
     }
+
+    @Override
+    public NpcKind getKind() { return NpcKind.ZOMBIE; }
 }

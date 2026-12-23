@@ -102,4 +102,7 @@ public class Dog extends Ally {
     public String getModelPath() {
         return "Models/wolf.gltf";
     }
+
+    @Override
+    public NpcKind getKind() { return NpcKind.DOG; }
 }

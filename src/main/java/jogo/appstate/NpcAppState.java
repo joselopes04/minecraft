@@ -10,6 +10,7 @@ import jogo.gameobject.character.Ally;
 import jogo.gameobject.character.BabyZombie;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
+import jogo.gameobject.character.NpcKind;
 import jogo.gameobject.character.NpcQuery;
 import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
@@ -276,25 +277,26 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
         for (Npc npc : npcs) {
             if (npc.isDead()) continue;
             Vec3 p = npc.getPosition();
-            list.add(new SaveGame.NpcSave(npc.getClass().getName(), p.x, p.y, p.z, npc.getHealth(),
+            list.add(new SaveGame.NpcSave(npc.getKind().name(), p.x, p.y, p.z, npc.getHealth(),
                     npc instanceof Ally a && a.isTamed()));
         }
         return list;
     }
 
-    // Recria os NPCs vindos do save (saves antigos: null); todos têm construtor sem argumentos
+    // Recria os NPCs vindos do save (saves antigos: null) pela factory NpcKind, sem reflexão
     public void restoreNpcs(List<SaveGame.NpcSave> saved) {
         if (saved == null) return;
         for (SaveGame.NpcSave s : saved) {
-            try {
-                Npc npc = (Npc) Class.forName(s.type()).getDeclaredConstructor().newInstance();
-                npc.setPosition(s.x(), s.y(), s.z());
-                npc.setHealth(s.health());
-                if (npc instanceof Ally a) a.setTamed(s.tamed());
-                addNpc(npc);
-            } catch (ReflectiveOperationException | ClassCastException e) {
+            NpcKind kind = NpcKind.fromSaved(s.type());
+            if (kind == null) {
                 System.err.println("NPC do save ignorado: " + s.type());
+                continue;
             }
+            Npc npc = kind.create();
+            npc.setPosition(s.x(), s.y(), s.z());
+            npc.setHealth(s.health());
+            if (npc instanceof Ally a) a.setTamed(s.tamed());
+            addNpc(npc);
         }
     }
 

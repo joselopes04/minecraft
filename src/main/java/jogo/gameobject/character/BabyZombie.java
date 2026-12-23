@@ -28,4 +28,7 @@ public class BabyZombie extends Zombie {
         return "Models/babyZombie.gltf";
     }
 
+    @Override
+    public NpcKind getKind() { return NpcKind.BABY_ZOMBIE; }
+
 }

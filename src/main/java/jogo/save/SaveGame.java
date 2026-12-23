@@ -3,6 +3,8 @@ package jogo.save;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
+import java.io.InvalidClassException;
+import java.io.ObjectInputFilter;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
@@ -74,10 +76,21 @@ public record SaveGame(
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
     }
 
+    // Só se aceitam classes do jogo, coleções e tipos básicos: um save alterado à mão não cria outros objetos.
+    // Os arrays de primitivos (byte[] das colunas) não são afetados pelo filtro.
+    private static final String SAVE_FILTER = "maxdepth=64;jogo.**;java.util.*;java.lang.*;!*";
+
     public static SaveGame load(int slot) throws IOException {
+        return load(pathFor(slot));
+    }
+
+    static SaveGame load(Path file) throws IOException {
         try (ObjectInputStream in = new ObjectInputStream(
-                new BufferedInputStream(new GZIPInputStream(Files.newInputStream(pathFor(slot)))))) {
+                new BufferedInputStream(new GZIPInputStream(Files.newInputStream(file))))) {
+            in.setObjectInputFilter(ObjectInputFilter.Config.createFilter(SAVE_FILTER));
             return (SaveGame) in.readObject();
+        } catch (InvalidClassException e) {
+            throw new IOException("save inválido ou alterado: classe não permitida", e);
         } catch (ClassNotFoundException | ClassCastException e) {
             throw new IOException("save inválido", e);
         }
