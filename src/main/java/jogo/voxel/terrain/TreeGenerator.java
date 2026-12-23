@@ -34,8 +34,15 @@ public class TreeGenerator {
         void set(int worldX, int y, int worldZ, byte id, boolean overwriteLeaves);
     }
 
-    // Como tratar os cantos de uma camada de folhas
-    private static final int KEEP = 0, RANDOM = 1, CUT = 2;
+    /** Como tratar os cantos de uma camada de folhas. */
+    private enum LeafCorners {
+        /** Mantém os quatro cantos. */
+        KEEP,
+        /** Cada canto fica ou não, ao acaso (com o Random da árvore). */
+        RANDOM,
+        /** Tira os quatro cantos. */
+        CUT
+    }
 
     private final TerrainGenerator terrain;
     private final long seed;
@@ -118,10 +125,10 @@ public class TreeGenerator {
         int top = h + minTrunk + rnd.nextInt(3);
         byte leaves = VoxelPalette.leavesId(wood);
         trunk(s, x, z, h + 1, top, VoxelPalette.logId(wood));
-        layer(s, x, z, 2, top - 2, leaves, RANDOM, rnd);
-        layer(s, x, z, 2, top - 1, leaves, RANDOM, rnd);
-        layer(s, x, z, 1, top, leaves, RANDOM, rnd);
-        layer(s, x, z, 1, top + 1, leaves, CUT, rnd);
+        layer(s, x, z, 2, top - 2, leaves, LeafCorners.RANDOM, rnd);
+        layer(s, x, z, 2, top - 1, leaves, LeafCorners.RANDOM, rnd);
+        layer(s, x, z, 1, top, leaves, LeafCorners.RANDOM, rnd);
+        layer(s, x, z, 1, top + 1, leaves, LeafCorners.CUT, rnd);
     }
 
     // Abeto: tronco alto e cone de folhas com raio a alternar entre 1 e 2
@@ -130,11 +137,11 @@ public class TreeGenerator {
         byte leaves = VoxelPalette.SPRUCE_LEAVES_ID;
         trunk(s, x, z, h + 1, top, VoxelPalette.SPRUCE_LOG_ID);
         s.set(x, top + 1, z, leaves, false);
-        layer(s, x, z, 1, top, leaves, CUT, rnd);
+        layer(s, x, z, 1, top, leaves, LeafCorners.CUT, rnd);
         for (int y = top - 1; y >= h + 3; y--) {
             int r = ((top - y) % 2 == 1) ? 2 : 1;
             if (r == 2 && y < h + 5 && top - h > 7) r = 3; // A base das árvores maiores é mais larga
-            layer(s, x, z, r, y, leaves, CUT, rnd);
+            layer(s, x, z, r, y, leaves, LeafCorners.CUT, rnd);
         }
     }
 
@@ -143,10 +150,10 @@ public class TreeGenerator {
         int top = h + 9 + rnd.nextInt(5);
         byte leaves = VoxelPalette.JUNGLE_LEAVES_ID;
         trunk(s, x, z, h + 1, top, VoxelPalette.JUNGLE_LOG_ID);
-        layer(s, x, z, 3, top - 1, leaves, CUT, rnd);
-        layer(s, x, z, 3, top, leaves, RANDOM, rnd);
-        layer(s, x, z, 2, top + 1, leaves, RANDOM, rnd);
-        layer(s, x, z, 1, top + 2, leaves, CUT, rnd);
+        layer(s, x, z, 3, top - 1, leaves, LeafCorners.CUT, rnd);
+        layer(s, x, z, 3, top, leaves, LeafCorners.RANDOM, rnd);
+        layer(s, x, z, 2, top + 1, leaves, LeafCorners.RANDOM, rnd);
+        layer(s, x, z, 1, top + 2, leaves, LeafCorners.CUT, rnd);
     }
 
     // Acácia: tronco que se inclina na diagonal e copa achatada
@@ -164,8 +171,8 @@ public class TreeGenerator {
             x += dx; z += dz; y++;
             s.set(x, y, z, log, true);
         }
-        layer(s, x, z, 3, y + 1, leaves, CUT, rnd);
-        layer(s, x, z, 1, y + 2, leaves, KEEP, rnd);
+        layer(s, x, z, 3, y + 1, leaves, LeafCorners.CUT, rnd);
+        layer(s, x, z, 1, y + 2, leaves, LeafCorners.KEEP, rnd);
     }
 
     // Carvalho escuro: tronco 2x2 e copa larga e baixa
@@ -176,9 +183,9 @@ public class TreeGenerator {
         for (int ox = 0; ox <= 1; ox++)
             for (int oz = 0; oz <= 1; oz++)
                 trunk(s, x + ox, z + oz, h + 1, top, log);
-        rect(s, x - 2, x + 3, z - 2, z + 3, top - 1, leaves, CUT, rnd);
-        rect(s, x - 2, x + 3, z - 2, z + 3, top, leaves, RANDOM, rnd);
-        rect(s, x - 1, x + 2, z - 1, z + 2, top + 1, leaves, CUT, rnd);
+        rect(s, x - 2, x + 3, z - 2, z + 3, top - 1, leaves, LeafCorners.CUT, rnd);
+        rect(s, x - 2, x + 3, z - 2, z + 3, top, leaves, LeafCorners.RANDOM, rnd);
+        rect(s, x - 1, x + 2, z - 1, z + 2, top + 1, leaves, LeafCorners.CUT, rnd);
     }
 
     // Cacto: coluna de 1 a 3 blocos
@@ -194,15 +201,15 @@ public class TreeGenerator {
     }
 
     // Camada quadrada de folhas com raio r à volta de (x, z)
-    private void layer(BlockSink s, int x, int z, int r, int y, byte leaves, int corners, Random rnd) {
+    private void layer(BlockSink s, int x, int z, int r, int y, byte leaves, LeafCorners corners, Random rnd) {
         rect(s, x - r, x + r, z - r, z + r, y, leaves, corners, rnd);
     }
 
-    private void rect(BlockSink s, int x0, int x1, int z0, int z1, int y, byte leaves, int corners, Random rnd) {
+    private void rect(BlockSink s, int x0, int x1, int z0, int z1, int y, byte leaves, LeafCorners corners, Random rnd) {
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 boolean corner = (x == x0 || x == x1) && (z == z0 || z == z1);
-                if (corner && (corners == CUT || (corners == RANDOM && rnd.nextBoolean()))) continue;
+                if (corner && (corners == LeafCorners.CUT || (corners == LeafCorners.RANDOM && rnd.nextBoolean()))) continue;
                 s.set(x, y, z, leaves, false);
             }
         }
