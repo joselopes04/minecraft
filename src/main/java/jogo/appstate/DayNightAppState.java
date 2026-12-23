@@ -8,7 +8,7 @@ import com.jme3.renderer.ViewPort;
 import jogo.config.WorldConfig;
 import jogo.voxel.BlockLighting;
 
-import static jogo.config.WorldConfig.DayNight.SKY_DAY;
+import static jogo.config.WorldConfig.DayNight.*;   // SKY_DAY_R, SKY_DAY_G, SKY_DAY_B
 
 // Ciclo de dia e noite: controla a luminosidade e a dificuldade 
 public class DayNightAppState extends BaseAppState {
@@ -56,7 +56,7 @@ public class DayNightAppState extends BaseAppState {
         BlockLighting.setBrightness(brightness);
         if (viewPort != null) {
             viewPort.setBackgroundColor(
-                    new ColorRGBA(SKY_DAY.r * brightness, SKY_DAY.g * brightness, SKY_DAY.b * brightness, 1f));
+                    new ColorRGBA(SKY_DAY_R * brightness, SKY_DAY_G * brightness, SKY_DAY_B * brightness, 1f));
         }
         RenderAppState render = getState(RenderAppState.class);
         if (render != null)

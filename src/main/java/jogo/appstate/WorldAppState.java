@@ -1,10 +1,10 @@
 package jogo.appstate;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
@@ -15,6 +15,7 @@ import com.jme3.collision.CollisionResults;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.Quaternion;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
@@ -23,6 +24,7 @@ import com.jme3.scene.Spatial;
 
 import jogo.config.WorldConfig;
 import jogo.engine.RenderIndex;
+import jogo.framework.math.Vec3;
 import jogo.gameobject.GameObject;
 import jogo.gameobject.character.Ally;
 import jogo.gameobject.character.Npc;
@@ -58,8 +60,9 @@ public class WorldAppState extends BaseAppState {
     private AmbientLight ambient;
     private DirectionalLight sun;
 
-    // Itens dropados no chão
-    private final List<DroppedItem> droppedItems = new ArrayList<>();
+    // Itens largados no chão e o seu visual (o DroppedItem não conhece o jME)
+    private final Map<DroppedItem, Spatial> droppedItems = new LinkedHashMap<>();
+    private final Quaternion dropRotation = new Quaternion(); // reutilizado para rodar os visuais
     private DropVisualFactory dropVisuals;
 
     // Temporizador para queimar itens na lava em sequência
@@ -355,18 +358,23 @@ public class WorldAppState extends BaseAppState {
         Spatial visual = dropVisuals.create(item);
         visual.setLocalTranslation(pos);
         dropsNode.attachChild(visual);
-        droppedItems.add(new DroppedItem(item, visual, initialVelocity));
+        DroppedItem drop = new DroppedItem(item, new Vec3(pos.x, pos.y, pos.z),
+                new Vec3(initialVelocity.x, initialVelocity.y, initialVelocity.z));
+        droppedItems.put(drop, visual);
     }
 
     private void updateDroppedItems(float tpf) {
         if (droppedItems.isEmpty() || playerAppState == null || playerAppState.getPlayer() == null) return;
         Player player = playerAppState.getPlayer();
-        Vector3f playerPos = playerAppState.getPosition().add(0f, 0.9f, 0f);
+        Vector3f pp = playerAppState.getPosition();
+        Vec3 playerPos = new Vec3(pp.x, pp.y + 0.9f, pp.z);
 
-        Iterator<DroppedItem> it = droppedItems.iterator();
+        Iterator<Map.Entry<DroppedItem, Spatial>> it = droppedItems.entrySet().iterator();
         while (it.hasNext()) {
-            DroppedItem drop = it.next();
-            Vector3f p = drop.getPosition();
+            Map.Entry<DroppedItem, Spatial> entry = it.next();
+            DroppedItem drop = entry.getKey();
+            Spatial visual = entry.getValue();
+            Vec3 p = drop.getPosition();
             int bx = (int) Math.floor(p.x);
             int by = (int) Math.floor(p.y - 0.3f);
             int bz = (int) Math.floor(p.z);
@@ -374,9 +382,13 @@ public class WorldAppState extends BaseAppState {
 
             drop.update(tpf, groundY);
 
-            if (drop.canPickup() && drop.getPosition().distance(playerPos) <= 1.5f) {
+            // Copia o estado do item de jogo para o visual
+            visual.setLocalTranslation(p.x, p.y, p.z);
+            visual.setLocalRotation(dropRotation.fromAngles(0f, drop.getYaw(), 0f));
+
+            if (drop.canPickup() && p.distSq(playerPos) <= 1.5f * 1.5f) {
                 if (player.collectItem(drop.getItem())) {
-                    drop.getSpatial().removeFromParent();
+                    visual.removeFromParent();
                     it.remove();
                 }
             }
