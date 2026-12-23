@@ -14,17 +14,5 @@ public enum ContainerKind {
     /** Fornalha (entrada, combustível e resultado). */
     FURNACE,
     /** Outro contentor, sem comportamento próprio. */
-    GENERIC;
-
-    /** Só para saves antigos, que não guardavam o tipo: deduz-o do título original. */
-    static ContainerKind fromLegacyTitle(String title) {
-        if (title == null) return GENERIC;
-        return switch (title) {
-            case "Inventário" -> INVENTORY;
-            case "Baú" -> CHEST;
-            case "Mesa de Crafting" -> CRAFTING_TABLE;
-            case "Fornalha" -> FURNACE;
-            default -> GENERIC;
-        };
-    }
+    GENERIC
 }

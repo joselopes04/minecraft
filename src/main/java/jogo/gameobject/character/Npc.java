@@ -123,6 +123,45 @@ public abstract class Npc extends Character {
     }
 
     /**
+     * Diz se consegue atacar corpo a corpo outra personagem: está ao alcance na horizontal,
+     * a uma altura parecida e sem blocos sólidos pelo meio.
+     *
+     * @param other    a vítima
+     * @param distance distância horizontal até ela (de {@link #distanceXZ})
+     * @param range    alcance do ataque
+     * @param world    mundo, para saber onde há blocos sólidos
+     * @return {@code true} se o ataque pode acertar
+     */
+    protected boolean canReach(Character other, float distance, float range, WorldQuery world) {
+        if (distance > range) return false;
+        if (Math.abs(other.getPosition().y - position.y) > ATTACK_MAX_HEIGHT_DIFF) return false;
+        return hasLineOfSight(other, world);
+    }
+
+    /**
+     * Diz se não há blocos sólidos entre os olhos deste NPC e os da outra personagem.
+     *
+     * @param other a outra personagem
+     * @param world mundo, para saber onde há blocos sólidos
+     * @return {@code true} se a linha entre os dois estiver livre
+     */
+    protected boolean hasLineOfSight(Character other, WorldQuery world) {
+        Vec3 to = other.getPosition();
+        float x0 = position.x, y0 = position.y + NPC_EYE_HEIGHT, z0 = position.z;
+        float dx = to.x - x0, dy = (to.y + NPC_EYE_HEIGHT) - y0, dz = to.z - z0;
+        float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        int steps = Math.max(1, (int) Math.ceil(length / LINE_OF_SIGHT_STEP));
+        for (int i = 1; i < steps; i++) {
+            float t = (float) i / steps;
+            int bx = (int) Math.floor(x0 + dx * t);
+            int by = (int) Math.floor(y0 + dy * t);
+            int bz = (int) Math.floor(z0 + dz * t);
+            if (world.isSolid(bx, by, bz)) return false;
+        }
+        return true;
+    }
+
+    /**
      * Dá um passo em linha reta na direção do alvo, sem o ultrapassar.
      *
      * @param target personagem a perseguir

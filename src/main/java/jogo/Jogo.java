@@ -1,6 +1,5 @@
 package jogo;
 
-import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -117,15 +116,13 @@ public class Jogo extends SimpleApplication {
             for (int i = 0; i < player.getHotbar().getSize(); i++) player.getHotbar().setItem(i, save.hotbar().getItem(i));
             for (int i = 0; i < player.getPersonalInventory().getSize(); i++) player.getPersonalInventory().setItem(i, save.inventory().getItem(i));
             player.setSelectedSlot(save.selectedSlot());
-            if (save.health() > 0) player.setHealth(save.health()); // repõe a vida guardada (0 = save antigo, vida cheia)
+            if (save.health() > 0) player.setHealth(save.health()); // vida inválida (0 ou menos) → começa com vida cheia
             playerAppState.setLoadedState(new Vector3f(save.x(), save.y(), save.z()), save.yaw(), save.pitch());
         }
         stateManager.attach(playerAppState);
         NpcAppState npcAppState = new NpcAppState(registry, playerAppState, world);
         if (save != null) {
-            npcAppState.getScores().setWorldTop(save.topKills() != null
-                    ? save.topKills()
-                    : List.of(save.bestZombieKills())); // save antigo: o recorde é a primeira pontuação
+            npcAppState.getScores().setWorldTop(save.topKills());
             npcAppState.getScores().setCurrentKills(save.zombieKills()); // repõe a contagem atual
             npcAppState.restoreNpcs(save.npcs()); // recria os NPCs (incluindo os aliados domesticados)
         }

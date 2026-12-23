@@ -1,7 +1,5 @@
 package jogo.inventory;
 
-import java.io.IOException;
-import java.io.ObjectInputStream;
 import java.util.Arrays;
 
 import jogo.gameobject.item.Item;
@@ -18,8 +16,8 @@ public class Container implements java.io.Serializable {
     private final String title;
     /** Os slots (null = vazio). */
     private final Item[] slots;
-    /** Tipo do contentor. Não é final: nos saves antigos é preenchido em readObject. */
-    private ContainerKind kind;
+    /** Tipo do contentor. */
+    private final ContainerKind kind;
 
     /**
      * Cria um novo contentor com um tipo, um título e número de slots definido.
@@ -32,18 +30,6 @@ public class Container implements java.io.Serializable {
         this.kind = kind != null ? kind : ContainerKind.GENERIC;
         this.title = title != null ? title : "Inventário";
         this.slots = new Item[Math.max(1, size)];
-    }
-
-    /**
-     * Saves antigos não têm o campo kind: deduz-se do título uma única vez, ao carregar.
-     *
-     * @param in stream de onde se lê o contentor
-     * @throws IOException se a leitura falhar
-     * @throws ClassNotFoundException se uma classe gravada já não existir
-     */
-    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
-        in.defaultReadObject();
-        if (kind == null) kind = ContainerKind.fromLegacyTitle(title);
     }
 
     /**

@@ -29,20 +29,6 @@ public class FurnaceContainer extends Container {
     }
 
     /**
-     * Converte uma fornalha de um save antigo (Container simples), mantendo os itens.
-     *
-     * @param old o contentor antigo
-     * @return nova fornalha com os mesmos itens
-     */
-    public static FurnaceContainer from(Container old) {
-        FurnaceContainer furnace = new FurnaceContainer();
-        for (int i = 0; i < furnace.getSize(); i++) {
-            furnace.setItem(i, old.getItem(i));
-        }
-        return furnace;
-    }
-
-    /**
      * Avança a combustão e a fundição.
      *
      * @param tpf tempo desde o último frame, em segundos

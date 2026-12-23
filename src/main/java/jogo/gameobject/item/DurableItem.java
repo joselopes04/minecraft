@@ -57,13 +57,4 @@ public abstract class DurableItem extends Item implements Durable {
         durability = Math.max(0, durability - amount);
         return durability == 0;
     }
-
-    /**
-     * Diz se o item já partiu.
-     *
-     * @return true se a durabilidade chegou a 0
-     */
-    public boolean isBroken() {
-        return durability <= 0;
-    }
 }

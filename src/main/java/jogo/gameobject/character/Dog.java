@@ -48,8 +48,9 @@ public class Dog extends Ally {
         if (updateKnockback(timePerFrame, world)) return;
 
         float dist = distanceXZ(target);
-        if (!melee.inRange(dist)) {
-            chase(target, dist, CHASE_SPEED, timePerFrame, world);
+        boolean reachable = canReach(target, dist, melee.getRange(), world);
+        if (!reachable) {
+            if (dist > 0f) chase(target, dist, CHASE_SPEED, timePerFrame, world);
             return;
         }
 

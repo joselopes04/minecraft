@@ -110,7 +110,7 @@ public class DayNightAppState extends BaseAppState {
     }
 
     /**
-     * Repõe o dia e o momento do ciclo vindos do save (saves antigos: dia 0 → dia 1).
+     * Repõe o dia e o momento do ciclo vindos do save (dia inválido, 0 ou menos → dia 1).
      *
      * @param savedDay dia guardado
      * @param savedTime segundos dentro do ciclo guardados
@@ -127,15 +127,6 @@ public class DayNightAppState extends BaseAppState {
      */
     public boolean isNight() {
         return night;
-    }
-
-    /**
-     * Devolve a luminosidade atual.
-     *
-     * @return valor entre a luminosidade mínima e 1
-     */
-    public float getBrightness() {
-        return brightness;
     }
 
     @Override

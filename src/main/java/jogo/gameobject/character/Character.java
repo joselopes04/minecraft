@@ -159,18 +159,6 @@ public abstract class Character extends GameObject {
     }
 
     /**
-     * Knockback para longe de quem atacou.
-     *
-     * @param fromX x de quem atacou
-     * @param fromZ z de quem atacou
-     * @param horizontalForce velocidade horizontal do empurrão (m/s)
-     * @param verticalForce velocidade vertical do empurrão (m/s)
-     */
-    public void knockbackFrom(float fromX, float fromZ, float horizontalForce, float verticalForce) {
-        applyKnockback(position.x - fromX, position.z - fromZ, horizontalForce, verticalForce);
-    }
-
-    /**
      * Lê e limpa o pedido de knockback pendente.
      *
      * @return true uma vez por pedido (a física aplica então o empurrão)

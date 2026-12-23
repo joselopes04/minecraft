@@ -80,7 +80,7 @@ class SaveGameLoadTest {
         return new SaveGame(42L, columns, containers,
                 new Container(ContainerKind.GENERIC, "Hotbar", 9),
                 new Container(ContainerKind.INVENTORY, "Inventário", 27),
-                0, 1, 2, 3, 0, 0, 5, List.of(5, 3), 20, 2, 0.5f, 1, npcs, drops);
+                0, 1, 2, 3, 0, 0, List.of(5, 3), 20, 2, 0.5f, 1, npcs, drops);
     }
 
     // Ida e volta pelo código real de gravação (issue #83)

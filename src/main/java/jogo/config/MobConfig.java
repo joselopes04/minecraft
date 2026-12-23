@@ -22,6 +22,12 @@ public final class MobConfig {
         public static final float MIN_WANDER_WAIT = 2.0f;
         /** Espera máxima (segundos) entre dois passeios. */
         public static final float MAX_WANDER_WAIT = 5.0f;
+        /** Diferença de altura máxima (m) entre os pés do atacante e os da vítima para o ataque corpo a corpo acertar. */
+        public static final float ATTACK_MAX_HEIGHT_DIFF = 1.5f;
+        /** Altura dos olhos de um NPC acima dos pés (m), usada na linha de vista. */
+        public static final float NPC_EYE_HEIGHT = 1.5f;
+        /** Passo (m) com que a linha de vista é percorrida. */
+        public static final float LINE_OF_SIGHT_STEP = 0.25f;
     }
 
     /** Parâmetros comuns a todos os inimigos. */

@@ -138,7 +138,7 @@ public final class ScoreTracker {
     }
 
     /**
-     * Repõe a fila vinda do save do mundo (saves antigos: null).
+     * Repõe a fila vinda do save do mundo (null → fila vazia).
      *
      * @param scores pontuações guardadas, ou null
      */

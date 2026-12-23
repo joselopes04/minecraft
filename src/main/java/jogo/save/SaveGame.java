@@ -42,14 +42,13 @@ import jogo.voxel.ChunkPos;
  * @param z               posição z do jogador
  * @param yaw             rotação horizontal da câmara
  * @param pitch           rotação vertical da câmara
- * @param bestZombieKills recorde (usado ao carregar saves anteriores a topKills)
- * @param topKills        fila das melhores pontuações (saves antigos: null)
- * @param health          vida do jogador (saves antigos: 0 = vida cheia)
- * @param day             dia atual do ciclo dia/noite (saves antigos: 0)
- * @param dayTime         hora do dia (saves antigos: 0)
- * @param zombieKills     zombies mortos na ronda atual (saves antigos: 0)
- * @param npcs            NPCs vivos (saves antigos: null)
- * @param drops           itens no chão (saves antigos: null)
+ * @param topKills        fila das melhores pontuações (null → fila vazia)
+ * @param health          vida do jogador (0 ou menos → vida cheia)
+ * @param day             dia atual do ciclo dia/noite
+ * @param dayTime         hora do dia
+ * @param zombieKills     zombies mortos na ronda atual
+ * @param npcs            NPCs vivos (null → nenhum)
+ * @param drops           itens no chão (null → nenhum)
  */
 public record SaveGame(
         long seed,
@@ -59,7 +58,6 @@ public record SaveGame(
         Container inventory,
         int selectedSlot,
         float x, float y, float z, float yaw, float pitch,
-        int bestZombieKills,
         List<Integer> topKills,
         int health,
         int day, float dayTime, int zombieKills,
@@ -81,7 +79,6 @@ public record SaveGame(
 
     /**
      * O essencial de cada item no chão.
-     * age: os records leem-se pelo nome dos campos, por isso nos saves antigos (sem age) vem 0.
      *
      * @param item o item (com a quantidade)
      * @param x    posição x
