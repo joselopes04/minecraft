@@ -7,10 +7,12 @@ package jogo.gameobject.item;
  */
 public class InvalidRecipeException extends IllegalArgumentException {
 
+    private static final long serialVersionUID = 1L;
+
     /**
-     * Cria a exceção.
+     * Cria a exceção com a descrição do erro na receita.
      *
-     * @param message o que está mal na receita
+     * @param message o que está mal na receita (ex.: "A receita não tem resultado.")
      */
     public InvalidRecipeException(String message) {
         super(message);

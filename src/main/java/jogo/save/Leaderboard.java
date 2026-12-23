@@ -35,9 +35,9 @@ public final class Leaderboard {
     public Leaderboard() {}
 
     /**
-     * Junta uma pontuação; se passar do máximo, sai a pior. Pontuações de 0 são ignoradas.
+     * Junta uma pontuação; se passar do máximo, sai a pior.
      *
-     * @param e pontuação a juntar (ignorada se for null)
+     * @param e pontuação a juntar (ignorada se for null ou tiver 0 kills)
      */
     public void add(ScoreEntry e) {
         if (e == null || e.kills() <= 0) return;
@@ -46,7 +46,7 @@ public final class Leaderboard {
     }
 
     /**
-     * Ordena as pontuações (percorrer a fila não dá ordem).
+     * Devolve a tabela ordenada (percorrer a fila diretamente não dá ordem).
      *
      * @return as pontuações da melhor para a pior
      */
@@ -57,7 +57,7 @@ public final class Leaderboard {
     }
 
     /**
-     * Lê a tabela do ficheiro do jogo ({@link #DEFAULT_PATH}).
+     * Igual a {@link #load(Path)} com {@link #DEFAULT_PATH}.
      *
      * @return a tabela lida (vazia se o ficheiro não existir)
      * @throws CorruptFileException se houver uma linha inválida
@@ -73,8 +73,8 @@ public final class Leaderboard {
      * Quem grava a seguir não deve escrever por cima de um ficheiro que falhou, senão perdiam-se
      * as pontuações que não foram lidas.
      *
-     * @param file ficheiro a ler
-     * @return a tabela lida
+     * @param file ficheiro da leaderboard
+     * @return a tabela lida (vazia se o ficheiro não existir)
      * @throws CorruptFileException se houver uma linha inválida
      * @throws IOException          se a leitura do disco falhar
      */
@@ -98,10 +98,10 @@ public final class Leaderboard {
     }
 
     /**
-     * Guarda à parte o ficheiro do jogo ({@link #DEFAULT_PATH}) quando está corrompido.
+     * Igual a {@link #moveAsideCorrupt(Path)} com {@link #DEFAULT_PATH}.
      *
      * @return o caminho para onde o ficheiro foi movido
-     * @throws IOException se não for possível mover o ficheiro
+     * @throws IOException se não for possível movê-lo
      */
     public static Path moveAsideCorrupt() throws IOException {
         return moveAsideCorrupt(DEFAULT_PATH);
@@ -113,7 +113,7 @@ public final class Leaderboard {
      *
      * @param file ficheiro corrompido
      * @return o caminho para onde o ficheiro foi movido
-     * @throws IOException se não for possível mover o ficheiro
+     * @throws IOException se não for possível movê-lo
      */
     public static Path moveAsideCorrupt(Path file) throws IOException {
         String name = file.getFileName().toString();
@@ -139,7 +139,7 @@ public final class Leaderboard {
     }
 
     /**
-     * Grava a tabela no ficheiro do jogo ({@link #DEFAULT_PATH}).
+     * Igual a {@link #save(Path)} com {@link #DEFAULT_PATH}.
      *
      * @throws IOException se a escrita falhar
      */
@@ -150,7 +150,7 @@ public final class Leaderboard {
     /**
      * Grava a tabela; escreve primeiro num temporário, para um fecho a meio não cortar o ficheiro.
      *
-     * @param file ficheiro onde gravar
+     * @param file ficheiro de destino
      * @throws IOException se a escrita falhar
      */
     public void save(Path file) throws IOException {

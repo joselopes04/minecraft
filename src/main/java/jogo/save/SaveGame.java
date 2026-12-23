@@ -125,14 +125,23 @@ public record SaveGame(
     }
 
     /**
-     * Grava este mundo em disco, primeiro num ficheiro temporário e depois por cima do antigo.
+     * Grava o mundo em {@code saves/mundoN.dat}. Escreve primeiro num ficheiro temporário,
+     * por isso um fecho a meio da escrita não estraga o save anterior.
      *
-     * @param slot número do mundo
+     * @param slot número do mundo (1 a 5)
      * @throws SaveException se não for possível escrever o mundo (inclui um campo não serializável num item)
-     * @throws IOException   se não for possível criar a pasta ou substituir o ficheiro antigo
+     * @throws IOException   se não for possível criar a pasta ou substituir o ficheiro final
      */
     public void save(int slot) throws IOException {
-        Path file = pathFor(slot);
+        save(pathFor(slot), "não foi possível gravar o mundo " + slot);
+    }
+
+    /** Grava num ficheiro concreto (usado pelos testes, como {@link #load(Path)}). */
+    void save(Path file) throws IOException {
+        save(file, "não foi possível gravar " + file);
+    }
+
+    private void save(Path file, String errorMessage) throws IOException {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.createDirectories(file.getParent());
         // escreve primeiro num ficheiro temporário: se o jogo fechar a meio, o save antigo fica intacto
@@ -140,7 +149,7 @@ public record SaveGame(
                 new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(tmp))))) {
             out.writeObject(this);
         } catch (IOException e) {
-            throw new SaveException("não foi possível gravar o mundo " + slot, e);
+            throw new SaveException(errorMessage, e);
         }
         SaveFiles.replace(tmp, file);
     }

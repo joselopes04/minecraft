@@ -10,20 +10,22 @@ import java.io.IOException;
  */
 public class SaveException extends IOException {
 
+    private static final long serialVersionUID = 1L;
+
     /**
      * Cria a exceção só com a mensagem.
      *
-     * @param message descrição do problema
+     * @param message descrição do problema, mostrada ao jogador
      */
     public SaveException(String message) {
         super(message);
     }
 
     /**
-     * Cria a exceção com a mensagem e a exceção original.
+     * Cria a exceção com a mensagem e a causa original.
      *
-     * @param message descrição do problema
-     * @param cause   exceção que o provocou
+     * @param message descrição do problema, mostrada ao jogador
+     * @param cause   exceção que originou o problema (ex.: {@code ZipException}, {@code EOFException})
      */
     public SaveException(String message, Throwable cause) {
         super(message, cause);

@@ -2,7 +2,9 @@ package jogo.appstate;
 
 import com.jme3.app.Application;
 import com.jme3.app.state.BaseAppState;
+import com.jme3.asset.AssetLoadException;
 import com.jme3.asset.AssetManager;
+import com.jme3.asset.AssetNotFoundException;
 import com.jme3.audio.AudioData;
 import com.jme3.audio.AudioNode;
 import com.jme3.light.AmbientLight;
@@ -159,7 +161,7 @@ public class RenderAppState extends BaseAppState {
                 a.setLooping(false);
                 gameNode.attachChild(a);
                 return a;
-            } catch (Exception e) {
+            } catch (AssetNotFoundException | AssetLoadException e) {
                 System.out.println("Could not load sound (" + p + "): " + e.getMessage());
                 return null;
             }
@@ -211,7 +213,7 @@ public class RenderAppState extends BaseAppState {
             Node holder = new Node(obj.getName());
             holder.attachChild(model);
             return holder;
-        } catch (Exception e) {
+        } catch (AssetNotFoundException | AssetLoadException e) {
             System.out.println("Could not load " + modelPath + ", using fallback: " + e.getMessage());
             Geometry g = new Geometry(obj.getName(), new Box(0.30f, 0.90f, 0.30f));
             g.setMaterial(colored(new ColorRGBA(0.60f, 0.60f, 0.60f, 1f)));

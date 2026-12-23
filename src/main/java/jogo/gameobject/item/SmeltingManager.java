@@ -16,7 +16,7 @@ import static jogo.config.WorldConfig.Crafting.SMELT_TIME_SECONDS;
 
 /**
  * Gere as receitas de fusão (Input -&gt; Result) e a duração dos combustíveis da Fornalha.
- * Reutiliza a mesma lógica de {@code Predicate<Item>} usada em CraftingRecipe.
+ * Reutiliza a mesma lógica de {@code Predicate<Item>} usada em {@link CraftingRecipe}.
  */
 public class SmeltingManager {
 
