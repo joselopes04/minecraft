@@ -15,7 +15,7 @@ class PlayerInventoryLayoutTest {
         assertEquals(INV_SIZE, CRAFT_GRID_START);                       // a grelha vem logo a seguir ao inventário
         assertEquals(CRAFT_RESULT_SLOT, CRAFT_GRID_START + CRAFT_GRID_SIZE);
         assertEquals(ARMOR_SLOT_START, CRAFT_RESULT_SLOT + 1);
-        assertEquals(PERSONAL_INV_TOTAL_SIZE, ARMOR_SLOT_START + 4);
+        assertEquals(PERSONAL_INV_TOTAL_SIZE, ARMOR_SLOT_START + ARMOR_SLOT_COUNT);
         assertEquals(PERSONAL_INV_TOTAL_SIZE, BOOTS_SLOT + 1);
     }
 
@@ -25,6 +25,7 @@ class PlayerInventoryLayoutTest {
         assertEquals(HELMET_SLOT + 1, CHESTPLATE_SLOT);
         assertEquals(CHESTPLATE_SLOT + 1, LEGGINGS_SLOT);
         assertEquals(LEGGINGS_SLOT + 1, BOOTS_SLOT);
+        assertEquals(ARMOR_SLOT_START + ARMOR_SLOT_COUNT - 1, BOOTS_SLOT); // as botas são o último slot de armadura
     }
 
     @Test
