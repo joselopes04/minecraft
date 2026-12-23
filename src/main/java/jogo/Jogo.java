@@ -54,10 +54,10 @@ public class Jogo extends SimpleApplication {
         boolean isMac = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("mac");
         app.setShowSettings(!isMac);
         AppSettings settings = new AppSettings(true);
-        settings.setTitle("Test");
+        settings.setTitle("IscteCraft");
         settings.setWidth(1280);
         settings.setHeight(720);
-        settings.setGammaCorrection(false); // enable sRGB gamma-correct rendering
+        settings.setGammaCorrection(false); // sem correção gama sRGB (as texturas foram pensadas para isto)
         settings.setVSync(false);
         app.setSettings(settings);
         app.start();

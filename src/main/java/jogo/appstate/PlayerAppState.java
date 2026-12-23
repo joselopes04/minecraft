@@ -181,10 +181,10 @@ public class PlayerAppState extends BaseAppState {
         // BetterCharacterControl(radius, height, mass)
         characterControl = new PlayerCharacterControl(PLAYER_HALF_WIDTH, PLAYER_HEIGHT, PLAYER_MASS); // caixa 0.6 x 1.8 x 0.6 (como o Minecraft)
         characterControl.setJumpForce(JUMP_IMPULSE_GROUND);
-        characterControl.getRigidBody().setFriction(0f); // ADICIONADO: sem atrito, o jogador não fica colado às paredes dos blocos
+        characterControl.getRigidBody().setFriction(0f); // sem atrito, o jogador não fica colado às paredes dos blocos
         playerNode.addControl(characterControl);
         physicsSpace.add(characterControl);
-        characterControl.setGravity(gravity(false)); // ALTERADO: usa GRAVITY_GROUND_Y (-28) em vez de -20, para ser igual à gravidade ao sair da água
+        characterControl.setGravity(gravity(false)); // usa GRAVITY_GROUND_Y (-28), a mesma gravidade de quando sai da água
 
         if (loadedPosition != null) {
             characterControl.warp(loadedPosition);
@@ -463,7 +463,7 @@ public class PlayerAppState extends BaseAppState {
         if (characterControl != null) {
             physicsSpace.remove(characterControl);
             physicsSpace.add(characterControl);
-            characterControl.setGravity(gravity(wasInWater)); // ADICIONADO: ao re-adicionar, o corpo herdava a gravidade do PhysicsSpace (-9.81) e o salto ficava "lunar"; repõe a gravidade do jogador
+            characterControl.setGravity(gravity(wasInWater)); // ao re-adicionar, o corpo herda a gravidade do PhysicsSpace (-9.81) e o salto ficaria "lunar"; repõe a gravidade do jogador
         }
     }
 }
