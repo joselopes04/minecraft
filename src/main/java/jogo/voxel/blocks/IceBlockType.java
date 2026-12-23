@@ -1,7 +1,8 @@
 package jogo.voxel.blocks;
 
-import jogo.gameobject.item.IceItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
 import jogo.voxel.VoxelBlockType;
 
 /** Bloco de gelo: sólido e opaco (não se vê através dele). */
@@ -13,6 +14,6 @@ public class IceBlockType extends VoxelBlockType {
     /** Ao partir gelo, o jogador recebe um item de gelo. */
     @Override
     public Item createDrop() {
-        return new IceItem();
+        return new SimpleItem(SimpleItemType.ICE);
     }
 }

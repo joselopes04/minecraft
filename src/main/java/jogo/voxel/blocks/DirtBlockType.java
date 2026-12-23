@@ -1,10 +1,11 @@
 package jogo.voxel.blocks;
 
 import jogo.config.BlockConfig;
-import jogo.voxel.VoxelBlockType;
-import jogo.gameobject.item.DirtItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
 import jogo.gameobject.item.ToolType;
+import jogo.voxel.VoxelBlockType;
 
 public class DirtBlockType extends VoxelBlockType {
     public DirtBlockType() {
@@ -14,7 +15,7 @@ public class DirtBlockType extends VoxelBlockType {
     /** Ao partir terra, o jogador recebe um item de terra. */
     @Override
     public Item createDrop() {
-        return new DirtItem();
+        return new SimpleItem(SimpleItemType.DIRT);
     }
 
     @Override

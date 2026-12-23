@@ -39,7 +39,7 @@ public class CraftingManager {
                 planks, planks, null,
                 null,   null,   null
             ),
-            CraftingTableItem::new,
+            () -> new SimpleItem(SimpleItemType.CRAFTING_TABLE),
             1
         ));
 
@@ -50,7 +50,7 @@ public class CraftingManager {
                 planks, null,   planks,
                 planks, planks, planks
             ),
-            ChestItem::new,
+            () -> new SimpleItem(SimpleItemType.CHEST),
             1
         ));
 
@@ -61,16 +61,16 @@ public class CraftingManager {
                 "stone", null, "stone",
                 "stone", "stone", "stone"
             },
-            FurnaceItem::new,
+            () -> new SimpleItem(SimpleItemType.FURNACE),
             1
         ));
 
         // Blocos de minérios (9 recursos -> 1 bloco)
-        addOreBlockRecipes("diamond", OreType.DIAMOND, DiamondItem::new);
-        addOreBlockRecipes("iron_ingot", OreType.IRON, IronIngotItem::new);
-        addOreBlockRecipes("emerald", OreType.EMERALD, EmeraldItem::new);
-        addOreBlockRecipes("gold_ingot", OreType.GOLD, GoldIngotItem::new);
-        addOreBlockRecipes("coal", OreType.COAL, CoalItem::new);
+        addOreBlockRecipes(SimpleItemType.DIAMOND, OreType.DIAMOND);
+        addOreBlockRecipes(SimpleItemType.IRON_INGOT, OreType.IRON);
+        addOreBlockRecipes(SimpleItemType.EMERALD, OreType.EMERALD);
+        addOreBlockRecipes(SimpleItemType.GOLD_INGOT, OreType.GOLD);
+        addOreBlockRecipes(SimpleItemType.COAL, OreType.COAL);
 
         // Receita 4: 1 Tronco de Madeira -> 4 Tábuas de Madeira (da mesma madeira)
         // Percorre todos os WoodType para gerar automaticamente uma receita única por tipo de tronco.
@@ -96,7 +96,7 @@ public class CraftingManager {
                 planks, null, null,
                 null,   null, null
             ),
-            StickItem::new,
+            () -> new SimpleItem(SimpleItemType.STICK),
             4
         ));
 
@@ -186,7 +186,8 @@ public class CraftingManager {
     }
 
     /** Adiciona as receitas para blocos de minérios (9 recursos -> 1 bloco) e inversa (1 bloco -> 9 recursos). */
-    private static void addOreBlockRecipes(String itemName, OreType ore, Supplier<Item> singleItemFactory) {
+    private static void addOreBlockRecipes(SimpleItemType resource, OreType ore) {
+        String itemName = resource.itemName();
         RECIPES.add(new CraftingRecipe(
             new String[] {
                 itemName, itemName, itemName,
@@ -203,7 +204,7 @@ public class CraftingManager {
                 null,      null, null,
                 null,      null, null
             ),
-            singleItemFactory,
+            () -> new SimpleItem(resource),
             9,
             true
         ));

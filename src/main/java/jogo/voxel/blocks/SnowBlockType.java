@@ -2,7 +2,8 @@ package jogo.voxel.blocks;
 
 import jogo.config.BlockConfig;
 import jogo.gameobject.item.Item;
-import jogo.gameobject.item.SnowItem;
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
 import jogo.gameobject.item.ToolType;
 import jogo.voxel.VoxelBlockType;
 
@@ -15,7 +16,7 @@ public class SnowBlockType extends VoxelBlockType {
     /** Ao partir neve, o jogador recebe um item de neve. */
     @Override
     public Item createDrop() {
-        return new SnowItem();
+        return new SimpleItem(SimpleItemType.SNOW);
     }
 
     @Override

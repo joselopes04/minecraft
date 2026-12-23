@@ -1,8 +1,9 @@
 package jogo.voxel;
 
 import jogo.config.BlockConfig;
-import jogo.gameobject.item.DirtItem;
 import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
 import jogo.gameobject.item.ToolType;
 
 /**
@@ -52,7 +53,7 @@ public enum GrassType implements BlockFamily<GrassPart> {
 
     /** Ao partir qualquer relva, o jogador recebe terra. */
     @Override
-    public Item createDrop(GrassPart part) { return new DirtItem(); }
+    public Item createDrop(GrassPart part) { return new SimpleItem(SimpleItemType.DIRT); }
 
     @Override
     public int getHardness(GrassPart part) { return BlockConfig.Mining.CLICKS_SOFT; }

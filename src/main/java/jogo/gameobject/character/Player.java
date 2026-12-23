@@ -1,9 +1,10 @@
 package jogo.gameobject.character;
 
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
 import static jogo.config.PlayerConfig.Combat.*;
 
 import jogo.gameobject.item.ArmorItem;
-import jogo.gameobject.item.CraftingTableItem;
 import jogo.gameobject.item.FamilyItem;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.ToolItem;
@@ -69,7 +70,7 @@ public class Player extends Character {
         // Kit inicial pequeno: o resto obtém-se a minar, a cortar árvores e com crafting
         hotbar.addItem(new ToolItem(ToolMaterial.WOOD, ToolType.PICKAXE));
         hotbar.addItem(new ToolItem(ToolMaterial.WOOD, ToolType.SWORD));
-        hotbar.addItem(new CraftingTableItem(1));
+        hotbar.addItem(new SimpleItem(SimpleItemType.CRAFTING_TABLE, 1));
         hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 8));
     }
 

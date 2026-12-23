@@ -15,7 +15,7 @@ class DurableTest {
         Item armor = new ArmorItem(ArmorMaterial.IRON, ArmorType.HELMET);
         assertTrue(tool instanceof Durable);
         assertTrue(armor instanceof Durable);
-        assertFalse(new CoalItem(1) instanceof Durable);
+        assertFalse(new SimpleItem(SimpleItemType.COAL, 1) instanceof Durable);
     }
 
     @Test

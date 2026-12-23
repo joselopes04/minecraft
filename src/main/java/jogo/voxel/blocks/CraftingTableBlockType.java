@@ -1,13 +1,14 @@
 package jogo.voxel.blocks;
 
+import jogo.config.BlockConfig;
+import jogo.gameobject.item.Item;
+import jogo.gameobject.item.SimpleItem;
+import jogo.gameobject.item.SimpleItemType;
+import jogo.gameobject.item.ToolType;
 import jogo.interaction.InteractionContext;
 import jogo.interaction.InteractionResult;
 import jogo.inventory.Container;
 import jogo.inventory.ContainerKind;
-import jogo.config.BlockConfig;
-import jogo.gameobject.item.CraftingTableItem;
-import jogo.gameobject.item.Item;
-import jogo.gameobject.item.ToolType;
 
 public class CraftingTableBlockType extends BlocoInteragivel {
 
@@ -32,7 +33,7 @@ public class CraftingTableBlockType extends BlocoInteragivel {
     /** Ao partir a mesa de crafting, o jogador recebe um item de mesa de crafting. */
     @Override
     public Item createDrop() {
-        return new CraftingTableItem();
+        return new SimpleItem(SimpleItemType.CRAFTING_TABLE);
     }
 
     @Override

@@ -31,10 +31,10 @@ public class SmeltingManager {
 
     static {
         // --- RECEITAS---
-        // Qualquer tronco de madeira (LOG) -> 1 carvão vegetal (CharcoalItem)
+        // Qualquer tronco de madeira (LOG) -> 1 carvão vegetal (CHARCOAL)
         RECIPES.add(new SmeltRecipe(
             item -> item instanceof FamilyItem<?> f && f.getPart() == WoodPart.LOG,
-            () -> new CharcoalItem()
+            () -> new SimpleItem(SimpleItemType.CHARCOAL)
         ));
 
         // Pedra natural -> versão polida da mesma pedra (ex. granito -> granito polido).
@@ -48,15 +48,15 @@ public class SmeltingManager {
         }
 
         // Minérios (OrePart.ORE e DEEPSLATE_ORE) -> quantidade aleatória do recurso quando fundido
-        addOreRecipe(OreType.COAL, CoalItem::new, OreType.COAL_DROP_MIN, OreType.COAL_DROP_MAX);
-        addOreRecipe(OreType.IRON, IronIngotItem::new, 2, 6);
-        addOreRecipe(OreType.GOLD, GoldIngotItem::new, 1, 6);
-        addOreRecipe(OreType.EMERALD, EmeraldItem::new, 1, 4);
-        addOreRecipe(OreType.DIAMOND, DiamondItem::new, 1, 3);
+        addOreRecipe(OreType.COAL, SimpleItemType.COAL, OreType.COAL_DROP_MIN, OreType.COAL_DROP_MAX);
+        addOreRecipe(OreType.IRON, SimpleItemType.IRON_INGOT, 2, 6);
+        addOreRecipe(OreType.GOLD, SimpleItemType.GOLD_INGOT, 1, 6);
+        addOreRecipe(OreType.EMERALD, SimpleItemType.EMERALD, 1, 4);
+        addOreRecipe(OreType.DIAMOND, SimpleItemType.DIAMOND, 1, 3);
 
         // --- COMBUSTÍVEIS (tempo em segundos que 1 unidade mantém a fornalha acesa) ---
         // Paus: 0.5x de uma fundição
-        FUELS.add(new FuelEntry(item -> item instanceof StickItem, SMELT_TIME_SECONDS * 0.5f));
+        FUELS.add(new FuelEntry(item -> SimpleItemType.is(item, SimpleItemType.STICK), SMELT_TIME_SECONDS * 0.5f));
         // Qualquer tábua de madeira: 1.5x
         FUELS.add(new FuelEntry(
             item -> item instanceof FamilyItem<?> f && f.getPart() == WoodPart.PLANKS,
@@ -69,7 +69,7 @@ public class SmeltingManager {
         ));
         // Carvão e carvão vegetal: 8x
         FUELS.add(new FuelEntry(
-            item -> item instanceof CoalItem || item instanceof CharcoalItem,
+            item -> SimpleItemType.is(item, SimpleItemType.COAL, SimpleItemType.CHARCOAL),
             SMELT_TIME_SECONDS * 8.0f
         ));
         // Bloco de carvão: 32x
@@ -85,15 +85,11 @@ public class SmeltingManager {
         ));
     }
 
-    private static void addOreRecipe(OreType ore, Supplier<Item> factory, int min, int max) {
+    private static void addOreRecipe(OreType ore, SimpleItemType resource, int min, int max) {
         RECIPES.add(new SmeltRecipe(
             item -> item instanceof FamilyItem<?> f && f.getFamily() == ore
                     && f.getPart() instanceof OrePart p && p.isRawOre(),
-            () -> {
-                Item result = factory.get();
-                result.setQuantity(ThreadLocalRandom.current().nextInt(min, max + 1));
-                return result;
-            }
+            () -> new SimpleItem(resource, ThreadLocalRandom.current().nextInt(min, max + 1))
         ));
     }
 
