@@ -27,12 +27,6 @@ class NpcKindTest {
     }
 
     @Test
-    void aceitaOFormatoDosSavesAntigos() {
-        assertEquals(NpcKind.BABY_ZOMBIE, NpcKind.fromSaved("jogo.gameobject.character.BabyZombie"));
-        assertEquals(NpcKind.DOG, NpcKind.fromSaved(Dog.class.getName()));
-    }
-
-    @Test
     void recusaTiposDesconhecidos() {
         assertNull(NpcKind.fromSaved(null));
         assertNull(NpcKind.fromSaved("x"));

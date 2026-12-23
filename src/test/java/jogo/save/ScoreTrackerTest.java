@@ -92,7 +92,7 @@ class ScoreTrackerTest {
         scores.setWorldTop(Arrays.asList(3, null, 0, 8));
         assertEquals(List.of(8, 3), scores.getWorldTop());
 
-        scores.setWorldTop(null); // save antigo
+        scores.setWorldTop(null); // lista em falta
         assertTrue(scores.getWorldTop().isEmpty());
     }
 

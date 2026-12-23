@@ -154,7 +154,7 @@ public class WorldAppState extends BaseAppState {
         }
         worldNode.attachChild(voxelWorld.getNode());
         dropVisuals = new DropVisualFactory(assetManager, voxelWorld.getPalette());
-        if (save != null && save.drops() != null) { // repõe os itens no chão (saves antigos: null)
+        if (save != null && save.drops() != null) { // lista em falta → sem itens no chão
             for (SaveGame.DropSave d : save.drops()) spawnDrop(d.item(), new Vector3f(d.x(), d.y(), d.z()), new Vector3f(), d.age());
         }
         save = null; // liberta a memória dos blocos
@@ -207,7 +207,6 @@ public class WorldAppState extends BaseAppState {
                 new HashMap<>(voxelWorld.getContainers()),
                 p.getHotbar(), p.getPersonalInventory(), p.getSelectedSlot(),
                 pos.x, pos.y, pos.z, playerAppState.getYaw(), playerAppState.getPitch(),
-                scores != null ? scores.getBest() : 0,
                 scores != null ? scores.getWorldTop() : null,
                 p.getHealth(),
                 dayNight != null ? dayNight.getDay() : 1, dayNight != null ? dayNight.getTime() : 0f,

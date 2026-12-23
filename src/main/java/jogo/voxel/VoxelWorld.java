@@ -378,16 +378,12 @@ public class VoxelWorld {
     }
 
     /**
-     * Repõe os inventários guardados. Nos saves antigos as fornalhas eram Containers simples.
+     * Repõe os inventários guardados.
      *
      * @param data contentores lidos do save, por posição
      */
     public void importContainers(Map<BlockPos, Container> data) {
-        for (Map.Entry<BlockPos, Container> e : data.entrySet()) {
-            Container c = e.getValue();
-            boolean oldFurnace = c.getKind() == ContainerKind.FURNACE && !(c instanceof FurnaceContainer);
-            containers.put(e.getKey(), oldFurnace ? FurnaceContainer.from(c) : c);
-        }
+        containers.putAll(data);
     }
 
     /**

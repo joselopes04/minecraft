@@ -302,7 +302,7 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
     /**
      * Recria os NPCs vindos do save pela factory NpcKind, sem reflexão. Tipos desconhecidos são ignorados.
      *
-     * @param saved NPCs guardados (saves antigos: null)
+     * @param saved NPCs guardados (null → nenhum)
      */
     public void restoreNpcs(List<SaveGame.NpcSave> saved) {
         if (saved == null) return;
