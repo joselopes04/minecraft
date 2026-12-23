@@ -19,40 +19,29 @@ public class BabyZombie extends Zombie {
         super("Baby Zombie", ATTACK_DAMAGE, ATTACK_COOLDOWN); // mais fraco, mas ataca mais depressa
     }
 
+    /** {@inheritDoc} Também conta o tempo até poder voltar a saltar. */
     @Override
-    public void updateAI(float tpf, Character player, WorldQuery world) {
-        if (isDead())
-            return;
-
-        tickGroan(tpf);
-        if (updateKnockback(tpf, world)) // inclui o arco do salto
-            return;
-        updateCooldown(tpf);
+    protected void updateCooldown(float tpf) {
+        super.updateCooldown(tpf);
         leapTimer = Math.max(0f, leapTimer - tpf);
+    }
 
-        Character victim = currentVictim(player);
-        float distance = distanceTo(victim);
-        if (!shouldChase(distance)) {
-            zigzagTime = 0f;
-            giveUpAndWander(tpf, world);
-            return;
-        }
-
-        startChasing();
-        if (attackIfInRange(victim, distance))
-            return;
-
-        setChasing();
-        if (distance <= 0f)
-            return;
+    /**
+     * {@inheritDoc}
+     * O baby zombie aproxima-se em ziguezague e, quando está a {@code LEAP_DIST} ou menos, salta para cima da vítima.
+     * O salto é um knockback em si próprio, que o {@link #updateKnockback} já trata (arco, gravidade e paredes).
+     */
+    @Override
+    protected void approach(float tpf, Character victim, float distance, WorldQuery world) {
         Vec3 tp = victim.getPosition();
         float dirX = (tp.x - position.x) / distance;
         float dirZ = (tp.z - position.z) / distance;
 
         if (distance <= LEAP_DIST && leapTimer <= 0f) {
-            // Salta para a vítima: o knockback em si próprio já trata do arco, da gravidade e das paredes
+            // Com o atrito e^(-10t) do knockback, avança impulso/10 metros: ajusta-o para aterrar LEAP_STOP_SHORT antes da vítima
+            float horizontal = Math.min(LEAP_HORIZONTAL, Math.max(0f, distance - LEAP_STOP_SHORT) * 10f);
             setHeading((float) Math.atan2(dirX, dirZ));
-            applyKnockback(dirX, dirZ, LEAP_HORIZONTAL, LEAP_VERTICAL);
+            applyKnockback(dirX, dirZ, horizontal, LEAP_VERTICAL);
             leapTimer = LEAP_COOLDOWN;
             return;
         }

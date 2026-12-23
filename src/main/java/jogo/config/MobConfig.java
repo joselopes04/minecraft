@@ -46,7 +46,8 @@ public final class MobConfig {
         public static final float ZIGZAG_FREQ = 4f;       // rapidez do ziguezague (radianos por segundo)
         public static final float LEAP_DIST = 4f;         // distância a que salta para cima da vítima
         public static final float LEAP_COOLDOWN = 3f;     // segundos entre saltos
-        public static final float LEAP_HORIZONTAL = 25f;  // impulso horizontal do salto (avança ~2.5 m)
+        public static final float LEAP_HORIZONTAL = 25f;  // impulso horizontal máximo do salto (avança até ~2.5 m)
+        public static final float LEAP_STOP_SHORT = 1f;   // aterra a esta distância da vítima (não passa por cima dela)
         public static final float LEAP_VERTICAL = 6f;     // impulso vertical do salto
     }
 

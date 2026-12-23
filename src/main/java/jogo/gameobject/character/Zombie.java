@@ -74,6 +74,11 @@ public class Zombie extends Enemy {
         return MIN_GROAN_INTERVAL + (float) (Math.random() * (MAX_GROAN_INTERVAL - MIN_GROAN_INTERVAL));
     }
 
+    /**
+     * {@inheritDoc}
+     * O algoritmo é fixo (Template Method): gemer, sofrer knockback, escolher a vítima, perseguir ou vaguear
+     * e atacar quando está ao alcance. Só a forma de se aproximar varia: ver {@link #approach}.
+     */
     @Override
     public void updateAI(float tpf, Character player, WorldQuery world) {
         if (isDead())
@@ -95,19 +100,33 @@ public class Zombie extends Enemy {
         if (attackIfInRange(victim, distance))
             return;
 
-        // Zombie normal: anda em linha reta até à vítima
-        setChasing();
+        state = State.CHASING;
         if (distance > 0f) {
-            Vec3 tp = victim.getPosition();
-            float step = Math.min(getChaseSpeed() * tpf, distance);
-            moveTowards((tp.x - position.x) / distance, (tp.z - position.z) / distance, step, DEFAULT_MAX_JUMP, world);
+            approach(tpf, victim, distance, world);
         }
     }
 
-    // Passos partilhados pela IA do Zombie e das subclasses (ex.: BabyZombie)
+    /**
+     * Gancho do Template Method: como o zombie se aproxima da vítima quando ainda não está ao alcance.
+     * O zombie normal anda em linha reta; as subclasses (ex.: {@link BabyZombie}) podem redefini-lo.
+     *
+     * @param tpf      tempo do frame, em segundos
+     * @param victim   personagem que está a perseguir
+     * @param distance distância horizontal até à vítima (sempre maior que 0 e que o alcance de ataque)
+     * @param world    terreno, para respeitar a altura do chão e o limite de salto
+     */
+    protected void approach(float tpf, Character victim, float distance, WorldQuery world) {
+        Vec3 tp = victim.getPosition();
+        float step = Math.min(getChaseSpeed() * tpf, distance);
+        moveTowards((tp.x - position.x) / distance, (tp.z - position.z) / distance, step, DEFAULT_MAX_JUMP, world);
+    }
 
-    // Conta o tempo até ao próximo gemido
-    protected void tickGroan(float tpf) {
+    /**
+     * Conta o tempo até ao próximo gemido e marca o som quando chega a 0.
+     *
+     * @param tpf tempo do frame, em segundos
+     */
+    private void tickGroan(float tpf) {
         groanTimer -= tpf;
         if (groanTimer <= 0f) {
             if (pendingSound == Sound.NONE) {
@@ -117,8 +136,13 @@ public class Zombie extends Enemy {
         }
     }
 
-    // O aliado escolhido em chooseTarget, se ainda estiver vivo; senão o jogador
-    protected Character currentVictim(Character player) {
+    /**
+     * Vítima a perseguir neste frame.
+     *
+     * @param player o jogador
+     * @return o aliado escolhido em {@link #chooseTarget}, se ainda estiver vivo; senão o jogador
+     */
+    private Character currentVictim(Character player) {
         return (target != null && target.isAlive()) ? target : player;
     }
 
@@ -126,24 +150,31 @@ public class Zombie extends Enemy {
         return state == State.CHASING || state == State.ATTACKING;
     }
 
-    // Começa a perseguir a DETECT_DIST, mas só desiste a LOSE_DIST
-    protected boolean shouldChase(float distance) {
+    /**
+     * Decide se persegue a vítima, com histerese: começa a {@code DETECT_DIST}, mas só desiste a {@code LOSE_DIST}.
+     *
+     * @param distance distância horizontal até à vítima
+     * @return {@code true} se deve perseguir
+     */
+    private boolean shouldChase(float distance) {
         return isChasing() ? distance <= LOSE_DIST : distance <= DETECT_DIST;
     }
 
-    // Geme ao avistar a vítima (só no início da perseguição)
-    protected void startChasing() {
+    /** Geme ao avistar a vítima (só no início da perseguição). */
+    private void startChasing() {
         if (!isChasing()) {
             pendingSound = Sound.GROAN;
         }
     }
 
-    protected void setChasing() {
-        state = State.CHASING;
-    }
-
-    // Se a vítima estiver ao alcance, vira-se para ela e ataca (quando o cooldown deixa). Devolve true se estiver ao alcance.
-    protected boolean attackIfInRange(Character victim, float distance) {
+    /**
+     * Se a vítima estiver ao alcance, vira-se para ela e ataca (quando o cooldown deixa).
+     *
+     * @param victim   personagem a atacar
+     * @param distance distância horizontal até ela
+     * @return {@code true} se a vítima está ao alcance (atacando ou à espera do cooldown); {@code false} se ainda tem de se aproximar
+     */
+    private boolean attackIfInRange(Character victim, float distance) {
         if (distance > getAttackRange()) return false;
 
         state = State.ATTACKING;
@@ -159,8 +190,13 @@ public class Zombie extends Enemy {
         return true;
     }
 
-    // Perdeu a vítima (ou ainda não a viu): vagueia
-    protected void giveUpAndWander(float tpf, WorldQuery world) {
+    /**
+     * Perdeu a vítima (ou ainda não a viu): vagueia.
+     *
+     * @param tpf   tempo do frame, em segundos
+     * @param world terreno onde vagueia
+     */
+    private void giveUpAndWander(float tpf, WorldQuery world) {
         if (isChasing()) {
             resetWanderingHere(); // perdeu o jogador: recomeça a vaguear aqui
         }
@@ -169,7 +205,7 @@ public class Zombie extends Enemy {
     }
 
     // Distância horizontal (no plano XZ) até outra personagem.
-    protected float distanceTo(Character other) {
+    private float distanceTo(Character other) {
         Vec3 tp = other.getPosition();
         float dx = tp.x - position.x;
         float dz = tp.z - position.z;

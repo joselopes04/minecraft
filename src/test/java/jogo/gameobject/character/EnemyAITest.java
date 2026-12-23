@@ -57,6 +57,18 @@ class EnemyAITest {
     }
 
     @Test
+    void babyZombieNaoPassaPorCimaDaVitima() {
+        BabyZombie baby = new BabyZombie();
+        baby.setPosition(0.5f, 1f, 0.5f);
+        Zombie victim = victimAt(2.7f); // perto: um salto completo (~2.5 m) passava-lhe por cima
+
+        for (int i = 0; i < 60; i++) {
+            baby.updateAI(0.02f, victim, FLAT);
+            assertTrue(baby.getPosition().z < victim.getPosition().z, "passou por cima da vítima");
+        }
+    }
+
+    @Test
     void zombieNaoSalta() {
         Zombie zombie = new Zombie();
         zombie.setPosition(0.5f, 1f, 0.5f);
