@@ -22,6 +22,7 @@ public final class WorldConfig {
         public static final float BABY_CHANCE = 0.1f; //taxa de spawn dos BabyZombies
         public static final float MIN_DIST = 24f; // distância mínima ao jogador
         public static final float MAX_DIST = 100f; // distância máxima ao jogador
+        public static final float DESPAWN_DIST = 400f; // mobs a esta distância (ou mais) do jogador desaparecem
         public static final int ATTEMPTS = 6; // tentativas para encontrar chão válido
         public static final float ALLY_INTERVAL = 25f; // segundos entre spawns de villagers (e de cães) durante o dia
     }

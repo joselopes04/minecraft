@@ -430,7 +430,14 @@ public class VoxelWorld {
     }
 
     public Optional<BlockPos> pickFirstSolid(Camera cam, float maxDistance) {
-        // DDA grid traversal
+        return raycastSolid(cam, maxDistance).map(RayHit::solid);
+    }
+
+    // Bloco sólido atingido e a célula atravessada antes dele (previous = null se a câmara começa dentro do bloco)
+    private record RayHit(BlockPos solid, BlockPos previous) {}
+
+    // Travessia DDA da grelha ao longo da linha de visão, partilhada por pickFirstSolid e pickPlaceTarget
+    private Optional<RayHit> raycastSolid(Camera cam, float maxDistance) {
         Vector3f origin = cam.getLocation();
         Vector3f dir = cam.getDirection().normalize();
 
@@ -458,9 +465,10 @@ public class VoxelWorld {
         tDeltaZ = (dir.z != 0) ? stepZ / dir.z : Float.POSITIVE_INFINITY;
 
         float t = 0f;
-        if (inBounds(x,y,z) && isSolid(x,y,z)) return Optional.of(new BlockPos(x,y,z));
+        if (inBounds(x,y,z) && isSolid(x,y,z)) return Optional.of(new RayHit(new BlockPos(x,y,z), null));
 
         while (t <= maxDistance) {
+            BlockPos prev = new BlockPos(x, y, z);
             if (tMaxX < tMaxY) {
                 if (tMaxX < tMaxZ) { x += stepX; t = tMaxX; tMaxX += tDeltaX; }
                 else { z += stepZ; t = tMaxZ; tMaxZ += tDeltaZ; }
@@ -469,7 +477,7 @@ public class VoxelWorld {
                 else { z += stepZ; t = tMaxZ; tMaxZ += tDeltaZ; }
             }
             if (!inBounds(x,y,z)) { if (t > maxDistance) break; continue; }
-            if (isSolid(x,y,z)) return Optional.of(new BlockPos(x,y,z));
+            if (isSolid(x,y,z)) return Optional.of(new RayHit(new BlockPos(x,y,z), prev));
         }
         return Optional.empty();
     }
@@ -503,57 +511,11 @@ public class VoxelWorld {
     /**
      * Determina a célula de ar imediatamente adjacente à face do bloco sólido que o jogador está a olhar,
      * para permitir colocar um novo bloco nessa posição.
-     * Utiliza a mesma travessia DDA de {@link #pickFirstSolid(Camera, float)}, guardando a última
-     * célula vazia atravessada (prevX, prevY, prevZ) antes de atingir o bloco sólido.
+     * Usa a travessia de {@link #raycastSolid(Camera, float)}: é a célula atravessada antes do bloco sólido
+     * (nunca é sólida, porque a travessia só continua por células vazias ou fora dos limites).
      */
     public Optional<BlockPos> pickPlaceTarget(Camera cam, float maxDistance) {
-        Vector3f origin = cam.getLocation();
-        Vector3f dir = cam.getDirection().normalize();
-
-        int x = (int) Math.floor(origin.x);
-        int y = (int) Math.floor(origin.y);
-        int z = (int) Math.floor(origin.z);
-
-        int stepX = dir.x > 0 ? 1 : -1;
-        int stepY = dir.y > 0 ? 1 : -1;
-        int stepZ = dir.z > 0 ? 1 : -1;
-
-        float nextVoxelBoundaryX = x + (stepX > 0 ? 1 : 0);
-        float nextVoxelBoundaryY = y + (stepY > 0 ? 1 : 0);
-        float nextVoxelBoundaryZ = z + (stepZ > 0 ? 1 : 0);
-
-        float tMaxX = (dir.x != 0) ? (nextVoxelBoundaryX - origin.x) / dir.x : Float.POSITIVE_INFINITY;
-        float tMaxY = (dir.y != 0) ? (nextVoxelBoundaryY - origin.y) / dir.y : Float.POSITIVE_INFINITY;
-        float tMaxZ = (dir.z != 0) ? (nextVoxelBoundaryZ - origin.z) / dir.z : Float.POSITIVE_INFINITY;
-
-        float tDeltaX = (dir.x != 0) ? stepX / dir.x : Float.POSITIVE_INFINITY;
-        float tDeltaY = (dir.y != 0) ? stepY / dir.y : Float.POSITIVE_INFINITY;
-        float tDeltaZ = (dir.z != 0) ? stepZ / dir.z : Float.POSITIVE_INFINITY;
-
-        float t = 0f;
-        if (inBounds(x, y, z) && isSolid(x, y, z)) return Optional.empty();
-
-        while (t <= maxDistance) {
-            int prevX = x;
-            int prevY = y;
-            int prevZ = z;
-
-            if (tMaxX < tMaxY) {
-                if (tMaxX < tMaxZ) { x += stepX; t = tMaxX; tMaxX += tDeltaX; }
-                else { z += stepZ; t = tMaxZ; tMaxZ += tDeltaZ; }
-            } else {
-                if (tMaxY < tMaxZ) { y += stepY; t = tMaxY; tMaxY += tDeltaY; }
-                else { z += stepZ; t = tMaxZ; tMaxZ += tDeltaZ; }
-            }
-            if (!inBounds(x, y, z)) { if (t > maxDistance) break; continue; }
-            if (isSolid(x, y, z)) {
-                if (inBounds(prevX, prevY, prevZ) && !isSolid(prevX, prevY, prevZ)) {
-                    return Optional.of(new BlockPos(prevX, prevY, prevZ));
-                }
-                return Optional.empty();
-            }
-        }
-        return Optional.empty();
+        return raycastSolid(cam, maxDistance).map(RayHit::previous).filter(p -> inBounds(p.x(), p.y(), p.z()));
     }
 
     /**

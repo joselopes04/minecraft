@@ -95,6 +95,13 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
                 it.remove();
                 continue;
             }
+            // Longe demais: desaparece (não conta como kill); os aliados domesticados nunca desaparecem
+            if (!(npc instanceof Ally a && a.isTamed()) && npc.getPosition().distSqXZ(playerState.getPlayer().getPosition())
+                    >= WorldConfig.Spawning.DESPAWN_DIST * WorldConfig.Spawning.DESPAWN_DIST) {
+                registry.remove(npc);
+                it.remove();
+                continue;
+            }
             npc.chooseTarget(this, playerState.getPlayer()); // polimorfismo: cada NPC escolhe o seu alvo
             npc.updateAI(tpf, playerState.getPlayer(), groundHeightProvider);
             Vec3 feet = npc.getPosition();
