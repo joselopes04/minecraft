@@ -35,6 +35,7 @@ public record SaveGame(
         Container inventory,
         int selectedSlot,
         float x, float y, float z, float yaw, float pitch, // posição e direção do jogador
+        int bestZombieKills,                        // recorde (usado ao carregar saves anteriores a topKills)
         List<Integer> topKills,                     // fila das melhores pontuações (saves antigos: null)
         int health,                                 // vida do jogador (saves antigos: 0 = vida cheia)
         int day, float dayTime, int zombieKills,    // ciclo dia/noite e contagem atual (saves antigos: 0)

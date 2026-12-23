@@ -1,9 +1,11 @@
 package jogo.appstate;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.jme3.app.Application;
@@ -149,8 +151,8 @@ public class WorldAppState extends BaseAppState {
         List<Integer> topKills = npcState != null ? npcState.getTopKills() : null;
         DayNightAppState dayNight = getState(DayNightAppState.class);
         List<SaveGame.DropSave> drops = new ArrayList<>();
-        for (DroppedItem d : droppedItems) {
-            Vector3f dp = d.getPosition();
+        for (DroppedItem d : droppedItems.keySet()) {
+            Vec3 dp = d.getPosition();
             drops.add(new SaveGame.DropSave(d.getItem(), dp.x, dp.y, dp.z));
         }
         SaveGame s = new SaveGame(
@@ -159,6 +161,7 @@ public class WorldAppState extends BaseAppState {
                 new HashMap<>(voxelWorld.getContainers()),
                 p.getHotbar(), p.getPersonalInventory(), p.getSelectedSlot(),
                 pos.x, pos.y, pos.z, playerAppState.getYaw(), playerAppState.getPitch(),
+                npcState != null ? npcState.getBestZombieKills() : 0,
                 topKills,
                 p.getHealth(),
                 dayNight != null ? dayNight.getDay() : 1, dayNight != null ? dayNight.getTime() : 0f,

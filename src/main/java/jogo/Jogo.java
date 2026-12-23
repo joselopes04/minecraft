@@ -1,5 +1,6 @@
 package jogo;
 
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -114,7 +115,9 @@ public class Jogo extends SimpleApplication {
         stateManager.attach(playerAppState);
         NpcAppState npcAppState = new NpcAppState(registry, playerAppState, world);
         if (save != null) {
-            npcAppState.setTopKills(save.topKills()); // repõe a fila de pontuações guardada
+            npcAppState.setTopKills(save.topKills() != null
+                    ? save.topKills()
+                    : List.of(save.bestZombieKills())); // save antigo: o recorde é a primeira pontuação
             npcAppState.setZombieKills(save.zombieKills()); // repõe a contagem atual
             npcAppState.restoreNpcs(save.npcs()); // recria os NPCs (incluindo os aliados domesticados)
         }
