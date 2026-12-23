@@ -2,6 +2,8 @@ package jogo.gameobject.character;
 
 import static jogo.config.MobConfig.Enemy.*;
 
+import jogo.framework.math.Vec3;
+
 public abstract class Enemy extends Npc {
 
     private final int attackDamage;
@@ -33,8 +35,9 @@ public abstract class Enemy extends Npc {
     // Hits the target and restarts the cooldown.
     protected void attack(Character target) {
         // hit() aplica o dano (com armadura, no caso do jogador), chama onHit (ex.: o cão chora) e faz knockback
-        float dirX = target.getPosition().x - position.x;
-        float dirZ = target.getPosition().z - position.z;
+        Vec3 tp = target.getPosition();
+        float dirX = tp.x - position.x;
+        float dirZ = tp.z - position.z;
         target.hit(attackDamage, dirX, dirZ, KNOCKBACK_HORIZONTAL, KNOCKBACK_VERTICAL);
         cooldownTimer = attackCooldown;
     }

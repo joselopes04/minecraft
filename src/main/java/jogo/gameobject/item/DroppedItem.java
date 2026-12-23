@@ -17,8 +17,9 @@ public class DroppedItem {
 
     public DroppedItem(Item item, Vec3 position, Vec3 initialVelocity) {
         this.item = item;
-        this.position = position;
-        this.velocity = initialVelocity;
+        // Cópias: quem chama pode continuar a mexer nos Vec3 que passou sem mover o item
+        this.position = new Vec3(position.x, position.y, position.z);
+        this.velocity = new Vec3(initialVelocity.x, initialVelocity.y, initialVelocity.z);
     }
 
     public void update(float tpf, float groundY) {
@@ -42,7 +43,14 @@ public class DroppedItem {
     public boolean canPickup() { return age >= PICKUP_DELAY; }
 
     public Item getItem()     { return item; }
-    public Vec3 getPosition() { return position; }
+
+    /**
+     * Devolve a posição do item.
+     *
+     * @return uma cópia da posição; alterá-la não move o item
+     */
+    public Vec3 getPosition() { return new Vec3(position.x, position.y, position.z); }
+
     /** Rotação à volta do eixo Y, em radianos (o WorldAppState aplica-a ao visual). */
     public float getYaw()     { return yaw; }
 }

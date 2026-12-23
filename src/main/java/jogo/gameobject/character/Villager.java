@@ -3,6 +3,7 @@ package jogo.gameobject.character;
 import static jogo.config.MobConfig.Npc.*;
 import static jogo.config.MobConfig.Villager.*;
 
+import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
 import jogo.interaction.InteractionContext;
 
@@ -46,8 +47,9 @@ public class Villager extends Ally {
 
         if (updateKnockback(timePerFrame, world)) return;
 
-        float dx = position.x - threat.getPosition().x;
-        float dz = position.z - threat.getPosition().z;
+        Vec3 tp = threat.getPosition();
+        float dx = position.x - tp.x;
+        float dz = position.z - tp.z;
         float dist = (float) Math.sqrt(dx * dx + dz * dz);
         if (dist < 0.0001f) {
             dx = 0f;
