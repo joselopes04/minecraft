@@ -3,8 +3,6 @@ package jogo.appstate;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,6 +34,7 @@ import jogo.gameobject.character.Npc;
 import jogo.gameobject.character.Player;
 import jogo.gameobject.item.BucketItem;
 import jogo.gameobject.item.DroppedItem;
+import jogo.gameobject.item.DroppedItemManager;
 import jogo.gameobject.item.Item;
 import jogo.gameobject.item.ToolItem;
 import jogo.gameobject.item.ToolType;
@@ -66,9 +65,9 @@ public class WorldAppState extends BaseAppState {
     private AmbientLight ambient;
     private DirectionalLight sun;
 
-    // Itens largados no chão e o seu visual (o DroppedItem não conhece o jME)
-    private final Map<DroppedItem, Spatial> droppedItems = new LinkedHashMap<>();
-    private float mergeTimer = 0f; // tempo desde a última junção de pilhas iguais no chão
+    // Itens largados no chão: a lógica está no DroppedItemManager (sem jME); aqui ficam só os visuais
+    private final Map<DroppedItem, Spatial> dropVisualsByItem = new HashMap<>();
+    private final DroppedItemManager droppedItems = new DroppedItemManager(this::removeDropVisual);
     private final Quaternion dropRotation = new Quaternion(); // reutilizado para rodar os visuais
     private DropVisualFactory dropVisuals;
 
@@ -161,7 +160,7 @@ public class WorldAppState extends BaseAppState {
         ScoreTracker scores = npcState != null ? npcState.getScores() : null;
         DayNightAppState dayNight = getState(DayNightAppState.class);
         List<SaveGame.DropSave> drops = new ArrayList<>();
-        for (DroppedItem d : droppedItems.keySet()) {
+        for (DroppedItem d : droppedItems.getDrops()) {
             Vec3 dp = d.getPosition();
             drops.add(new SaveGame.DropSave(d.getItem(), dp.x, dp.y, dp.z, d.getAge()));
         }
@@ -208,11 +207,6 @@ public class WorldAppState extends BaseAppState {
 
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
         updateDroppedItems(tpf);
-        mergeTimer += tpf;
-        if (mergeTimer >= WorldConfig.Items.MERGE_INTERVAL) {
-            mergeTimer = 0f;
-            mergeNearbyDrops();
-        }
         updateFurnaces(tpf);
 
         if (input != null && input.consumeDropRequested()) dropSelectedItem();
@@ -403,72 +397,48 @@ public class WorldAppState extends BaseAppState {
     /** Põe um item no chão; age > 0 quando vem do save. Com o limite atingido, o mais antigo sai. */
     private void spawnDrop(Item item, Vector3f pos, Vector3f initialVelocity, float age) {
         if (dropsNode == null || item == null) return;
-        if (droppedItems.size() >= WorldConfig.Items.MAX_DROPPED) {
-            Iterator<Spatial> oldest = droppedItems.values().iterator(); // LinkedHashMap: o primeiro é o mais antigo
-            oldest.next().removeFromParent();
-            oldest.remove();
-        }
+        DroppedItem drop = droppedItems.spawn(item, new Vec3(pos.x, pos.y, pos.z),
+                new Vec3(initialVelocity.x, initialVelocity.y, initialVelocity.z), age);
         Spatial visual = dropVisuals.create(item);
         visual.setLocalTranslation(pos);
         dropsNode.attachChild(visual);
-        DroppedItem drop = new DroppedItem(item, new Vec3(pos.x, pos.y, pos.z),
-                new Vec3(initialVelocity.x, initialVelocity.y, initialVelocity.z), age);
-        droppedItems.put(drop, visual);
+        dropVisualsByItem.put(drop, visual);
     }
 
+    /** Um item saiu do chão (expirou, foi apanhado, juntado ou substituído): tira o visual da cena. */
+    private void removeDropVisual(DroppedItem drop) {
+        Spatial visual = dropVisualsByItem.remove(drop);
+        if (visual != null) visual.removeFromParent();
+    }
+
+    /** Avança os itens no chão e copia a posição e a rotação de cada um para o seu visual. */
     private void updateDroppedItems(float tpf) {
-        if (droppedItems.isEmpty() || playerAppState == null || playerAppState.getPlayer() == null) return;
+        if (droppedItems.getDrops().isEmpty() || playerAppState == null || playerAppState.getPlayer() == null) return;
         Player player = playerAppState.getPlayer();
         Vector3f pp = playerAppState.getPosition();
         Vec3 playerPos = new Vec3(pp.x, pp.y + 0.9f, pp.z);
+        droppedItems.update(tpf, dropTerrain, playerPos, player::collectItem);
 
-        Iterator<Map.Entry<DroppedItem, Spatial>> it = droppedItems.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<DroppedItem, Spatial> entry = it.next();
+        for (Map.Entry<DroppedItem, Spatial> entry : dropVisualsByItem.entrySet()) {
             DroppedItem drop = entry.getKey();
-            Spatial visual = entry.getValue();
             Vec3 p = drop.getPosition();
-            int bx = (int) Math.floor(p.x);
-            int by = (int) Math.floor(p.y - 0.3f);
-            int bz = (int) Math.floor(p.z);
-            if (!voxelWorld.isColumnLoaded(bx, bz)) continue; // sem terreno ainda: o item fica parado até a coluna carregar
-            if (drop.isExpired()) { // passou o tempo de vida: desaparece
-                visual.removeFromParent();
-                it.remove();
-                continue;
-            }
-            float groundY = (voxelWorld.getBlock(bx, by, bz) != VoxelPalette.AIR_ID) ? (by + 1f) : -100f;
-
-            drop.update(tpf, groundY);
-            p = drop.getPosition(); // getPosition() copia: lê de novo a posição depois de mexer o item
-
-            // Copia o estado do item de jogo para o visual
-            visual.setLocalTranslation(p.x, p.y, p.z);
-            visual.setLocalRotation(dropRotation.fromAngles(0f, drop.getYaw(), 0f));
-
-            if (drop.canPickup() && p.distSq(playerPos) <= 1.5f * 1.5f) {
-                if (player.collectItem(drop.getItem())) {
-                    visual.removeFromParent();
-                    it.remove();
-                }
-            }
+            entry.getValue().setLocalTranslation(p.x, p.y, p.z);
+            entry.getValue().setLocalRotation(dropRotation.fromAngles(0f, drop.getYaw(), 0f));
         }
     }
 
-    /** Junta pilhas iguais próximas numa só (como no Minecraft); as que ficam vazias saem da cena. */
-    private void mergeNearbyDrops() {
-        List<DroppedItem> drops = new ArrayList<>(droppedItems.keySet());
-        for (int i = 0; i < drops.size(); i++) {
-            DroppedItem a = drops.get(i);
-            if (!droppedItems.containsKey(a)) continue; // já foi absorvido por outro
-            for (int j = i + 1; j < drops.size(); j++) {
-                DroppedItem b = drops.get(j);
-                if (droppedItems.containsKey(b) && a.mergeFrom(b)) {
-                    droppedItems.remove(b).removeFromParent();
-                }
-            }
+    /** O terreno visto pelo DroppedItemManager. */
+    private final DroppedItemManager.Terrain dropTerrain = new DroppedItemManager.Terrain() {
+        @Override
+        public boolean isColumnLoaded(int x, int z) {
+            return voxelWorld.isColumnLoaded(x, z);
         }
-    }
+
+        @Override
+        public boolean hasBlock(int x, int y, int z) {
+            return voxelWorld.getBlock(x, y, z) != VoxelPalette.AIR_ID;
+        }
+    };
 
     private void handleBucketInteraction(Player player, BucketItem bucket) {
         if (bucket.getContent() == BucketItem.Content.EMPTY) {
@@ -551,6 +521,7 @@ public class WorldAppState extends BaseAppState {
     @Override
     protected void cleanup(Application app) {
         droppedItems.clear();
+        dropVisualsByItem.clear();
         if (worldNode != null) {
             // Remove all physics controls under worldNode
             worldNode.depthFirstTraversal(spatial -> {
