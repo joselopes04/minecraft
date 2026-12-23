@@ -28,7 +28,7 @@ import jogo.save.ScoreEntry;
 /** Menu inicial: teclas 1 a 5 escolhem o mundo; D e depois um número apaga esse mundo. */
 public class MenuAppState extends BaseAppState implements ActionListener {
 
-    private static final int SLOTS = 5;
+    private static final int WORLD_SLOTS = 5;
 
     // Medidas do painel cinzento
     private static final float PADDING_X = 40f;
@@ -59,7 +59,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
         ((SimpleApplication) app).getGuiNode().attachChild(menuNode);
         showText("");
 
-        for (int i = 1; i <= SLOTS; i++) {
+        for (int i = 1; i <= WORLD_SLOTS; i++) {
             app.getInputManager().addMapping("Menu" + i, new KeyTrigger(KeyInput.KEY_1 + i - 1));
             app.getInputManager().addListener(this, "Menu" + i);
         }
@@ -75,7 +75,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
         float lineHeight = textSize * 1.35f;
         String header = deleteMode
                 ? "APAGAR: carrega no número do mundo a apagar (D para cancelar)"
-                : "Escolhe um mundo (tecla 1-" + SLOTS + "), D para apagar:";
+                : "Escolhe um mundo (tecla 1-" + WORLD_SLOTS + "), D para apagar:";
         String footer = "F5 no jogo para guardar. O Mundo é guardado ao sair.";
         boolean hasMsg = msg != null && !msg.isEmpty();
 
@@ -121,7 +121,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
     private static float menuContentHeight(float lineHeight, int scoreRows, float scoreLineHeight, boolean hasMsg) {
         return lineHeight                                   // cabeçalho
                 + GAP + LINE_THICKNESS + GAP                // separador 1
-                + (SLOTS * lineHeight)                      // lista de mundos
+                + (WORLD_SLOTS * lineHeight)                      // lista de mundos
                 + GAP + LINE_THICKNESS + GAP                // separador 2
                 + lineHeight                                // título da leaderboard
                 + scoreRows * scoreLineHeight + GAP         // pontuações
@@ -140,7 +140,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
 
     /** Uma linha por mundo, a dizer se já está guardado. @return o y da linha seguinte */
     private float attachWorldList(float textSize, float lineHeight, float panelX, float panelW, float cursorY) {
-        for (int i = 1; i <= SLOTS; i++) {
+        for (int i = 1; i <= WORLD_SLOTS; i++) {
             String row = i + " - Mundo " + i + (SaveGame.exists(i) ? "   (guardado)" : "   (novo)");
             attachCenteredText(row, textSize, ColorRGBA.White, panelX, panelW, cursorY);
             cursorY -= lineHeight;
@@ -264,7 +264,7 @@ public class MenuAppState extends BaseAppState implements ActionListener {
     @Override
     protected void cleanup(Application app) {
         app.getInputManager().removeListener(this);
-        for (int i = 1; i <= SLOTS; i++) app.getInputManager().deleteMapping("Menu" + i);
+        for (int i = 1; i <= WORLD_SLOTS; i++) app.getInputManager().deleteMapping("Menu" + i);
         app.getInputManager().deleteMapping("MenuDelete");
         if (menuNode != null) {
             menuNode.removeFromParent();

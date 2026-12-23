@@ -36,7 +36,7 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
     private final WorldAppState worldState;
     private final List<Npc> npcs = new ArrayList<>(); // Lista de NPCs ativos no jogo
     private WorldQuery groundHeightProvider; // Interface para consulta de informações do mundo
-    private float spawnTimer = WorldConfig.Spawning.INTERVAL; // tempo até ao próximo spawn de zombie
+    private float spawnTimer = WorldConfig.Spawning.ZOMBIE_INTERVAL; // tempo até ao próximo spawn de zombie
     private float villagerSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo villager
     private float dogSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo cão
     private final ScoreTracker scores = new ScoreTracker(); // pontuações (ronda, mundo e leaderboard)
@@ -275,7 +275,7 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
                 it.remove();
             }
         }
-        spawnTimer = WorldConfig.Spawning.INTERVAL;
+        spawnTimer = WorldConfig.Spawning.ZOMBIE_INTERVAL;
         scores.endRound(dayReached, worldState.getSaveSlot()); // a ronda acabou: fila do mundo e leaderboard
     }
 

@@ -85,7 +85,7 @@ public class TerrainGenerator {
      * @return y da superfície do terreno (pelo menos 1)
      */
     public int generateTerrainHeight(int x, int z) {
-        double noiseValue = perlin.fractalBrownianMotion(x * SCALE, z * SCALE, OCTAVES, PERSISTENCE, LACUNARITY); //Calcula o valor do ruído Perlin para a posição (x,z), o valor está entre -1 e 1
+        double noiseValue = perlin.fractalBrownianMotion(x * RELIEF_SCALE, z * RELIEF_SCALE, OCTAVES, PERSISTENCE, LACUNARITY); //Calcula o valor do ruído Perlin para a posição (x,z), o valor está entre -1 e 1
 
         // Mistura a altura de cada bioma pelo seu peso neste ponto, para não haver degraus nas fronteiras
         double[] weights = biomes.getWeights(x, z);

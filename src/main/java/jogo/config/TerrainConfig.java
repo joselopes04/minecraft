@@ -26,7 +26,7 @@ public final class TerrainConfig {
     public static final class Relief {
         private Relief() {}
         /** Frequência do relevo: menor valor = colinas mais largas e suaves. */
-        public static final double SCALE = 0.008;
+        public static final double RELIEF_SCALE = 0.008;
 
         // Parâmetros do Perlin Noise
         /** Número de camadas de detalhe (oitavas) somadas. */
@@ -85,9 +85,9 @@ public final class TerrainConfig {
     public static final class Trees {
         private Trees() {}
         /** Tamanho de cada célula de árvores (no máximo 1 árvore por célula). */
-        public static final int CELL = 7;
+        public static final int TREE_CELL = 7;
         /** Distância máxima de um bloco da árvore ao seu tronco (acácia: desvio 2 + copa 3). */
-        public static final int MAX_REACH = 5;
+        public static final int MAX_TREE_RADIUS = 5;
         /** Na floresta, parte das árvores são carvalhos. */
         public static final double FOREST_OAK_CHANCE = 0.25;
     }

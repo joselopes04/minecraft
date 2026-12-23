@@ -11,7 +11,7 @@ import jogo.voxel.WoodType;
 /**
  * Gera as árvores (e os cactos do deserto) de cada bioma.
  *
- * O mundo é dividido em células de CELL x CELL blocos; cada célula tem no máximo uma árvore,
+ * O mundo é dividido em células de TREE_CELL x TREE_CELL blocos; cada célula tem no máximo uma árvore,
  * com posição e forma tiradas de um Random que só depende da seed e da célula. Assim, cada
  * coluna de chunks consegue desenhar a sua parte de uma árvore que está na coluna vizinha,
  * sem precisar que esta já exista: desenha-se a árvore inteira e o BlockSink ignora os
@@ -67,10 +67,10 @@ public class TreeGenerator {
      * @param sink recebe cada bloco das árvores (e ignora os que caem fora da coluna)
      */
     public void generateTrees(int baseX, int baseZ, int size, BlockSink sink) {
-        int minCellX = Math.floorDiv(baseX - MAX_REACH, CELL);
-        int maxCellX = Math.floorDiv(baseX + size - 1 + MAX_REACH, CELL);
-        int minCellZ = Math.floorDiv(baseZ - MAX_REACH, CELL);
-        int maxCellZ = Math.floorDiv(baseZ + size - 1 + MAX_REACH, CELL);
+        int minCellX = Math.floorDiv(baseX - MAX_TREE_RADIUS, TREE_CELL);
+        int maxCellX = Math.floorDiv(baseX + size - 1 + MAX_TREE_RADIUS, TREE_CELL);
+        int minCellZ = Math.floorDiv(baseZ - MAX_TREE_RADIUS, TREE_CELL);
+        int maxCellZ = Math.floorDiv(baseZ + size - 1 + MAX_TREE_RADIUS, TREE_CELL);
         for (int cx = minCellX; cx <= maxCellX; cx++) {
             for (int cz = minCellZ; cz <= maxCellZ; cz++) {
                 generateCell(cx, cz, sink);
@@ -81,8 +81,8 @@ public class TreeGenerator {
     // A árvore (se houver) de uma célula. Tem de fazer sempre os mesmos sorteios pela mesma ordem.
     private void generateCell(int cellX, int cellZ, BlockSink sink) {
         Random rnd = new Random(seed ^ (cellX * 341873128712L) ^ (cellZ * 132897987541L) ^ 0x54524545L);
-        int x = cellX * CELL + rnd.nextInt(CELL);
-        int z = cellZ * CELL + rnd.nextInt(CELL);
+        int x = cellX * TREE_CELL + rnd.nextInt(TREE_CELL);
+        int z = cellZ * TREE_CELL + rnd.nextInt(TREE_CELL);
         double chance = rnd.nextDouble();
 
         Biome biome = terrain.getBiome(x, z);

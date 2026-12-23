@@ -25,7 +25,7 @@ public class FurnaceContainer extends Container {
 
     /** Cria uma fornalha vazia e apagada. */
     public FurnaceContainer() {
-        super(ContainerKind.FURNACE, FurnaceBlockType.CONTAINER_TITLE,FurnaceBlockType.SIZE);
+        super(ContainerKind.FURNACE, FurnaceBlockType.CONTAINER_TITLE,FurnaceBlockType.SLOT_COUNT);
     }
 
     /**

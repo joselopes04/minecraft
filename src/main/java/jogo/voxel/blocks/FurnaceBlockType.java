@@ -30,7 +30,7 @@ public class FurnaceBlockType extends BlocoInteragivel {
     /** Slot do resultado. */
     public static final int RESULT_SLOT = 2;
     /** Número de slots da fornalha. */
-    public static final int SIZE = 3;
+    public static final int SLOT_COUNT = 3;
 
     private static final String LIT_FRONT_TEXTURE = "Textures/Blocos/furnace_front_lit.png";
 

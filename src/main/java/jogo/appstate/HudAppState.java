@@ -546,7 +546,7 @@ public class HudAppState extends BaseAppState {
         float resultY = inputY - (SLOT_SIZE + FLAME_AREA_H) / 2f;
 
         float[][] coords = { { inputX, inputY }, { inputX, fuelY }, { resultX, resultY } };
-        for (int i = 0; i < FurnaceBlockType.SIZE; i++) {
+        for (int i = 0; i < FurnaceBlockType.SLOT_COUNT; i++) {
             attachContainerSlot("FurnaceSlot_" + i, container, i, coords[i][0], coords[i][1], l);
         }
         drawFurnaceFlame(inputX, fuelY, l.slotMat());

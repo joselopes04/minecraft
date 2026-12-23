@@ -48,7 +48,7 @@ class ScoreTrackerTest {
 
     @Test
     void filaDoMundoGuardaSoAsCincoMelhores() {
-        for (int k = 1; k <= ScoreTracker.WORLD_MAX + 2; k++) playRound(k, 1, 1); // 1..7
+        for (int k = 1; k <= ScoreTracker.MAX_WORLD_SCORES + 2; k++) playRound(k, 1, 1); // 1..7
 
         assertEquals(List.of(7, 6, 5, 4, 3), scores.getWorldTop());
     }

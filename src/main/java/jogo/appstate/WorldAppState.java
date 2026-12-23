@@ -76,8 +76,8 @@ public class WorldAppState extends BaseAppState {
     private DropVisualFactory dropVisuals;
 
     // Temporizador para queimar itens na lava em sequência
-    private float lavaBurnCooldown = 0f;
-    private static final float LAVA_BURN_INTERVAL = 0.25f;
+    private float itemBurnCooldown = 0f;
+    private static final float ITEM_BURN_INTERVAL = 0.25f;
 
     private final int saveSlot;
     private SaveGame save; // null = mundo novo
@@ -248,8 +248,8 @@ public class WorldAppState extends BaseAppState {
     public void update(float tpf) {
         if (input != null && input.consumeSaveRequested()) saveNow();
 
-        if (lavaBurnCooldown > 0f) {
-            lavaBurnCooldown -= tpf;
+        if (itemBurnCooldown > 0f) {
+            itemBurnCooldown -= tpf;
         }
 
         voxelWorld.update(cam.getLocation(), physicsSpace); // carrega/descarrega colunas à volta do jogador
@@ -529,7 +529,7 @@ public class WorldAppState extends BaseAppState {
      * @return true se a interação foi consumida pela lava.
      */
     private boolean tryBurnItemInLava(Player player, Item selected) {
-        if (lavaBurnCooldown > 0f) return false;
+        if (itemBurnCooldown > 0f) return false;
         var liquidHit = voxelWorld.pickFirstLiquid(cam, BREAK_REACH);
         if (liquidHit.isEmpty()) return false;
 
@@ -540,7 +540,7 @@ public class WorldAppState extends BaseAppState {
         if (selected.getQuantity() <= 0) {
             player.getHotbar().setItem(player.getSelectedSlot(), null);
         }
-        lavaBurnCooldown = LAVA_BURN_INTERVAL;
+        itemBurnCooldown = ITEM_BURN_INTERVAL;
         return true;
     }
 

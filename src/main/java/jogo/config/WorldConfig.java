@@ -23,7 +23,7 @@ public final class WorldConfig {
     public static final class Spawning {
         private Spawning() {}
         /** Segundos entre spawns na primeira noite. */
-        public static final float INTERVAL = 7f;
+        public static final float ZOMBIE_INTERVAL = 7f;
         /** Intervalo × 0.85 por cada dia que passa. */
         public static final float DIFFICULTY_FACTOR = 0.85f;
         /** Intervalo mínimo entre spawns (segundos). */
