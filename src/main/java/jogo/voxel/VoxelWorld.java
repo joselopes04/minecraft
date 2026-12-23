@@ -77,6 +77,17 @@ public class VoxelWorld {
         return columns.get(new ChunkPos(Math.floorDiv(x, chunkSize), Math.floorDiv(z, chunkSize)));
     }
 
+    /**
+     * Indica se a coluna que contém a posição (x, z) já está carregada em memória.
+     *
+     * @param x coordenada X do mundo (em blocos)
+     * @param z coordenada Z do mundo (em blocos)
+     * @return {@code true} se a coluna existe; {@code false} se ainda não foi gerada/carregada
+     */
+    public boolean isColumnLoaded(int x, int z) {
+        return getColumn(x, z) != null;
+    }
+
     // Helper to get chunk and local coordinates (floorDiv/floorMod: funcionam com coordenadas negativas)
     private Chunk getChunk(int x, int y, int z) {
         if (y < 0 || y >= sizeY) return null;

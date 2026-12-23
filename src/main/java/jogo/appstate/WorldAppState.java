@@ -381,6 +381,7 @@ public class WorldAppState extends BaseAppState {
             int bx = (int) Math.floor(p.x);
             int by = (int) Math.floor(p.y - 0.3f);
             int bz = (int) Math.floor(p.z);
+            if (!voxelWorld.isColumnLoaded(bx, bz)) continue; // sem terreno ainda: o item fica parado até a coluna carregar
             float groundY = (voxelWorld.getBlock(bx, by, bz) != VoxelPalette.AIR_ID) ? (by + 1f) : -100f;
 
             drop.update(tpf, groundY);
