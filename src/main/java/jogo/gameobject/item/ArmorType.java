@@ -11,44 +11,44 @@ public enum ArmorType {
     /** Capacete. */
     HELMET("helmet", 11, 2f) {
         @Override
-        public List<Predicate<Item>> pattern(Predicate<Item> m) {
+        public List<Predicate<Item>> pattern(Predicate<Item> material) {
             return Arrays.asList(
-                m,    m,    m,
-                m,    null, m,
-                null, null, null
+                material, material, material,
+                material, null,     material,
+                null,     null,     null
             );
         }
     },
     /** Peitoral (a peça que mais protege). */
     CHESTPLATE("chestplate", 16, 5f) {
         @Override
-        public List<Predicate<Item>> pattern(Predicate<Item> m) {
+        public List<Predicate<Item>> pattern(Predicate<Item> material) {
             return Arrays.asList(
-                m, null, m,
-                m, m,    m,
-                m, m,    m
+                material, null,     material,
+                material, material, material,
+                material, material, material
             );
         }
     },
     /** Calças. */
     LEGGINGS("leggings", 15, 4f) {
         @Override
-        public List<Predicate<Item>> pattern(Predicate<Item> m) {
+        public List<Predicate<Item>> pattern(Predicate<Item> material) {
             return Arrays.asList(
-                m, m,    m,
-                m, null, m,
-                m, null, m
+                material, material, material,
+                material, null,     material,
+                material, null,     material
             );
         }
     },
     /** Botas. */
     BOOTS("boots", 13, 1.5f) {
         @Override
-        public List<Predicate<Item>> pattern(Predicate<Item> m) {
+        public List<Predicate<Item>> pattern(Predicate<Item> material) {
             return Arrays.asList(
-                m,    null, m,
-                m,    null, m,
-                null, null, null
+                material, null,     material,
+                material, null,     material,
+                null,     null,     null
             );
         }
     };
