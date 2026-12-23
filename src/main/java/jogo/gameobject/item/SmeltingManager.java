@@ -20,8 +20,8 @@ import static jogo.config.WorldConfig.Crafting.SMELT_TIME_SECONDS;
  */
 public class SmeltingManager {
 
-    /** Cria o gestor (as receitas e os métodos são estáticos). */
-    public SmeltingManager() {}
+    // Só métodos estáticos: não se instancia
+    private SmeltingManager() {}
 
     private record SmeltRecipe(Predicate<Item> input, Supplier<Item> resultFactory) { }
     /** remainder: o que fica no slot depois de gasto o combustível (null = nada). */

@@ -24,8 +24,8 @@ import jogo.voxel.WoodType;
  */
 public class CraftingManager {
 
-    /** Cria o gestor (as receitas e os métodos são estáticos). */
-    public CraftingManager() {}
+    // Só métodos estáticos: não se instancia
+    private CraftingManager() {}
 
     private static final List<CraftingRecipe> RECIPES = new ArrayList<>();
 

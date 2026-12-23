@@ -256,8 +256,8 @@ public class MeshBuilder {
 
     /** Vetores normais de cada {@link Face} (não alterar: são partilhados). */
     public static class FaceNormals {
-        /** Cria o contentor (só tem constantes). */
-        public FaceNormals() {}
+        // Só constantes: não se instancia
+        private FaceNormals() {}
 
         /** Normal de {@link Face#PX}. */
         public static final Vector3f PX = new Vector3f(1,0,0);
