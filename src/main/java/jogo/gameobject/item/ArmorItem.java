@@ -4,7 +4,7 @@ package jogo.gameobject.item;
  * Item único que representa qualquer combinação de ArmorMaterial e ArmorType
  * (ex.: iron_helmet, diamond_chestplate).
  */
-public class ArmorItem extends Item {
+public class ArmorItem extends Item implements Durable {
 
     private static final long serialVersionUID = 1L;
 
@@ -43,22 +43,31 @@ public class ArmorItem extends Item {
         return type.baseDamageReduction() * material.defenseMultiplier();
     }
 
+    /** {@inheritDoc} */
+    @Override
     public int getDurability() {
         return durability;
     }
 
+    /** {@inheritDoc} */
+    @Override
     public int getMaxDurability() {
         return maxDurability;
     }
 
+    /** {@inheritDoc} */
+    @Override
     public float getDurabilityRatio() {
         return maxDurability > 0 ? (float) durability / maxDurability : 0f;
     }
 
     /**
      * Gasta durabilidade quando o jogador recebe dano.
+     *
+     * @param amount quanto gastar
      * @return true se a peça partiu (durabilidade chegou a 0).
      */
+    @Override
     public boolean consumeDurability(int amount) {
         if (amount <= 0) return false;
         durability = Math.max(0, durability - amount);

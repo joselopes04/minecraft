@@ -24,6 +24,9 @@ import com.jme3.renderer.Camera;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
 
+import static jogo.config.PlayerConfig.Combat.HAND_DAMAGE;
+import static jogo.config.PlayerConfig.Interaction.BREAK_REACH;
+
 import jogo.config.WorldConfig;
 import jogo.engine.RenderIndex;
 import jogo.framework.math.Vec3;
@@ -244,10 +247,10 @@ public class WorldAppState extends BaseAppState {
     /** Botão esquerdo: ataca o NPC na mira ou, se não houver nenhum à frente do bloco, parte o bloco. */
     private void handleBreakRequest() {
         Item held = currentHeldItem();
-        var hit = voxelWorld.pickFirstSolid(cam, 6f); // reach distance ~6
+        var hit = voxelWorld.pickFirstSolid(cam, BREAK_REACH);
         float maxEntityDist = hit
                 .map(cell -> cam.getLocation().distance(new Vector3f(cell.x() + 0.5f, cell.y() + 0.5f, cell.z() + 0.5f)))
-                .orElse(6f);
+                .orElse(BREAK_REACH);
 
         if (!tryAttackNpc(held, maxEntityDist)) {
             hit.ifPresent(cell -> mineBlock(cell, held));
@@ -256,8 +259,7 @@ public class WorldAppState extends BaseAppState {
 
     /** Dano de um ataque: o da mão mais o da ferramenta, se houver. */
     private static int attackDamage(Item held) {
-        int handDamage = 5;
-        return handDamage + ((held instanceof ToolItem tool) ? Math.round(tool.getDamage()) : 0);
+        return HAND_DAMAGE + ((held instanceof ToolItem tool) ? Math.round(tool.getDamage()) : 0);
     }
 
     /**
@@ -269,7 +271,7 @@ public class WorldAppState extends BaseAppState {
         if (gameObjects == null || renderIndex == null) return false;
 
         Ray ray = new Ray(cam.getLocation(), cam.getDirection().normalize());
-        ray.setLimit(6f);
+        ray.setLimit(BREAK_REACH);
         CollisionResults results = new CollisionResults();
         gameObjects.collideWith(ray, results);
         if (results.size() == 0 || results.getClosestCollision().getDistance() > maxEntityDist) return false;
@@ -355,7 +357,7 @@ public class WorldAppState extends BaseAppState {
 
     /** Coloca 1 unidade do bloco selecionado na célula apontada (estilo Minecraft). */
     private void placeSelectedBlock(Player player, Item selected) {
-        voxelWorld.pickPlaceTarget(cam, 6f).ifPresent(cell -> {
+        voxelWorld.pickPlaceTarget(cam, BREAK_REACH).ifPresent(cell -> {
             if (overlapsPlayer(cell.x(), cell.y(), cell.z())
                     || !voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), selected.getBlockId())) {
                 return;
@@ -469,9 +471,9 @@ public class WorldAppState extends BaseAppState {
 
     private void handleBucketInteraction(Player player, BucketItem bucket) {
         if (bucket.getContent() == BucketItem.Content.EMPTY) {
-            voxelWorld.pickFirstLiquid(cam, 6f).ifPresent(cell -> fillBucket(player, bucket, cell));
+            voxelWorld.pickFirstLiquid(cam, BREAK_REACH).ifPresent(cell -> fillBucket(player, bucket, cell));
         } else {
-            voxelWorld.pickPlaceTarget(cam, 6f).ifPresent(cell -> emptyBucket(player, bucket, cell));
+            voxelWorld.pickPlaceTarget(cam, BREAK_REACH).ifPresent(cell -> emptyBucket(player, bucket, cell));
         }
     }
 
@@ -497,7 +499,7 @@ public class WorldAppState extends BaseAppState {
     private void emptyBucket(Player player, BucketItem bucket, BlockPos cell) {
         if (overlapsPlayer(cell.x(), cell.y(), cell.z())) return; // não despeja em cima do jogador
         if (voxelWorld.getBlock(cell.x(), cell.y(), cell.z()) != VoxelPalette.AIR_ID) return;
-        if (!voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), (byte) bucket.getContent().blockId)) return;
+        if (!voxelWorld.placeAt(cell.x(), cell.y(), cell.z(), (byte) bucket.getContent().getBlockId())) return;
 
         voxelWorld.rebuildDirtyChunks(physicsSpace);
         playerAppState.refreshPhysics();
@@ -510,14 +512,11 @@ public class WorldAppState extends BaseAppState {
      */
     private boolean tryBurnItemInLava(Player player, Item selected) {
         if (lavaBurnCooldown > 0f) return false;
-        var liquidHit = voxelWorld.pickFirstLiquid(cam, 6f);
+        var liquidHit = voxelWorld.pickFirstLiquid(cam, BREAK_REACH);
         if (liquidHit.isEmpty()) return false;
 
         var cell = liquidHit.get();
-        VoxelBlockType targetType = voxelWorld.getBlockType(cell.x(), cell.y(), cell.z());
-        if (targetType == null || !targetType.getName().toLowerCase().contains("lava")) {
-            return false;
-        }
+        if (voxelWorld.getBlock(cell.x(), cell.y(), cell.z()) != VoxelPalette.LAVA_ID) return false; // só a lava queima
 
         selected.addQuantity(-1);
         if (selected.getQuantity() <= 0) {

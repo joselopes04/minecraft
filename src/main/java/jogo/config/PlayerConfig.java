@@ -40,10 +40,14 @@ public final class PlayerConfig {
         public static final float MAX_ARMOR_REDUCTION = 0.8f;
         /** Defesa total que corresponde à redução máxima (ex.: conjunto completo de diamante). */
         public static final float FULL_ARMOR_DEFENSE = 40f;
+        public static final int HAND_DAMAGE = 5;      // dano de um murro sem ferramenta
     }
 
     public static final class Interaction {
         private Interaction() {}
-        public static final float REACH = 5.5f; // Alcance máximo do raio de interação em metros
+        // Os dois alcances são diferentes de propósito: a tecla E (NPCs, baús, mesas) chega a 5.5 m,
+        // e partir/colocar blocos, atacar e usar baldes chega a 6 m.
+        public static final float REACH = 5.5f; // Alcance máximo do raio de interação (tecla E) em metros
+        public static final float BREAK_REACH = 6f;   // alcance para partir/colocar blocos, atacar e usar baldes
     }
 }

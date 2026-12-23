@@ -5,7 +5,7 @@ package jogo.gameobject.item;
  * (ex.: wood_pickaxe, stone_pickaxe, wood_sword, stone_sword).
  * Segue o mesmo princípio de FamilyItem<P> para evitar classes repetidas por ferramenta.
  */
-public class ToolItem extends Item {
+public class ToolItem extends Item implements Durable {
 
     private static final long serialVersionUID = 1L;
 
@@ -50,23 +50,35 @@ public class ToolItem extends Item {
         return material.miningSpeed();
     }
 
+    /** {@inheritDoc} */
+    @Override
     public int getDurability() {
         return durability;
     }
 
+    /** {@inheritDoc} */
+    @Override
     public int getMaxDurability() {
         return maxDurability;
     }
 
-    /** Percentagem restante (0.0 a 1.0), útil para desenhar uma barra de durabilidade na HUD. */
+    /**
+     * Percentagem restante, útil para desenhar uma barra de durabilidade na HUD.
+     *
+     * @return durabilidade atual / máxima, entre 0 e 1
+     */
+    @Override
     public float getDurabilityRatio() {
         return maxDurability > 0 ? (float) durability / maxDurability : 0f;
     }
 
     /**
      * Gasta durabilidade ao partir um bloco ou atacar.
+     *
+     * @param amount quanto gastar
      * @return true se a ferramenta partiu (durabilidade chegou a 0).
      */
+    @Override
     public boolean consumeDurability(int amount) {
         if (amount <= 0) return false;
         durability = Math.max(0, durability - amount);
