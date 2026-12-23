@@ -1,5 +1,6 @@
 package jogo.gameobject.item;
 
+import jogo.config.WorldConfig;
 import jogo.framework.math.Vec3;
 
 /** Item largado no chão: só dados e física simples. O visual (Spatial) fica no WorldAppState. */
@@ -22,6 +23,12 @@ public class DroppedItem {
         this.velocity = new Vec3(initialVelocity.x, initialVelocity.y, initialVelocity.z);
     }
 
+    /** Recria um item vindo do save, com a idade que já tinha (para o tempo de vida não recomeçar). */
+    public DroppedItem(Item item, Vec3 position, Vec3 initialVelocity, float age) {
+        this(item, position, initialVelocity);
+        this.age = age;
+    }
+
     public void update(float tpf, float groundY) {
         age += tpf;
         // Gravidade simples
@@ -41,6 +48,12 @@ public class DroppedItem {
     }
 
     public boolean canPickup() { return age >= PICKUP_DELAY; }
+
+    /** @return true quando o item já passou o tempo de vida e deve desaparecer */
+    public boolean isExpired() { return age >= WorldConfig.Items.DESPAWN_SECONDS; }
+
+    /** @return segundos desde que o item foi largado (só conta enquanto a coluna está carregada) */
+    public float getAge() { return age; }
 
     public Item getItem()     { return item; }
 

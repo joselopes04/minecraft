@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import jogo.config.WorldConfig;
 import jogo.framework.math.Vec3;
 import jogo.voxel.StonePart;
 import jogo.voxel.StoneType;
@@ -46,6 +47,30 @@ class DroppedItemTest {
         assertFalse(d.canPickup());
         d.update(0.2f, 0f);
         assertTrue(d.canPickup());
+    }
+
+    @Test
+    void naoExpiraAntesDoTempo() {
+        DroppedItem d = drop(new Vec3(0, 1, 0), new Vec3(0, 0, 0));
+        d.update(WorldConfig.Items.DESPAWN_SECONDS - 0.1f, 0f);
+        assertFalse(d.isExpired());
+    }
+
+    @Test
+    void expiraAoFimDoTempo() {
+        DroppedItem d = drop(new Vec3(0, 1, 0), new Vec3(0, 0, 0));
+        d.update(WorldConfig.Items.DESPAWN_SECONDS, 0f);
+        assertTrue(d.isExpired());
+    }
+
+    @Test
+    void idadeRestauradaDoSave() {
+        DroppedItem d = new DroppedItem(new FamilyItem<>(StoneType.STONE, StonePart.RAW),
+                new Vec3(0, 1, 0), new Vec3(0, 0, 0), WorldConfig.Items.DESPAWN_SECONDS - 0.1f);
+        assertEquals(WorldConfig.Items.DESPAWN_SECONDS - 0.1f, d.getAge(), 1e-4f);
+        assertFalse(d.isExpired());
+        d.update(0.2f, 0f);
+        assertTrue(d.isExpired());
     }
 
     @Test

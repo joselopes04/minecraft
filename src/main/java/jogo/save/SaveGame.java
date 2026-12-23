@@ -47,7 +47,8 @@ public record SaveGame(
 
     // O essencial de cada NPC e de cada item no chão (os objetos do jogo têm Spatials, que não se serializam)
     public record NpcSave(String type, float x, float y, float z, int health, boolean tamed) implements Serializable {}
-    public record DropSave(Item item, float x, float y, float z) implements Serializable {}
+    // age: os records leem-se pelo nome dos campos, por isso nos saves antigos (sem age) vem 0
+    public record DropSave(Item item, float x, float y, float z, float age) implements Serializable {}
 
     // 2: formato por colunas (o 1 era o mundo fixo inteiro num array); saves antigos dão erro em vez de crash
     private static final long serialVersionUID = 2L;

@@ -126,7 +126,7 @@ public class WorldAppState extends BaseAppState {
         worldNode.attachChild(voxelWorld.getNode());
         dropVisuals = new DropVisualFactory(assetManager, voxelWorld.getPalette());
         if (save != null && save.drops() != null) { // repõe os itens no chão (saves antigos: null)
-            for (SaveGame.DropSave d : save.drops()) spawnDrop(d.item(), new Vector3f(d.x(), d.y(), d.z()), new Vector3f());
+            for (SaveGame.DropSave d : save.drops()) spawnDrop(d.item(), new Vector3f(d.x(), d.y(), d.z()), new Vector3f(), d.age());
         }
         save = null; // liberta a memória dos blocos
     }
@@ -158,7 +158,7 @@ public class WorldAppState extends BaseAppState {
         List<SaveGame.DropSave> drops = new ArrayList<>();
         for (DroppedItem d : droppedItems.keySet()) {
             Vec3 dp = d.getPosition();
-            drops.add(new SaveGame.DropSave(d.getItem(), dp.x, dp.y, dp.z));
+            drops.add(new SaveGame.DropSave(d.getItem(), dp.x, dp.y, dp.z, d.getAge()));
         }
         SaveGame s = new SaveGame(
                 seed,
@@ -327,7 +327,7 @@ public class WorldAppState extends BaseAppState {
         Item drop = brokenType.createDrop();
         if (drop != null) {
             Vector3f dropPos = new Vector3f(cell.x() + 0.5f, cell.y() + 0.5f, cell.z() + 0.5f);
-            spawnDrop(drop, dropPos, new Vector3f(0f, 3.0f, 0f));
+            spawnDrop(drop, dropPos, new Vector3f(0f, 3.0f, 0f), 0f);
         }
     }
 
@@ -388,16 +388,22 @@ public class WorldAppState extends BaseAppState {
         Vector3f spawnPos = cam.getLocation().add(cam.getDirection().mult(0.8f));
         Vector3f velocity = cam.getDirection().normalize().mult(5f);
         velocity.y = Math.max(velocity.y, 1.5f);
-        spawnDrop(item, spawnPos, velocity);
+        spawnDrop(item, spawnPos, velocity, 0f);
     }
 
-    private void spawnDrop(Item item, Vector3f pos, Vector3f initialVelocity) {
+    /** Põe um item no chão; age > 0 quando vem do save. Com o limite atingido, o mais antigo sai. */
+    private void spawnDrop(Item item, Vector3f pos, Vector3f initialVelocity, float age) {
         if (dropsNode == null || item == null) return;
+        if (droppedItems.size() >= WorldConfig.Items.MAX_DROPPED) {
+            Iterator<Spatial> oldest = droppedItems.values().iterator(); // LinkedHashMap: o primeiro é o mais antigo
+            oldest.next().removeFromParent();
+            oldest.remove();
+        }
         Spatial visual = dropVisuals.create(item);
         visual.setLocalTranslation(pos);
         dropsNode.attachChild(visual);
         DroppedItem drop = new DroppedItem(item, new Vec3(pos.x, pos.y, pos.z),
-                new Vec3(initialVelocity.x, initialVelocity.y, initialVelocity.z));
+                new Vec3(initialVelocity.x, initialVelocity.y, initialVelocity.z), age);
         droppedItems.put(drop, visual);
     }
 
@@ -417,6 +423,11 @@ public class WorldAppState extends BaseAppState {
             int by = (int) Math.floor(p.y - 0.3f);
             int bz = (int) Math.floor(p.z);
             if (!voxelWorld.isColumnLoaded(bx, bz)) continue; // sem terreno ainda: o item fica parado até a coluna carregar
+            if (drop.isExpired()) { // passou o tempo de vida: desaparece
+                visual.removeFromParent();
+                it.remove();
+                continue;
+            }
             float groundY = (voxelWorld.getBlock(bx, by, bz) != VoxelPalette.AIR_ID) ? (by + 1f) : -100f;
 
             drop.update(tpf, groundY);
