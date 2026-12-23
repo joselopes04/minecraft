@@ -85,6 +85,16 @@ public class DayNightAppState extends BaseAppState {
         return day;
     }
 
+    public float getTime() {
+        return secondsElapsed;
+    }
+
+    // Repõe o dia e o momento do ciclo vindos do save (saves antigos: dia 0 → dia 1)
+    public void restore(int savedDay, float savedTime) {
+        day = Math.max(1, savedDay);
+        secondsElapsed = savedTime;
+    }
+
     public boolean isNight() {
         return night;
     }

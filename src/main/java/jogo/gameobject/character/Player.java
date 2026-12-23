@@ -3,14 +3,9 @@ package jogo.gameobject.character;
 import static jogo.config.PlayerConfig.Combat.*;
 
 import jogo.gameobject.item.ArmorItem;
-import jogo.gameobject.item.ChestItem;
 import jogo.gameobject.item.CraftingTableItem;
-import jogo.gameobject.item.DiamondItem;
 import jogo.gameobject.item.FamilyItem;
-import jogo.gameobject.item.FurnaceItem;
-import jogo.gameobject.item.IronIngotItem;
 import jogo.gameobject.item.Item;
-import jogo.gameobject.item.IceItem;
 import jogo.gameobject.item.ToolItem;
 import jogo.gameobject.item.ToolMaterial;
 import jogo.gameobject.item.ToolType;
@@ -67,17 +62,11 @@ public class Player extends Character {
 
     public Player() {
         super("Player", MAX_HEALTH);
-        // Enquanto não existe crafting, o jogador começa com estes blocos
-        hotbar.addItem(new ChestItem(4));
-        hotbar.addItem(new CraftingTableItem(4));
-        hotbar.addItem(new FurnaceItem(4));
-        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 64));
-        hotbar.addItem(new DiamondItem(64));
-
-        personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.PICKAXE));
-        personalInventory.addItem(new ToolItem(ToolMaterial.DIAMOND, ToolType.SWORD));
-        personalInventory.addItem(new IronIngotItem(64));
-        personalInventory.addItem(new IceItem(64));
+        // Kit inicial pequeno: o resto obtém-se a minar, a cortar árvores e com crafting
+        hotbar.addItem(new ToolItem(ToolMaterial.WOOD, ToolType.PICKAXE));
+        hotbar.addItem(new ToolItem(ToolMaterial.WOOD, ToolType.SWORD));
+        hotbar.addItem(new CraftingTableItem(1));
+        hotbar.addItem(new FamilyItem<>(WoodType.OAK, WoodPart.LOG, 8));
     }
 
     /**

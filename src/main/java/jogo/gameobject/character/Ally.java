@@ -33,6 +33,8 @@ public abstract class Ally extends Npc implements Interactable {
         return tamed;
     }
 
+    public void setTamed(boolean tamed) { this.tamed = tamed; } // usado ao carregar o save
+
     @Override
     protected void onDeath() {
         super.onDeath();

@@ -6,6 +6,7 @@ import jogo.config.WorldConfig;
 import jogo.engine.GameRegistry;
 import jogo.framework.math.Vec3;
 import jogo.framework.world.WorldQuery;
+import jogo.gameobject.character.Ally;
 import jogo.gameobject.character.BabyZombie;
 import jogo.gameobject.character.Dog;
 import jogo.gameobject.character.Npc;
@@ -13,12 +14,15 @@ import jogo.gameobject.character.NpcQuery;
 import jogo.gameobject.character.Villager;
 import jogo.gameobject.character.Zombie;
 import jogo.gameobject.character.ZombieVillager;
+import jogo.save.SaveGame;
 import jogo.voxel.VoxelPalette;
 import jogo.voxel.VoxelWorld;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.PriorityQueue;
 import java.util.function.Predicate;
 
 // Classe que faz a gestão dos NPCs no jogo
@@ -33,7 +37,8 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
     private float villagerSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo villager
     private float dogSpawnTimer = WorldConfig.Spawning.ALLY_INTERVAL; // tempo até ao próximo cão
     private int zombieKills = 0; // zombies mortos desde a última morte do jogador
-    private int bestZombieKills = 0; // recorde de zombies mortos (guardado no save do mundo)
+    private static final int MAX_SCORES = 5; // tamanho máximo da fila de pontuações
+    private final PriorityQueue<Integer> topKills = new PriorityQueue<>(); // fila: a pior pontuação fica à cabeça
 
     // Construtor
     public NpcAppState(GameRegistry registry, PlayerAppState playerState, WorldAppState worldState) {
@@ -83,10 +88,16 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
             if (npc.isDead()) {
                 if (npc instanceof Zombie) { // inclui BabyZombie e ZombieVillager
                     zombieKills++;
-                    bestZombieKills = Math.max(bestZombieKills, zombieKills);
                 } else if (npc instanceof Villager v && v.wasKilledByZombie()) { // morto por zombie: vira zombie villager
                     toSpawn.add(placedAt(new ZombieVillager(), v.getPosition()));
                 }
+                registry.remove(npc);
+                it.remove();
+                continue;
+            }
+            // Longe demais: desaparece (não conta como kill); os aliados domesticados nunca desaparecem
+            if (!(npc instanceof Ally a && a.isTamed()) && npc.getPosition().distSqXZ(playerState.getPlayer().getPosition())
+                    >= WorldConfig.Spawning.DESPAWN_DIST * WorldConfig.Spawning.DESPAWN_DIST) {
                 registry.remove(npc);
                 it.remove();
                 continue;
@@ -242,20 +253,67 @@ public class NpcAppState extends BaseAppState implements NpcQuery {
             }
         }
         spawnTimer = WorldConfig.Spawning.INTERVAL;
+        addScore(zombieKills); // a ronda acabou: a pontuação entra na fila
         zombieKills = 0; // a morte reinicia o contador (o recorde mantém-se)
+    }
+
+    // Junta uma pontuação à fila; se passar do máximo, sai a pior (a cabeça)
+    private void addScore(int kills) {
+        if (kills <= 0) return;
+        topKills.offer(kills);
+        if (topKills.size() > MAX_SCORES) topKills.poll();
     }
 
     public int getZombieKills() {
         return zombieKills;
     }
 
-    public int getBestZombieKills() {
-        return bestZombieKills;
+    public void setZombieKills(int kills) { zombieKills = Math.max(0, kills); } // usado ao carregar o save
+
+    // O essencial de cada NPC vivo, para o save
+    public List<SaveGame.NpcSave> exportNpcs() {
+        List<SaveGame.NpcSave> list = new ArrayList<>();
+        for (Npc npc : npcs) {
+            if (npc.isDead()) continue;
+            Vec3 p = npc.getPosition();
+            list.add(new SaveGame.NpcSave(npc.getClass().getName(), p.x, p.y, p.z, npc.getHealth(),
+                    npc instanceof Ally a && a.isTamed()));
+        }
+        return list;
     }
 
-    // Repõe o recorde vindo do save do mundo
-    public void setBestZombieKills(int best) {
-        this.bestZombieKills = Math.max(0, best);
+    // Recria os NPCs vindos do save (saves antigos: null); todos têm construtor sem argumentos
+    public void restoreNpcs(List<SaveGame.NpcSave> saved) {
+        if (saved == null) return;
+        for (SaveGame.NpcSave s : saved) {
+            try {
+                Npc npc = (Npc) Class.forName(s.type()).getDeclaredConstructor().newInstance();
+                npc.setPosition(s.x(), s.y(), s.z());
+                npc.setHealth(s.health());
+                if (npc instanceof Ally a) a.setTamed(s.tamed());
+                addNpc(npc);
+            } catch (ReflectiveOperationException | ClassCastException e) {
+                System.err.println("NPC do save ignorado: " + s.type());
+            }
+        }
+    }
+
+    public int getBestZombieKills() {
+        return topKills.isEmpty() ? zombieKills : Math.max(zombieKills, Collections.max(topKills));
+    }
+
+    // Melhores pontuações por ordem decrescente (a ronda atual é guardada à parte, em zombieKills).
+    // Percorrer a PriorityQueue não dá ordem, por isso ordena-se uma cópia.
+    public List<Integer> getTopKills() {
+        List<Integer> list = new ArrayList<>(topKills);
+        list.sort(Collections.reverseOrder());
+        return list;
+    }
+
+    // Repõe a fila vinda do save do mundo (saves antigos: null)
+    public void setTopKills(List<Integer> scores) {
+        topKills.clear();
+        if (scores != null) for (Integer k : scores) if (k != null) addScore(k);
     }
 
     // Remove todos os NPCs da lista de NPCs ativos e do GameRegistry

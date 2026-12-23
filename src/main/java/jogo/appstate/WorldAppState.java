@@ -1,9 +1,11 @@
 package jogo.appstate;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.jme3.app.Application;
@@ -120,10 +122,13 @@ public class WorldAppState extends BaseAppState {
         if (save != null) {
             voxelWorld.importColumns(save.columns());
             voxelWorld.importContainers(save.containers());
-            save = null; // liberta a memória dos blocos
         }
         worldNode.attachChild(voxelWorld.getNode());
         dropVisuals = new DropVisualFactory(assetManager, voxelWorld.getPalette());
+        if (save != null && save.drops() != null) { // repõe os itens no chão (saves antigos: null)
+            for (SaveGame.DropSave d : save.drops()) spawnDrop(d.item(), new Vector3f(d.x(), d.y(), d.z()), new Vector3f());
+        }
+        save = null; // liberta a memória dos blocos
     }
 
     // Ajusta as luzes do mundo à luminosidade do ciclo dia/noite (1 = dia)
@@ -143,15 +148,26 @@ public class WorldAppState extends BaseAppState {
         Player p = playerAppState.getPlayer();
         Vector3f pos = playerAppState.getPosition();
         NpcAppState npcState = getState(NpcAppState.class);
-        int bestKills = npcState != null ? npcState.getBestZombieKills() : 0;
+        List<Integer> topKills = npcState != null ? npcState.getTopKills() : null;
+        DayNightAppState dayNight = getState(DayNightAppState.class);
+        List<SaveGame.DropSave> drops = new ArrayList<>();
+        for (DroppedItem d : droppedItems.keySet()) {
+            Vec3 dp = d.getPosition();
+            drops.add(new SaveGame.DropSave(d.getItem(), dp.x, dp.y, dp.z));
+        }
         SaveGame s = new SaveGame(
                 seed,
                 voxelWorld.exportModifiedColumns(),
                 new HashMap<>(voxelWorld.getContainers()),
                 p.getHotbar(), p.getPersonalInventory(), p.getSelectedSlot(),
                 pos.x, pos.y, pos.z, playerAppState.getYaw(), playerAppState.getPitch(),
-                bestKills,
-                p.getHealth());
+                npcState != null ? npcState.getBestZombieKills() : 0,
+                topKills,
+                p.getHealth(),
+                dayNight != null ? dayNight.getDay() : 1, dayNight != null ? dayNight.getTime() : 0f,
+                npcState != null ? npcState.getZombieKills() : 0,
+                npcState != null ? npcState.exportNpcs() : null,
+                drops);
         try {
             s.save(saveSlot);
             System.out.println("Mundo " + saveSlot + " guardado");
